@@ -1,0 +1,6 @@
+{
+  "name": "ash-robotcam",
+  "purpose": "Check from the robot camera that the swept spot is clean",
+  "classes": ["ash"],
+  "raw_dirs": {}
+}
