@@ -24,6 +24,7 @@ The owner is learning; code must explain itself to a new engineer. These rules a
 - **No truncated code** when showing changes: write the full, runnable section, never `# ... existing code ...`.
 
 ## Project map
-- `docs/` plan, visuals, architecture, references
+- `docs/` plan, architecture, shopping list, visuals (HTML)
+- `references/` offline datasheets and pinouts
 - `ml/<model>/` one folder per model (data, labels, config)
 - `ml/tools/` shared tools: dedupe, annotator (PySide6), tests. Setup: `ml/tools/README.md`

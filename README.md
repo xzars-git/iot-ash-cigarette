@@ -14,8 +14,8 @@ ArUco pose), robotics basics, a data pipeline, and desktop/mobile tooling (PySid
 
 | Part | State |
 |---|---|
-| Plan, architecture, shopping list | Done ([plan](ash-sweeper-plan.md), [architecture](docs/architecture.md)) |
-| Hardware | Ordered 2026-12-16 (30 parts, [shopping list](shopping-list.md)) |
+| Plan, architecture, shopping list | Done ([plan](docs/ash-sweeper-plan.md), [architecture](docs/architecture.md)) |
+| Hardware | Ordered 2026-12-16 (30 parts, [shopping list](docs/shopping-list.md)) |
 | Dataset | 480 photos collected, 291 kept after burst dedupe |
 | Annotator app | Done: desktop labeling tool with an Adobe-style pen ([ml/tools](ml/tools/)) |
 | Labeling | In progress |
@@ -45,12 +45,12 @@ Full reasoning, with sources for every choice: [docs/architecture.md](docs/archi
 iot-ash-cigarette/
 ├── README.md                 you are here
 ├── CLAUDE.md                 coding and documentation rules for every change
-├── ash-sweeper-plan.md       the full plan: phases, dataset, MQTT topics, deliverables
-├── shopping-list.md          every part with the reason it was chosen
-├── ash-sweeper-visuals.html  visual overview of the robot and the flow (open in a browser)
-├── aruco-explainer.html      how ArUco markers give the robot's position (open in a browser)
-├── docs/
-│   └── architecture.md       3-level architecture with sources
+├── docs/                     everything you read (code lives elsewhere)
+│   ├── ash-sweeper-plan.md   the full plan: phases, dataset, MQTT topics, deliverables
+│   ├── architecture.md       3-level architecture with sources
+│   ├── shopping-list.md      every part with the reason it was chosen
+│   ├── ash-sweeper-visuals.html  visual overview of the robot and the flow (open in a browser)
+│   └── aruco-explainer.html  how ArUco markers give the robot's position (open in a browser)
 ├── references/               offline datasheets (ESP32-S3, DRV8833, MPU6050, sensors) and pinouts
 └── ml/                       one folder per AI model + shared tools
     ├── ash-webcam/           model 1: find ash on the whole desk (webcam)
@@ -92,7 +92,7 @@ More detail: [ml/README.md](ml/README.md) (models and pipeline) and
 | 9-10 | Room sensors, dashboard | Sensor data on MQTT, Flutter dashboard with "Clean now" |
 | 11 | Portfolio | Demo video, model card, wiring diagram |
 
-Details for every phase: [ash-sweeper-plan.md](ash-sweeper-plan.md#2-phases).
+Details for every phase: [docs/ash-sweeper-plan.md](docs/ash-sweeper-plan.md#2-phases).
 
 ## Contributing rules
 
