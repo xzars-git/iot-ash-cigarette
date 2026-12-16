@@ -73,6 +73,11 @@ class PenTool:
         self.view.clear_draft()
         return had
 
+    def resume(self, draft):
+        """Continue an unfinished shape kept from an earlier visit to this photo."""
+        self.draft, self.drag = draft, None
+        self.view.show_draft(draft)
+
     def remove_last_point(self):
         """Backspace while drawing. Returns False when not drawing, so the view can delete the shape."""
         if not self.draft:

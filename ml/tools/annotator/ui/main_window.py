@@ -36,6 +36,7 @@ class MainWindow(QMainWindow):
             raise SystemExit("No ml/*/model.json found")
         self.model, self.photos, self.states, self.index = None, [], [], -1
         self.pending = None            # (index, sweep) waiting for the background loader
+        self.drafts = {}               # photo path → unfinished shape, kept while you browse away
         self.undo = QUndoStack(self)
         self.loader = ImageLoader(self)
         self.setWindowTitle("Ash Sweeper · Annotator")
@@ -142,10 +143,14 @@ class MainWindow(QMainWindow):
         self.pending = None
         if sweep:
             self.sweep.start(self.canvas.viewport().grab())   # freeze the old frame before swapping
+        self._park_draft()
         self.index = i
         self.canvas.set_image(QPixmap.fromImage(image))
         paths, reviewed = load_annotation(self.model, self.photos[i], image.width(), image.height())
         self.canvas.set_paths(paths)
+        draft = self.drafts.pop(self.photos[i], None)
+        if draft:
+            self.canvas.tool.resume(draft)
         self.undo.clear()
         self.footer.position.setText(f"{i + 1} / {len(self.photos)}")
         self.footer.file.setText(self.photos[i].name)
@@ -156,6 +161,13 @@ class MainWindow(QMainWindow):
         self.canvas.setFocus()
         if i + 1 < len(self.photos):
             self.loader.prefetch(self.photos[i + 1])   # so Enter shows the next photo without waiting
+
+    def _park_draft(self):
+        """Keep the half-drawn shape of the photo we are leaving, so an accidental ← / → does not lose it.
+        Memory only: an unfinished shape is not a label yet, so it never goes to disk and is gone on restart."""
+        draft = self.canvas.tool.draft
+        if self.index >= 0 and draft:
+            self.drafts[self.photos[self.index]] = draft.copy()
 
     def save(self, mark_reviewed=False):
         """Write the current photo's shapes (JSON + YOLO). Called after every edit, and on Enter with

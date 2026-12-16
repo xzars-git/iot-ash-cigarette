@@ -78,7 +78,7 @@ written as 5-value rows, because mixing row types breaks that conversion.
 | Wheel / Space + drag / F | Zoom at pointer / pan (right-drag too when not drawing) / fit |
 | Ctrl+Z, Ctrl+Shift+Z | Undo, redo |
 | Enter or Ctrl+Enter | Mark reviewed (even with no shapes) and sweep to the next photo. While drawing, Enter closes the shape first; Ctrl+Enter closes it and moves on |
-| ← → / film strip | Browse without marking anything reviewed |
+| ← → / film strip | Browse without marking anything reviewed. A half-drawn shape is kept: come back and keep clicking (until the app closes) |
 | Ctrl + ← → | Jump to the previous / next photo that is not reviewed (skips finished ones) |
 
 Photo order: when a model loads, reviewed photos come first and to-do photos after (each in time order),
