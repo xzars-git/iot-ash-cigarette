@@ -1,0 +1,17 @@
+# Dataset photos are too big for git (3+ GB). Label .txt files are still tracked.
+Dataset Cigarattes Ash/**/*.jpg
+Dataset Cigarattes Ash/**/*.jpeg
+Dataset Cigarattes Ash/**/*.png
+Dataset Cigarattes Ash/**/*.heic
+Dataset Cigarattes Ash/**/*.mp4
+
+# Training outputs and weights
+runs/
+*.pt
+*.onnx
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
