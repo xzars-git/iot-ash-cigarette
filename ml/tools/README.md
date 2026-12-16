@@ -1,34 +1,85 @@
-# Tools (shared by all models)
+# ml/tools: shared tools for every model
 
-Setup once: `python -m pip install -r requirements.txt` (PySide6).
+## Setup (once)
 
-| Tool | Run (from `ml/tools`) | Does |
+Requirements: Python 3.10+ on Windows/macOS/Linux.
+
+```bash
+cd "ml/tools"
+python -m pip install -r requirements.txt     # PySide6 (Qt for Python), the only dependency
+python -m unittest discover -s tests -t .     # should print OK
+```
+
+| Package | Why |
+|---|---|
+| PySide6 6.12.1 | Desktop UI (Qt). QGraphicsView gives a zoomable, antialiased canvas; QUndoStack gives undo; QThreadPool decodes photos off the UI thread |
+| stdlib only otherwise | csv, json, tempfile, os.replace (atomic writes), unittest |
+
+## Run
+
+| Tool | Command (from `ml/tools`) | Does |
 |---|---|---|
-| `dedupe.py` | `python dedupe.py ash-webcam` | Builds `ml/<model>/data/manifest.csv`: burst copies get `keep=0`, photos <5 s apart share a group |
-| `annotator/` | `python -m annotator` | One labeling app for every model; pick the model at the top |
-| tests | `python -m unittest discover -s tests -t .` | Core shapes, label files, dedupe rules |
+| dedupe | `python dedupe.py ash-webcam` | Builds `ml/<model>/data/manifest.csv`: burst copies get `keep=0`; photos < 5 s apart share a group (for a leak-free train/val split later) |
+| annotator | `python -m annotator` | Labeling app for every model in `ml/` (pick the model at the top) |
+| tests | `python -m unittest discover -s tests -t .` | geometry, YOLO text, label files, dedupe |
 
 Planned: `split.py` (group-aware train/val split, hardlinks into `processed/`).
 
-Design, UX sources and architecture of the annotator: [annotator/DESIGN.md](annotator/DESIGN.md).
+## Annotator architecture
 
-## Label rules
+Each layer only imports the layers below it, so the pure parts can be tested without a window.
 
-- One YOLO **segmentation** `.txt` per image in `ml/<model>/data/labels/`: `class x1 y1 x2 y2 ...` (normalized).
-  Boxes are saved as 4 corners. Detection training converts polygons to boxes by itself.
-- **No file = not reviewed. Empty file = reviewed, no objects.**
-- Every edit saves at once. **N** marks the photo reviewed (even with no shapes) and sweeps to the next.
-  Arrow keys and the film strip only browse; they never mark anything reviewed.
-- One shape per ash cluster; merge specks closer than ~2 cm.
+```
+annotator/
+├── app.py              entry point: Qt app + theme + MainWindow
+├── ui/                 the window (Qt widgets)
+│   ├── main_window.py  controller: load → edit → save → next
+│   ├── panels.py       layout of top bar, side panel, footer (no behaviour)
+│   ├── film_strip.py   progress strip, one cell per photo
+│   ├── sweep.py        the N transition (fade if Windows animations are off)
+│   ├── image_loader.py background decode + prefetch, stale results dropped by request id
+│   ├── undo.py         snapshot undo command
+│   └── shortcuts.py    key bindings + ? sheet from one table
+├── canvas/             the drawing surface (Qt graphics)
+│   ├── view.py         Canvas: photo, shape list, zoom anchored at the pointer, pan
+│   ├── pen_tool.py     Adobe-style pen state machine
+│   ├── path_item.py    paints one shape, its anchors, handles, number tag
+│   └── cursors.py      cursors that show what the next click does
+├── store.py            disk: model.json, manifest, shapes JSON + YOLO txt (atomic)
+├── yolo.py             YOLO segmentation text format          (pure)
+├── geometry.py         Bezier anchors, flatten, split, hit-tests (pure)
+├── theme.py            palette, fonts, stylesheet
+├── fonts/              Host Grotesk + Martian Mono (OFL) and their licenses
+└── DESIGN.md           UX research, concept, decisions with sources
+```
 
-## Tools and keys
+Data per photo:
 
-| Key | Tool |
+| File | Role |
 |---|---|
-| V | Select: move, drag corners, double-click edge to add a point, Alt+click to remove one |
-| B | Box |
-| P | Pen: click points, click the first point or Enter to close, Backspace undoes a point, Esc cancels |
-| L | Lasso: hold and trace, release to close |
-| H / Space | Pan (right or middle drag also pans) |
+| `ml/<model>/data/shapes/<stem>.json` | Editable source: anchors + curve handles, normalized 0..1 |
+| `ml/<model>/data/labels/<stem>.txt` | YOLO segmentation export, rebuilt from the JSON on every save. **No file = not reviewed; empty = reviewed, no ash** |
 
-Wheel zoom · F fit · 1-9 class · Delete removes shape · Ctrl+Z / Ctrl+Shift+Z · N reviewed + next · ← → browse · ? all keys
+Detection training reads the polygon rows too (Ultralytics converts them to boxes). Boxes are never
+written as 5-value rows, because mixing row types breaks that conversion.
+
+## Using the pen
+
+| Do | Result |
+|---|---|
+| Click | Sharp point |
+| Click + drag | Smooth point with mirrored curve handles |
+| Click the first point / Enter / double-click | Close the shape |
+| Backspace / Esc | Remove the last point / cancel the shape |
+| Click the selected shape's outline / one of its points | Add a point / remove it |
+| Ctrl + click / drag | Select a shape; move a point, a handle or the whole shape |
+| Alt + click a point | Sharp ↔ smooth. Alt + drag a handle moves it alone |
+| 1-9 | Class (re-labels the selected shape) |
+| Wheel / Space + drag / F | Zoom at pointer / pan / fit |
+| Ctrl+Z, Ctrl+Shift+Z | Undo, redo |
+| N | Mark reviewed (even with no shapes) and sweep to the next photo |
+| ← → / film strip | Browse without marking anything reviewed |
+
+The cursor badge shows what a click will do: ✱ new shape, ○ close, + add point, − remove point.
+
+Label rule: one shape per ash cluster; merge specks closer than ~2 cm.

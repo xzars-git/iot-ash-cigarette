@@ -97,33 +97,33 @@ UI text 13-14 px, tabular figures for every number.
 
 ## Tools
 
-| Key | Tool | How |
-|---|---|---|
-| V | Select | Click a shape; drag it; drag a vertex; double-click an edge to add a vertex; Alt+click a vertex to remove it |
-| B | Box | Drag a rectangle (saved as 4 corners) |
-| P | Pen | Click to place points; click the first point or Enter to close; Backspace removes the last point; Esc cancels |
-| L | Lasso | Hold and draw freely; on release the path is simplified (Ramer-Douglas-Peucker) and closed |
-| H / Space | Pan | Drag to move the photo |
+**One tool: the pen**, modelled on the Adobe Illustrator pen (owner's request, 2026-12-16: one flexible
+tool instead of five). Every shape is a closed cubic Bezier path.
 
-Wheel zooms at the cursor, F fits, 1-9 pick class, Delete removes the selected shape, Ctrl+Z / Ctrl+Shift+Z undo/redo,
-N marks the photo reviewed and sweeps to the next, `?` shows all keys.
-No bezier handles: labels are straight-segment polygons, so curves would be thrown away on save.
+| Input | Pen behaviour | Source |
+|---|---|---|
+| Click / click-drag | Sharp point / smooth point with mirrored handles | [Adobe: Pen tool](https://helpx.adobe.com/illustrator/using/tool-techniques/pen-tool.html) |
+| Click first point | Close the path | Adobe, [Figma vector networks](https://help.figma.com/hc/en-us/articles/360040450213) |
+| Click the selected outline / a point | Add / delete anchor point | Adobe add/delete anchor behaviour |
+| Ctrl | Direct selection: move a point, a handle, the shape | Adobe Direct Selection (A) |
+| Alt | Convert point: sharp ↔ smooth; Alt-drag a handle breaks the mirror | [Adobe: convert anchor points](https://helpx.adobe.com/illustrator/desktop/draw-shapes-and-paths/modify-paths/convert-anchor-points-on-a-path.html) |
+| Cursor badge | ✱ new, ○ close, + add, − remove | Adobe pen cursors; Nielsen heuristic 1 |
+
+Wheel zooms at the pointer, Space/right/middle drag pans, F fits, 1-9 class, Delete removes the selected shape,
+Ctrl+Z / Ctrl+Shift+Z, N marks reviewed and sweeps to the next, `?` lists all keys.
+
+**Saving curves:** YOLO keeps straight polygons only, so each photo has an editable JSON (anchors + handles) and a
+YOLO .txt flattened from it (curves sampled, then Ramer-Douglas-Peucker at 0.75 px). Reopening a photo shows the curves again.
 
 ## Architecture
 
-Local desktop app, no server, no browser. Same split as before: pure core, I/O store, humble UI.
-
-```
-annotator/
-├── core.py      # pure: Shape, YOLO-seg text, box corners, RDP simplify. Unit-tested.
-├── store.py     # I/O: model configs, manifest, atomic label writes
-├── theme.py     # design tokens, Qt stylesheet, bundled fonts
-├── canvas.py    # QGraphicsView: photo, shapes, the 5 tools, zoom and pan
-├── window.py    # main window, panels, film strip, undo (QUndoStack), the sweep
-└── fonts/       # Host Grotesk + Martian Mono (OFL) with license files
-```
+Local desktop app, no server, no browser. Layers import only downward: `ui → canvas → store → yolo/geometry`.
+The file-by-file map, setup and package list are in [../README.md](../README.md); rules (≤300 lines per file,
+≤40 lines per function, nothing heavy on the UI thread) are in the repo's CLAUDE.md.
 
 - **Why Qt (PySide6):** [labelme](https://github.com/wkentaro/labelme), the reference polygon labeler, is built on Qt;
   [QGraphicsView](https://doc.qt.io/qtforpython-6/PySide6/QtWidgets/QGraphicsView.html) gives antialiased shapes,
-  zoom and hit-testing for free; `QUndoStack` gives undo/redo.
+  zoom and hit-testing; `QUndoStack` gives undo/redo; `QThreadPool` decodes photos off the UI thread.
+- **Zoom anchoring:** done by hand in `canvas/view.py`. Qt's AnchorUnderMouse reads a position that Qt records in its own
+  mouseMoveEvent; overriding that event left the anchor at (0, 0), so zoom slid to the top-left (bug reported 2026-12-16).
 - **Reduced motion:** if Windows "Show animations" is off, the sweep becomes a 120 ms fade.
