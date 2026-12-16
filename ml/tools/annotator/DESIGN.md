@@ -39,7 +39,7 @@ A box is saved as its 4 corners.
 
 | | A. The sweep (process) | B. Evidence marking (material) | C. Ash on paper (material) |
 |---|---|---|---|
-| Idea | Labeling is clearing a desk: each photo is a desk, pressing N sweeps it away | Each ash cluster is marked like evidence at a scene | Shapes look like grease pencil on a lightbox |
+| Idea | Labeling is clearing a desk: each photo is a desk, pressing Enter sweeps it away | Each ash cluster is marked like evidence at a scene | Shapes look like grease pencil on a lightbox |
 | Anchor | The robot's whole job is sweeping ash; labeling teaches it | Ash as something found | Ash on rolling paper |
 | Signature | The photo is wiped off by a bristle-edged mask, the next one sweeps in, its film cell flips to "swept" | Numbered tags drop on shapes | Strokes draw like a pencil |
 | O / F / Fe / P | 4 / 5 / 5 / 2 | 3 / 3 / 4 / 4 | 3 / 3 / 3 / 3 |
@@ -49,7 +49,7 @@ A box is saved as its 4 corners.
 ```
 Idea:        Every photo is a desk to clear. You mark the ash, then sweep the desk away.
 Metaphor:    a broom pass across a desk
-Signature:   N = the photo leaves under a bristle-edged wipe, the next one arrives, the film cell turns "swept"
+Signature:   Enter = the photo leaves under a bristle-edged wipe, the next one arrives, the film cell turns "swept"
 Emotion:     calm, precise, a small reward each time a desk is cleared
 Motion verb: sweep (left to right, fast start, soft settle)
 Screenshot:  a desk photo half wiped, ash outlines in filter-tip amber, the film strip half swept
@@ -110,7 +110,7 @@ tool instead of five). Every shape is a closed cubic Bezier path.
 | Cursor badge | ✱ new, ○ close, + add, − remove | Adobe pen cursors; Nielsen heuristic 1 |
 
 Wheel zooms at the pointer, Space/right/middle drag pans, F fits, 1-9 class, Delete removes the selected shape,
-Ctrl+Z / Ctrl+Shift+Z, N marks reviewed and sweeps to the next, `?` lists all keys.
+Ctrl+Z / Ctrl+Shift+Z, Enter marks reviewed and sweeps to the next, `?` lists all keys.
 
 **Saving curves:** YOLO keeps straight polygons only, so each photo has an editable JSON (anchors + handles) and a
 YOLO .txt flattened from it (curves sampled, then Ramer-Douglas-Peucker at 0.75 px). Reopening a photo shows the curves again.

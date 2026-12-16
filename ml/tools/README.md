@@ -36,7 +36,7 @@ annotator/
 │   ├── main_window.py  controller: load → edit → save → next
 │   ├── panels.py       layout of top bar, side panel, footer (no behaviour)
 │   ├── film_strip.py   progress strip, one cell per photo
-│   ├── sweep.py        the N transition (fade if Windows animations are off)
+│   ├── sweep.py        the Enter transition (fade if Windows animations are off)
 │   ├── image_loader.py background decode + prefetch, stale results dropped by request id
 │   ├── undo.py         snapshot undo command
 │   └── shortcuts.py    key bindings + ? sheet from one table
@@ -58,7 +58,7 @@ Data per photo:
 | File | Role |
 |---|---|
 | `ml/<model>/data/shapes/<stem>.json` | Editable source: anchors + curve handles, normalized 0..1 |
-| `ml/<model>/data/labels/<stem>.txt` | YOLO segmentation export, rebuilt from the JSON on every save. **No file = not reviewed; empty = reviewed, no ash** |
+| `ml/<model>/data/labels/<stem>.txt` | YOLO segmentation export, rebuilt from the JSON on every save. **No file = not reviewed; empty = reviewed, no ash** (only when Enter was pressed on a photo with no shapes, which sets `"clean": true` in the JSON. Other empty files are removed when the app loads, so those photos return to to-do) |
 
 Detection training reads the polygon rows too (Ultralytics converts them to boxes). Boxes are never
 written as 5-value rows, because mixing row types breaks that conversion.
@@ -69,7 +69,7 @@ written as 5-value rows, because mixing row types breaks that conversion.
 |---|---|
 | Click | Sharp point |
 | Click + drag | Smooth point with mirrored curve handles |
-| Click the first point / Enter / double-click | Close the shape |
+| Click the first point / double-click / Enter | Close the shape |
 | Right-click or Backspace / Esc | Remove the last point / cancel the shape |
 | Click the selected shape's outline / one of its points | Add a point / remove it |
 | Ctrl + click / drag | Select a shape; move a point, a handle or the whole shape |
@@ -77,7 +77,7 @@ written as 5-value rows, because mixing row types breaks that conversion.
 | 1-9 | Class (re-labels the selected shape) |
 | Wheel / Space + drag / F | Zoom at pointer / pan (right-drag too when not drawing) / fit |
 | Ctrl+Z, Ctrl+Shift+Z | Undo, redo |
-| N | Mark reviewed (even with no shapes) and sweep to the next photo |
+| Enter or Ctrl+Enter | Mark reviewed (even with no shapes) and sweep to the next photo. While drawing, Enter closes the shape first; Ctrl+Enter closes it and moves on |
 | ← → / film strip | Browse without marking anything reviewed |
 | Ctrl + ← → | Jump to the previous / next photo that is not reviewed (skips finished ones) |
 

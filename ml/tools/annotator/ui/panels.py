@@ -5,7 +5,7 @@ main_window.py connects them to logic. Keeping layout apart from behaviour keeps
 and lets you restyle the window without touching the labeling flow.
 
     ┌ top bar: wordmark · model picker · purpose ·············· progress · save status · ? ┐
-    │                                              │ side: classes · shapes · hint · N button │
+    │                                              │ side: classes · shapes · hint · Enter btn│
     │                 canvas                       │                                          │
     ├ footer: film strip ─────────────────────────────────────────────────────────────────────┤
     └ footer: index · file · size ······················· legend · cursor xy · zoom ─────────┘
@@ -73,7 +73,7 @@ def build_side_panel():
     col.setSpacing(0)
     ui = SimpleNamespace(class_list=QListWidget(), shapes_heading=QLabel("Shapes", objectName="heading"),
                          shape_list=QListWidget(), hint=QLabel(PEN_HINT, objectName="hint"),
-                         done_button=QPushButton("Mark reviewed, next photo   N", objectName="primary"))
+                         done_button=QPushButton("Mark reviewed, next photo   Enter", objectName="primary"))
     ui.hint.setWordWrap(True)
     col.addWidget(QLabel("Classes", objectName="heading"))
     col.addWidget(ui.class_list)

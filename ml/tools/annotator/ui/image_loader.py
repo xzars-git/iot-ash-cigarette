@@ -9,10 +9,10 @@ Flow
     window.request(path) ──▶ QThreadPool worker: QImageReader.read() ──signal──▶ window (UI thread)
                                                                        (queued across threads by Qt)
 
-Each request gets an id. If you press N twice quickly, the result of the older request arrives late
+Each request gets an id. If you press Enter twice quickly, the result of the older request arrives late
 and is ignored because its id is no longer the latest; without this, an old photo could replace a newer one.
 
-A tiny LRU cache keeps the next photo decoded ahead of time (prefetch), so N usually shows the next
+A tiny LRU cache keeps the next photo decoded ahead of time (prefetch), so Enter usually shows the next
 photo instantly. Each decoded photo is ~50 MB in RAM (3072 x 4096 x 4 bytes), so the cache holds 3 at most.
 """
 from collections import OrderedDict

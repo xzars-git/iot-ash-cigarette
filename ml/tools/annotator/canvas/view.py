@@ -36,6 +36,7 @@ class Canvas(QGraphicsView):
     selection_changed = Signal(int)      # shape index or -1
     cursor_moved = Signal(float, float)  # pointer in image px
     zoom_changed = Signal(float)         # 1.0 = 100 %
+    review_requested = Signal()          # Enter with no open shape, or Ctrl+Enter
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -243,7 +244,7 @@ class Canvas(QGraphicsView):
             self.space_held = True
             self.viewport().setCursor(Qt.CursorShape.OpenHandCursor)
         elif k in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
-            self.tool.finish()
+            self._enter(e)
         elif k == Qt.Key.Key_Escape:
             if not self.tool.cancel():
                 self.select(-1)
@@ -256,6 +257,15 @@ class Canvas(QGraphicsView):
             self._refresh_hover(e.modifiers())
         else:
             super().keyPressEvent(e)
+
+    def _enter(self, e):
+        """Enter closes the shape being drawn; with no shape open, or with Ctrl held, it asks the
+        window to mark the photo reviewed and go next. Both keys sit by the right hand, next to the mouse.
+        Auto-repeat is ignored so holding Enter cannot fly through (and mark) many photos."""
+        if self.tool.draft and not e.modifiers() & Qt.KeyboardModifier.ControlModifier:
+            self.tool.finish()
+        elif not e.isAutoRepeat():
+            self.review_requested.emit()
 
     def keyReleaseEvent(self, e):
         if e.key() == Qt.Key.Key_Space and not e.isAutoRepeat():

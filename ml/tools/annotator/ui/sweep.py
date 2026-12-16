@@ -1,4 +1,4 @@
-"""SweepOverlay: the signature transition. Pressing N wipes the old photo away like a broom pass.
+"""SweepOverlay: the signature transition. Pressing Enter wipes the old photo away like a broom pass.
 
 How: before the next photo is shown, the window grabs a screenshot of the canvas and hands it here.
 This overlay sits on top of the canvas and paints that screenshot only to the right of a moving,

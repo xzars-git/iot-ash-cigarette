@@ -10,7 +10,10 @@ dozens of points the moment you save, and you could never edit the curve again. 
 curve; the .txt is what training reads. The .txt also marks review state:
 
     no .txt      → photo not reviewed yet
-    empty .txt   → reviewed, no ash on it (a "background" image for training)
+    empty .txt   → reviewed, no ash on it (a "background" image for training), but only when the
+                   JSON says "clean": true. That flag is written only by Enter on a photo with no shapes,
+                   so an empty file left by an old tool or an accident can be told apart and removed
+                   (see remove_empty_leftovers).
 
 Both files are written atomically (temp file + os.replace) so a crash or power cut mid-save leaves
 the previous version intact instead of a half-written label.
@@ -107,10 +110,40 @@ def save_annotation(model, image, paths_px, width, height):
     """Write the JSON source and the YOLO export for one photo. Writing also marks it reviewed."""
     normalized = [scaled(p, 1 / width, 1 / height) for p in paths_px]
     doc = {"version": FORMAT_VERSION, "image": {"width": width, "height": height},
-           "shapes": [_path_to_dict(p) for p in normalized]}
+           "shapes": [_path_to_dict(p) for p in normalized], "clean": not paths_px}
     polygons = [(p.cls, [(x / width, y / height) for x, y in flatten(p, FLATTEN_TOL_PX)]) for p in paths_px]
     _atomic_write(shapes_path(model, image), json.dumps(doc, indent=1))
     _atomic_write(label_path(model, image), to_yolo_text(polygons))   # last: it is the "reviewed" flag
+
+
+def clear_annotation(model, image):
+    """Delete both files so the photo is 'not reviewed' again.
+
+    Why: an empty .txt means 'reviewed, no ash'. If undo or Delete removes the last shape, writing an
+    empty file would silently mark a photo with ash as clean, which teaches the model ash is background."""
+    shapes_path(model, image).unlink(missing_ok=True)
+    label_path(model, image).unlink(missing_ok=True)   # the "reviewed" flag goes last, like in save
+
+
+def remove_empty_leftovers(model, images):
+    """Delete annotation files that hold no shapes and were not marked clean on purpose, so those
+    photos show up as 'to do' again. Returns how many photos were reset.
+
+    Why: an empty .txt counts as 'reviewed, no ash'. Files written by the first Tkinter tool, or by an
+    edit that removed the last shape before that was fixed, look the same but are wrong, and they hide
+    photos that still need labels. Runs once per model load; reads only small text files."""
+    reset = 0
+    for image in images:
+        txt, js = label_path(model, image), shapes_path(model, image)
+        txt_empty = txt.exists() and not txt.read_text(encoding="utf-8").strip()
+        doc = json.loads(js.read_text(encoding="utf-8")) if js.exists() else None
+        json_empty = doc is not None and not doc["shapes"]
+        if doc and doc.get("clean"):
+            continue   # deliberately marked clean with Enter
+        if (txt_empty and (doc is None or json_empty)) or (json_empty and not txt.exists()):
+            clear_annotation(model, image)
+            reset += 1
+    return reset
 
 
 def _path_to_dict(path):

@@ -1,7 +1,7 @@
 """Keyboard shortcuts: one table that drives both the key bindings and the help sheet (?),
 so the sheet can never drift out of date with what the keys actually do.
 
-Keys that only matter on the canvas (Enter, Esc, Backspace, Delete, Space, Ctrl, Alt) are handled in
+Keys that only matter on the canvas (Enter, which closes a shape or marks the photo reviewed, Esc, Backspace, Delete, Space, Ctrl, Alt) are handled in
 canvas/view.py, because they depend on canvas state; they are listed here for the help sheet only.
 """
 from PySide6.QtGui import QKeySequence, QShortcut
@@ -22,7 +22,7 @@ HELP_ROWS = [
     ("Space + drag", "Pan  (right or middle drag too, when not drawing)"),
     ("F", "Fit photo to window"),
     ("Ctrl+Z  /  Ctrl+Shift+Z", "Undo  /  redo"),
-    ("N", "Mark reviewed and sweep to the next photo"),
+    ("Enter  /  Ctrl + Enter", "Mark reviewed, next photo  (Enter first closes an open shape)"),
     ("←  →", "Browse photos without marking them"),
     ("Ctrl + ←  →", "Jump to the previous / next photo that is not reviewed"),
     ("?", "This sheet"),
@@ -33,7 +33,6 @@ def bind(window):
     """Window-level shortcuts. `window` must provide the slots used below (see main_window.py)."""
     table = {
         "F": window.canvas.fit,
-        "N": window.review_and_next,
         "Right": lambda: window.open_photo(window.index + 1),
         "Left": lambda: window.open_photo(window.index - 1),
         "Ctrl+Right": lambda: window.jump_to_todo(1),

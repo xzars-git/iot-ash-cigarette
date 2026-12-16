@@ -6,9 +6,9 @@ Labeling flow
          ▲                                                                          │
          │        canvas.edited ─▶ undo.push(SnapshotCommand) ─▶ save() ─▶ store ◀──┘ (each edit)
          │                                                                          │
-         └──────────── review_and_next (N): save() even with no shapes, sweep to the next photo
+         └──────────── review_and_next (Enter): save() even with no shapes, sweep to the next photo
 
-Saving on every edit means nothing is lost on a crash. Only N marks an untouched photo reviewed,
+Saving on every edit means nothing is lost on a crash. Only Enter marks an untouched photo reviewed,
 so browsing with the arrow keys or the film strip never creates a false "no ash" label, which would
 teach the model that ash is background.
 """
@@ -20,7 +20,8 @@ from PySide6.QtWidgets import QHBoxLayout, QListWidgetItem, QMainWindow, QVBoxLa
 
 from .. import theme
 from ..canvas import Canvas
-from ..store import kept_images, label_count, list_models, load_annotation, save_annotation
+from ..store import (clear_annotation, kept_images, label_count, list_models, load_annotation,
+                     remove_empty_leftovers, save_annotation)
 from . import panels, shortcuts
 from .image_loader import ImageLoader
 from .sweep import SweepOverlay
@@ -78,6 +79,7 @@ class MainWindow(QMainWindow):
             SnapshotCommand(self.canvas, self.save, before, after)))
         self.canvas.selection_changed.connect(self._on_selection)
         self.canvas.cursor_moved.connect(self._on_cursor)
+        self.canvas.review_requested.connect(self.review_and_next)
         self.canvas.zoom_changed.connect(lambda z: self.footer.zoom.setText(f"{z * 100:.0f}%"))
         self.loader.loaded.connect(self._show_photo)
         self.loader.failed.connect(lambda key, err: self._status(f"Could not open {Path(key).name}: {err}", True))
@@ -121,6 +123,7 @@ class MainWindow(QMainWindow):
         The order is fixed when the model loads; it does not reshuffle while you label, so a photo
         never jumps away from under you. Display order only: the manifest and label files are unchanged."""
         photos = kept_images(self.model)
+        remove_empty_leftovers(self.model, photos)   # empty files not marked clean → to do again
         counts = [label_count(self.model, p) for p in photos]
         order = sorted(range(len(photos)), key=lambda k: counts[k] is None)   # stable sort keeps time order
         self.photos = [photos[k] for k in order]
@@ -152,19 +155,24 @@ class MainWindow(QMainWindow):
         self._refresh_progress()
         self.canvas.setFocus()
         if i + 1 < len(self.photos):
-            self.loader.prefetch(self.photos[i + 1])   # so N shows the next photo without waiting
+            self.loader.prefetch(self.photos[i + 1])   # so Enter shows the next photo without waiting
 
-    def save(self):
-        """Write the current photo's shapes (JSON + YOLO). Called after every edit and on N."""
+    def save(self, mark_reviewed=False):
+        """Write the current photo's shapes (JSON + YOLO). Called after every edit, and on Enter with
+        mark_reviewed=True. An edit that leaves zero shapes clears the files instead, so only Enter can
+        record "reviewed, no ash" (see store.clear_annotation)."""
         if self.index < 0:
             return
+        photo, paths = self.photos[self.index], self.canvas.paths
         try:
-            save_annotation(self.model, self.photos[self.index], self.canvas.paths,
-                            self.canvas.img_w, self.canvas.img_h)
+            if paths or mark_reviewed:
+                save_annotation(self.model, photo, paths, self.canvas.img_w, self.canvas.img_h)
+            else:
+                clear_annotation(self.model, photo)
         except OSError as error:
             self._status(f"Save failed: {error}", error=True)
             return
-        self.states[self.index] = len(self.canvas.paths)
+        self.states[self.index] = len(paths) if (paths or mark_reviewed) else None
         self._status(f"Saved {datetime.now():%H:%M:%S}")
         self._refresh_shapes()
         self._refresh_progress()
@@ -173,7 +181,7 @@ class MainWindow(QMainWindow):
         if self.index < 0:
             return
         self.canvas.tool.finish()   # a shape still being drawn is closed, not lost
-        self.save()
+        self.save(mark_reviewed=True)
         if self.index + 1 < len(self.photos):
             self.open_photo(self.index + 1, sweep=True)
         else:

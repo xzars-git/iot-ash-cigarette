@@ -4,7 +4,8 @@ import unittest
 from pathlib import Path as FsPath
 
 from annotator.geometry import Anchor, Path
-from annotator.store import ModelConfig, label_count, load_annotation, save_annotation
+from annotator.store import (ModelConfig, clear_annotation, label_count, load_annotation, remove_empty_leftovers,
+                             save_annotation)
 from annotator.yolo import parse_yolo_text, to_yolo_text
 
 
@@ -50,6 +51,24 @@ class StoreTest(unittest.TestCase):
         self.assertAlmostEqual(paths[0].anchors[1].out_x, 260)
         self.assertEqual(label_count(self.model, self.image), 1)
         self.assertEqual(list(FsPath(self.tmp.name).rglob("*.tmp")), [])
+
+    def test_clear_makes_photo_not_reviewed_again(self):
+        save_annotation(self.model, self.image, [], 400, 200)
+        clear_annotation(self.model, self.image)
+        self.assertEqual(load_annotation(self.model, self.image, 400, 200), ([], False))
+        clear_annotation(self.model, self.image)   # clearing twice must not raise
+
+    def test_empty_leftovers_removed_but_deliberate_clean_kept(self):
+        leftover, clean, labeled = FsPath("a.jpg"), FsPath("b.jpg"), FsPath("c.jpg")
+        self.model.labels_dir.mkdir(parents=True)
+        (self.model.labels_dir / "a.txt").write_text("")             # old tool: empty txt, no JSON
+        save_annotation(self.model, clean, [], 400, 200)              # Enter on an empty photo
+        tri = Path(0, [Anchor.corner(10, 10), Anchor.corner(200, 10), Anchor.corner(100, 150)])
+        save_annotation(self.model, labeled, [tri], 400, 200)
+        self.assertEqual(remove_empty_leftovers(self.model, [leftover, clean, labeled]), 1)
+        self.assertIsNone(label_count(self.model, leftover))
+        self.assertEqual(label_count(self.model, clean), 0)
+        self.assertEqual(label_count(self.model, labeled), 1)
 
     def test_txt_without_json_loads_as_corners(self):
         (self.model.labels_dir).mkdir(parents=True)
