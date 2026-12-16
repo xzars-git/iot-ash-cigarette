@@ -70,12 +70,12 @@ written as 5-value rows, because mixing row types breaks that conversion.
 | Click | Sharp point |
 | Click + drag | Smooth point with mirrored curve handles |
 | Click the first point / Enter / double-click | Close the shape |
-| Backspace / Esc | Remove the last point / cancel the shape |
+| Right-click or Backspace / Esc | Remove the last point / cancel the shape |
 | Click the selected shape's outline / one of its points | Add a point / remove it |
 | Ctrl + click / drag | Select a shape; move a point, a handle or the whole shape |
 | Alt + click a point | Sharp ↔ smooth. Alt + drag a handle moves it alone |
 | 1-9 | Class (re-labels the selected shape) |
-| Wheel / Space + drag / F | Zoom at pointer / pan / fit |
+| Wheel / Space + drag / F | Zoom at pointer / pan (right-drag too when not drawing) / fit |
 | Ctrl+Z, Ctrl+Shift+Z | Undo, redo |
 | N | Mark reviewed (even with no shapes) and sweep to the next photo |
 | ← → / film strip | Browse without marking anything reviewed |

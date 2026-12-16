@@ -197,11 +197,19 @@ class Canvas(QGraphicsView):
 
     def mousePressEvent(self, e):
         b = e.button()
-        if b in (Qt.MouseButton.RightButton, Qt.MouseButton.MiddleButton) or self.space_held:
+        if b == Qt.MouseButton.RightButton and self.tool.draft:
+            self._undo_draft_point(e)
+        elif b in (Qt.MouseButton.RightButton, Qt.MouseButton.MiddleButton) or self.space_held:
             self.pan_last = e.position()
             self.viewport().setCursor(Qt.CursorShape.ClosedHandCursor)
         elif b == Qt.MouseButton.LeftButton:
             self.tool.press(self._scene_pos(e), e.modifiers())
+
+    def _undo_draft_point(self, e):
+        """Right-click while drawing = step back one point (owner's request, like Backspace).
+        Right-drag still pans whenever no shape is being drawn, so nothing is lost outside drawing."""
+        self.tool.remove_last_point()
+        self.tool.move(self._scene_pos(e), e.modifiers())   # redraw the rubber band to the pointer
 
     def mouseMoveEvent(self, e):
         x, y = self._scene_pos(e)
@@ -222,7 +230,11 @@ class Canvas(QGraphicsView):
             self.tool.release(self._scene_pos(e))
 
     def mouseDoubleClickEvent(self, e):
-        if e.button() == Qt.MouseButton.LeftButton and self.tool.draft:
+        # Qt turns the 2nd of two quick clicks into a double-click instead of a press, so a fast
+        # right-right must also step back here, or every other right-click would be lost.
+        if e.button() == Qt.MouseButton.RightButton and self.tool.draft:
+            self._undo_draft_point(e)
+        elif e.button() == Qt.MouseButton.LeftButton and self.tool.draft:
             self.tool.finish()
 
     def keyPressEvent(self, e):

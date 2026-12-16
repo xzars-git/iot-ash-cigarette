@@ -3,7 +3,7 @@
 What the pointer does depends on the modifier held at the moment of the press:
 
     no modifier  PEN      click = sharp point, click-drag = smooth point (pulls out mirrored handles)
-                          click the first point = close the shape
+                          click the first point = close the shape; right-click = remove the last point
                           on the selected shape: click its outline = add a point, click a point = remove it
     Ctrl         DIRECT   drag a point, a handle, or the whole shape; click a shape to select it
     Alt          CONVERT  click a smooth point = make it sharp; drag a sharp point = pull out handles;

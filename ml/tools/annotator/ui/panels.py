@@ -22,7 +22,8 @@ from .film_strip import FilmStrip
 
 SIDE_W = 280
 TOP_H = 52
-PEN_HINT = ("Click to add sharp points, click and drag for curves. Click the first point to close.\n"
+PEN_HINT = ("Click to add sharp points, click and drag for curves. Click the first point to close. "
+            "Right-click undoes the last point.\n"
             "Ctrl: select and move points or handles.  Alt: sharp ↔ smooth.  Space: pan.  ? for all keys.")
 
 
