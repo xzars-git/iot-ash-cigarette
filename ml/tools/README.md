@@ -1,34 +1,34 @@
 # Tools (shared by all models)
 
+Setup once: `python -m pip install -r requirements.txt` (PySide6).
+
 | Tool | Run (from `ml/tools`) | Does |
 |---|---|---|
 | `dedupe.py` | `python dedupe.py ash-webcam` | Builds `ml/<model>/data/manifest.csv`: burst copies get `keep=0`, photos <5 s apart share a group |
 | `annotator/` | `python -m annotator` | One labeling app for every model; pick the model at the top |
-| tests | `python -m unittest discover -s tests -t .` | Core math, label files, dedupe rules |
+| tests | `python -m unittest discover -s tests -t .` | Core shapes, label files, dedupe rules |
 
 Planned: `split.py` (group-aware train/val split, hardlinks into `processed/`).
 
-## Annotator architecture
-
-Functional core, imperative shell (Bernhardt) + humble view (Fowler):
-
-| File | Job | Rule |
-|---|---|---|
-| `annotator/core.py` | Box, YOLO text, viewport math (zoom, pan, visible crop) | No tkinter, no files. Unit-tested. |
-| `annotator/store.py` | Model configs, manifest, label files (atomic write) | No tkinter |
-| `annotator/app.py` | Tkinter: draw state, forward events | No math, no file formats |
-
-A model shows up in the dropdown when `ml/<model>/model.json` exists. Its `classes` map to keys 1-9.
+Design, UX sources and architecture of the annotator: [annotator/DESIGN.md](annotator/DESIGN.md).
 
 ## Label rules
 
-- One YOLO `.txt` per image in `ml/<model>/data/labels/`, named after the image.
+- One YOLO **segmentation** `.txt` per image in `ml/<model>/data/labels/`: `class x1 y1 x2 y2 ...` (normalized).
+  Boxes are saved as 4 corners. Detection training converts polygons to boxes by itself.
 - **No file = not reviewed. Empty file = reviewed, no objects.**
-- Drawing, moving or deleting a box saves at once. **N** marks the image reviewed (even with no boxes) and goes next.
-  Clicking through the list or pressing P never marks anything reviewed.
-- Draw one box per ash cluster; merge specks closer than ~2 cm.
+- Every edit saves at once. **N** marks the photo reviewed (even with no shapes) and sweeps to the next.
+  Arrow keys and the film strip only browse; they never mark anything reviewed.
+- One shape per ash cluster; merge specks closer than ~2 cm.
 
-## Keys
+## Tools and keys
 
-Left-drag draw · Ctrl+drag move · Right-drag pan · Wheel zoom at cursor · F fit ·
-1-9 class · N reviewed + next · P prev · D delete last box · C clear · Q quit
+| Key | Tool |
+|---|---|
+| V | Select: move, drag corners, double-click edge to add a point, Alt+click to remove one |
+| B | Box |
+| P | Pen: click points, click the first point or Enter to close, Backspace undoes a point, Esc cancels |
+| L | Lasso: hold and trace, release to close |
+| H / Space | Pan (right or middle drag also pans) |
+
+Wheel zoom · F fit · 1-9 class · Delete removes shape · Ctrl+Z / Ctrl+Shift+Z · N reviewed + next · ← → browse · ? all keys

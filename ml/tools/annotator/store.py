@@ -49,21 +49,21 @@ def label_path(model, image):
 
 
 def load_labels(path):
-    """None = not reviewed yet (no file). [] = reviewed, no objects (empty file)."""
+    """None = not reviewed yet (no file). [] = reviewed, no objects (empty file). Else a list of Shape."""
     path = Path(path)
     if not path.exists():
         return None
     return parse_yolo_text(path.read_text(encoding="utf-8"))
 
 
-def save_labels(path, boxes):
+def save_labels(path, shapes):
     """Write via a temp file + os.replace so a crash never leaves a half-written label."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=path.parent, suffix=".tmp")
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
-            fh.write(to_yolo_text(boxes))
+            fh.write(to_yolo_text(shapes))
         os.replace(tmp, path)
     except BaseException:
         os.unlink(tmp)
