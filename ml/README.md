@@ -4,7 +4,7 @@ One folder per model. Shared scripts live in `tools/`.
 
 | Model | Camera | Job | Status |
 |---|---|---|---|
-| [ash-webcam](ash-webcam/) | Webcam above the monitor | Find ash on the whole desk so the PC can send the robot there | Labeling next |
+| [ash-webcam](ash-webcam/) | Webcam above the monitor | Find ash on the whole desk so the PC can send the robot there | Labeling in progress |
 | [ash-robotcam](ash-robotcam/) | ESP32-S3 camera on the robot | Confirm the spot is clean after sweeping | No data yet |
 
 Add a new model by copying one model folder.
