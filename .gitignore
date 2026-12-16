@@ -15,3 +15,6 @@ __pycache__/
 *.pyc
 venv/
 .venv/
+
+# ML processed datasets (hardlinks to raw photos)
+ml/**/processed/
