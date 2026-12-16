@@ -79,6 +79,10 @@ written as 5-value rows, because mixing row types breaks that conversion.
 | Ctrl+Z, Ctrl+Shift+Z | Undo, redo |
 | N | Mark reviewed (even with no shapes) and sweep to the next photo |
 | ← → / film strip | Browse without marking anything reviewed |
+| Ctrl + ← → | Jump to the previous / next photo that is not reviewed (skips finished ones) |
+
+Photo order: when a model loads, reviewed photos come first and to-do photos after (each in time order),
+and the app opens on the first to-do photo, so you continue where you left off.
 
 The cursor badge shows what a click will do: ✱ new shape, ○ close, + add point, − remove point.
 

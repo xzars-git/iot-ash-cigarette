@@ -24,6 +24,7 @@ HELP_ROWS = [
     ("Ctrl+Z  /  Ctrl+Shift+Z", "Undo  /  redo"),
     ("N", "Mark reviewed and sweep to the next photo"),
     ("←  →", "Browse photos without marking them"),
+    ("Ctrl + ←  →", "Jump to the previous / next photo that is not reviewed"),
     ("?", "This sheet"),
 ]
 
@@ -35,6 +36,8 @@ def bind(window):
         "N": window.review_and_next,
         "Right": lambda: window.open_photo(window.index + 1),
         "Left": lambda: window.open_photo(window.index - 1),
+        "Ctrl+Right": lambda: window.jump_to_todo(1),
+        "Ctrl+Left": lambda: window.jump_to_todo(-1),
         "Ctrl+Z": window.undo.undo,
         "Ctrl+Shift+Z": window.undo.redo,
         "Ctrl+Y": window.undo.redo,

@@ -2,7 +2,7 @@
 
 Labeling flow
 -------------
-    load_model ─▶ open_photo(first not reviewed) ─▶ ImageLoader (background) ─▶ _show_photo
+    load_model (reviewed photos first) ─▶ open_photo(first not reviewed) ─▶ ImageLoader ─▶ _show_photo
          ▲                                                                          │
          │        canvas.edited ─▶ undo.push(SnapshotCommand) ─▶ save() ─▶ store ◀──┘ (each edit)
          │                                                                          │
@@ -86,8 +86,7 @@ class MainWindow(QMainWindow):
     def load_model(self, i):
         self.model = self.models[i]
         self.top.purpose.setText(self.model.purpose)
-        self.photos = kept_images(self.model)
-        self.states = [label_count(self.model, p) for p in self.photos]
+        self._load_photos_reviewed_first()
         self.side.class_list.clear()
         for cls, name in enumerate(self.model.classes[:9]):
             self.side.class_list.addItem(QListWidgetItem(panels.class_swatch(cls), f"{cls + 1}   {name}"))
@@ -100,6 +99,32 @@ class MainWindow(QMainWindow):
             self.canvas.scene().clear()
             self.footer.file.setText(f"No photos yet. Run: python dedupe.py {self.model.name}")
             self._refresh_progress()
+
+    def jump_to_todo(self, step):
+        """Ctrl+→ / Ctrl+←: go to the next (step=1) or previous (step=-1) photo that is not reviewed,
+        skipping reviewed ones, so you never arrow through finished work one photo at a time.
+        Wraps around the ends; stays put if every photo is reviewed."""
+        n = len(self.photos)
+        for k in range(1, n):
+            i = (self.index + step * k) % n
+            if self.states[i] is None:
+                self.open_photo(i)
+                return
+        self._status(f"All {n} photos are reviewed")
+
+    def _load_photos_reviewed_first(self):
+        """Order photos as [reviewed ..., not reviewed ...], each part keeping manifest (time) order.
+
+        Why: if you skip around (say label photos 2-5 but not 1), reopening the app used to start at
+        photo 1 and you had to arrow past your finished work. With reviewed photos first, the to-do
+        photos form one block and the app opens right where the work continues.
+        The order is fixed when the model loads; it does not reshuffle while you label, so a photo
+        never jumps away from under you. Display order only: the manifest and label files are unchanged."""
+        photos = kept_images(self.model)
+        counts = [label_count(self.model, p) for p in photos]
+        order = sorted(range(len(photos)), key=lambda k: counts[k] is None)   # stable sort keeps time order
+        self.photos = [photos[k] for k in order]
+        self.states = [counts[k] for k in order]
 
     def open_photo(self, i, sweep=False):
         """Ask the background loader for photo i; _show_photo runs when it is decoded."""
