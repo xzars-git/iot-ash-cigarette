@@ -4,8 +4,8 @@ import unittest
 from pathlib import Path as FsPath
 
 from annotator.geometry import Anchor, Path
-from annotator.store import (ModelConfig, clear_annotation, label_count, load_annotation, remove_empty_leftovers,
-                             save_annotation)
+from annotator.store import (ModelConfig, clear_annotation, is_suggestion, label_count, load_annotation,
+                             remove_empty_leftovers, save_annotation, save_suggestion)
 from annotator.yolo import parse_yolo_text, to_yolo_text
 
 
@@ -69,6 +69,17 @@ class StoreTest(unittest.TestCase):
         self.assertIsNone(label_count(self.model, leftover))
         self.assertEqual(label_count(self.model, clean), 0)
         self.assertEqual(label_count(self.model, labeled), 1)
+
+    def test_suggestion_stays_to_do_until_saved(self):
+        tri = Path(0, [Anchor.corner(10, 10), Anchor.corner(200, 10), Anchor.corner(100, 150)])
+        save_suggestion(self.model, self.image, [tri], 400, 200)
+        paths, reviewed = load_annotation(self.model, self.image, 400, 200)
+        self.assertEqual((len(paths), reviewed), (1, False))          # shown, but still to do
+        self.assertTrue(is_suggestion(self.model, self.image))
+        self.assertEqual(remove_empty_leftovers(self.model, [self.image]), 0)
+        save_annotation(self.model, self.image, paths, 400, 200)      # a person checked it
+        self.assertFalse(is_suggestion(self.model, self.image))
+        self.assertEqual(label_count(self.model, self.image), 1)
 
     def test_txt_without_json_loads_as_corners(self):
         (self.model.labels_dir).mkdir(parents=True)

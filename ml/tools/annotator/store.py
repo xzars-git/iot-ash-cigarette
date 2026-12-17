@@ -22,6 +22,7 @@ import csv
 import json
 import os
 import tempfile
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -108,12 +109,28 @@ def load_annotation(model, image, width, height):
 
 def save_annotation(model, image, paths_px, width, height):
     """Write the JSON source and the YOLO export for one photo. Writing also marks it reviewed."""
+    polygons = [(p.cls, [(x / width, y / height) for x, y in flatten(p, FLATTEN_TOL_PX)]) for p in paths_px]
+    _write_shapes(model, image, paths_px, width, height, clean=not paths_px)
+    _atomic_write(label_path(model, image), to_yolo_text(polygons))   # last: it is the "reviewed" flag
+
+
+def save_suggestion(model, image, paths_px, width, height):
+    """Write model-predicted shapes as the JSON only, flagged "auto": true. No .txt, so the photo stays
+    'to do': a suggestion becomes a label only after a person checks it (an edit or Enter saves it)."""
+    _write_shapes(model, image, paths_px, width, height, auto=True)
+
+
+def is_suggestion(model, image):
+    """True if the photo's JSON was written by prelabel.py and nobody has saved over it yet."""
+    path = shapes_path(model, image)
+    return path.exists() and json.loads(path.read_text(encoding="utf-8")).get("auto", False)
+
+
+def _write_shapes(model, image, paths_px, width, height, **flags):
     normalized = [scaled(p, 1 / width, 1 / height) for p in paths_px]
     doc = {"version": FORMAT_VERSION, "image": {"width": width, "height": height},
-           "shapes": [_path_to_dict(p) for p in normalized], "clean": not paths_px}
-    polygons = [(p.cls, [(x / width, y / height) for x, y in flatten(p, FLATTEN_TOL_PX)]) for p in paths_px]
+           "shapes": [_path_to_dict(p) for p in normalized], **flags}
     _atomic_write(shapes_path(model, image), json.dumps(doc, indent=1))
-    _atomic_write(label_path(model, image), to_yolo_text(polygons))   # last: it is the "reviewed" flag
 
 
 def clear_annotation(model, image):
@@ -167,7 +184,20 @@ def _atomic_write(path, text):
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
             fh.write(text)
-        os.replace(tmp, path)
+        _replace_with_retry(tmp, path)
     except BaseException:
         os.unlink(tmp)
         raise
+
+
+def _replace_with_retry(src, dst, attempts=10):
+    """os.replace, retried briefly. Why: on Windows, antivirus or the search indexer can hold a
+    just-written file for a few ms, and os.replace then fails with 'Access is denied' (WinError 5)."""
+    for attempt in range(attempts):
+        try:
+            os.replace(src, dst)
+            return
+        except PermissionError:
+            if attempt == attempts - 1:
+                raise
+            time.sleep(0.1 * (attempt + 1))   # backs off to ~4.5 s total before giving up

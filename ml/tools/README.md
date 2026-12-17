@@ -22,8 +22,9 @@ python -m unittest discover -s tests -t .     # should print OK
 | dedupe | `python dedupe.py ash-webcam` | Builds `ml/<model>/data/manifest.csv`: burst copies get `keep=0`; photos < 5 s apart share a group (for a leak-free train/val split later) |
 | annotator | `python -m annotator` | Labeling app for every model in `ml/` (pick the model at the top) |
 | tests | `python -m unittest discover -s tests -t .` | geometry, YOLO text, label files, dedupe |
+| prelabel | `python prelabel.py ash-webcam` | Trains a small YOLO-seg model on your labels and writes *suggestions* for to-do photos (JSON with `"auto": true`, no .txt, so they stay to do until you fix them and press Enter). Needs `ultralytics` + a GPU. Re-run every ~50 reviewed photos |
 
-Planned: `split.py` (group-aware train/val split, hardlinks into `processed/`).
+| train | `python train.py ash-webcam` | The real model: splits reviewed photos 70/20/10 by burst group (phone and webcam in every split), locks the split in `data/split.csv`, trains YOLO11n-seg at 1280 px into `runs/train/`, then scores the test set for all photos, phone only and webcam only |
 
 ## Annotator architecture
 

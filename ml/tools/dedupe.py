@@ -63,7 +63,7 @@ def main(model):
         files = sorted(
             p.relative_to(ROOT).as_posix()
             for p in (ROOT / rel).iterdir()
-            if p.suffix.lower() in IMAGE_EXT
+            if p.suffix.lower() in IMAGE_EXT and not p.name.startswith(".")   # .trashed-* = phone bin
         )
         rows += build_rows(view, files)
 

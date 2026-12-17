@@ -1,9 +1,12 @@
 {
   "name": "ash-webcam",
   "purpose": "Find ash on the whole desk from the webcam above the monitor",
-  "classes": ["ash"],
+  "classes": [
+    "ash"
+  ],
   "raw_dirs": {
     "webcam": "Dataset Cigarattes Ash/Dataset From Webcam App Ash Cleaner",
-    "phone": "Dataset Cigarattes Ash/Dataset Photo From Phone Project Ash Cleaner"
+    "phone": "Dataset Cigarattes Ash/Dataset Photo From Phone Project Ash Cleaner",
+    "clean": "Dataset Cigarattes Ash/Meja bersih webcam & photo"
   }
 }

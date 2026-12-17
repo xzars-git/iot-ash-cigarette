@@ -21,7 +21,7 @@ from PySide6.QtWidgets import QHBoxLayout, QListWidgetItem, QMainWindow, QVBoxLa
 from .. import theme
 from ..canvas import Canvas
 from ..store import (clear_annotation, kept_images, label_count, list_models, load_annotation,
-                     remove_empty_leftovers, save_annotation)
+                     is_suggestion, remove_empty_leftovers, save_annotation)
 from . import panels, shortcuts
 from .image_loader import ImageLoader
 from .sweep import SweepOverlay
@@ -155,7 +155,9 @@ class MainWindow(QMainWindow):
         self.footer.position.setText(f"{i + 1} / {len(self.photos)}")
         self.footer.file.setText(self.photos[i].name)
         self.footer.size.setText(f"{image.width()} × {image.height()}")
-        self._status("Reviewed" if reviewed else "Not reviewed yet")
+        suggested = not reviewed and is_suggestion(self.model, self.photos[i])
+        self._status("Reviewed" if reviewed else
+                     "Suggested by model: fix it, then Enter" if suggested else "Not reviewed yet")
         self._refresh_shapes()
         self._refresh_progress()
         self.canvas.setFocus()
