@@ -18,6 +18,7 @@ The owner is learning; code must explain itself to a new engineer. These rules a
 - Descriptive, consistent names. No confusing abbreviations.
 - **Every module starts with a docstring**: what it is for, where it sits in the architecture, and how data flows through it.
 - **Docstrings on every public class and function**: purpose, inputs/outputs, and *why* it works this way.
+  Exempt: Qt event overrides (`paintEvent`, `mousePressEvent`, ...), test methods, and one-line helpers whose name says it all.
 - **Comments explain why, not what**: the reason behind a formula (coordinate conversions, tensor pre-processing),
   a trade-off, or a bug it prevents.
 - Keep docs next to the code current: README per folder (setup, how to run), DESIGN/architecture notes for decisions.

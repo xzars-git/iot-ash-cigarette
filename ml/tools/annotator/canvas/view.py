@@ -32,6 +32,7 @@ WHEEL_STEP = 1.2      # zoom factor per wheel notch (120 units on Windows)
 
 
 class Canvas(QGraphicsView):
+    """The zoomable photo view that owns the shape list; emits `edited` once per gesture."""
     edited = Signal(list, list)          # paths before, paths after (deep copies, image px)
     selection_changed = Signal(int)      # shape index or -1
     cursor_moved = Signal(float, float)  # pointer in image px

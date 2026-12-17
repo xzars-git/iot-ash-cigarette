@@ -29,6 +29,7 @@ from .undo import SnapshotCommand
 
 
 class MainWindow(QMainWindow):
+    """The app window and controller: loads photos, saves every edit, moves to the next photo."""
     def __init__(self):
         super().__init__()
         self.models = list_models()

@@ -11,6 +11,7 @@ from .ui.main_window import MainWindow
 
 
 def main():
+    """Start Qt, load the theme and fonts, show MainWindow, run until the window closes."""
     app = QApplication(sys.argv)
     app.setStyle("Fusion")          # same look on every OS; our stylesheet builds on it
     theme.load_fonts()

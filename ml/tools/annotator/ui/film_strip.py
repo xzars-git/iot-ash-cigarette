@@ -17,6 +17,7 @@ STRIP_H = 30
 
 
 class FilmStrip(QWidget):
+    """Progress strip: one coloured cell per photo; a click emits `jump(index)`."""
     jump = Signal(int)   # photo index the user clicked
 
     def __init__(self):

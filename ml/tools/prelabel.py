@@ -3,7 +3,7 @@ then write its predictions as *suggestions* for the photos still to do.
 
 Where it sits
 -------------
-    labels/*.txt (yours) ─▶ build_dataset ─▶ processed/ (hardlinks, git-ignored) ─▶ train ─▶ runs/prelabel/
+    labels/*.txt (yours) ─▶ dataset.py (locked split, train + val) ─▶ processed/prelabel/ ─▶ train ─▶ runs/prelabel/
                                                                                               │ best.pt
     to-do photos ─────────────────────────────────────────────────────────────────▶ predict ─┘
                                                      └─▶ shapes/<stem>.json  {"auto": true}, no .txt
@@ -17,66 +17,25 @@ Usage (from ml/tools):  python prelabel.py ash-webcam [--epochs 80] [--conf 0.25
 Needs: ultralytics + torch (GPU strongly recommended). Weights download once to ml/tools/weights/.
 """
 import argparse
-import csv
-import os
-import shutil
 from pathlib import Path
 
 from annotator.geometry import Anchor, Path as ShapePath, simplify
 from annotator.store import ROOT, label_path, list_models, save_suggestion, shapes_path, is_suggestion
+from dataset import build_dataset, kept_rows, labeled_by_split, load_split
 
 WEIGHTS = Path(__file__).parent / "weights" / "yolo11n-seg.pt"   # *.pt is git-ignored
 IMG_SIZE = 1024        # ash specks are small; 640 loses them on 3072 x 4096 photos
-VAL_EVERY = 5          # every 5th burst group goes to val, so near-identical shots never sit on both sides
 SIMPLIFY_PX = 6.0      # mask outlines come from a ~4x smaller grid; 6 px keeps the shape, drops stair steps
 MIN_PATCH_PX = 2000    # ~45 x 45 px on a 3072 x 4096 photo; smaller mask crumbs are noise, not ash patches
 
 
-def kept_rows(model):
-    with model.manifest.open(encoding="utf-8", newline="") as fh:
-        return [row for row in csv.DictReader(fh) if row["keep"] == "1"]
-
-
-def split_rows(rows, model):
-    """→ (labeled rows by split {"train": [...], "val": [...]}, to-do rows). Split is by burst group."""
-    groups = sorted({row["group"] for row in rows})
-    val_groups = set(groups[VAL_EVERY - 1::VAL_EVERY])
-    labeled, todo = {"train": [], "val": []}, []
-    for row in rows:
-        if label_path(model, row["file"]).exists():
-            labeled["val" if row["group"] in val_groups else "train"].append(row)
-        else:
-            todo.append(row)
-    if not labeled["val"]:   # too few groups labeled yet: borrow one photo so YOLO can run validation
-        labeled["val"] = labeled["train"][-1:]
+def split_rows(model, rows):
+    """→ (labeled rows {"train": [...], "val": [...]}, to-do rows). Uses the same locked split as
+    train.py, so prelabel never trains on test photos and there is only one split policy."""
+    data = labeled_by_split(model, rows, load_split(model, rows))
+    labeled = {"train": data.get("train", []), "val": data.get("val", [])}
+    todo = [row for row in rows if not label_path(model, row["file"]).exists()]
     return labeled, todo
-
-
-def _link(src, dst):
-    """Hardlink (no extra disk space); copy if the folders are on different drives."""
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        os.link(src, dst)
-    except OSError:
-        shutil.copy2(src, dst)
-
-
-def build_dataset(model, labeled, name="prelabel"):
-    """Fresh YOLO layout under ml/<model>/processed/<name>/, one folder per key of `labeled`
-    (train / val, plus test for train.py). Returns the data.yaml path."""
-    out = model.dir / "processed" / name
-    shutil.rmtree(out, ignore_errors=True)   # rebuilt every run, so it always matches the current labels
-    for split, rows in labeled.items():
-        for row in rows:
-            image = ROOT / row["file"]
-            _link(image, out / "images" / split / image.name)
-            (out / "labels" / split).mkdir(parents=True, exist_ok=True)
-            shutil.copy2(label_path(model, image), out / "labels" / split / f"{image.stem}.txt")
-    names = "\n".join(f"  {i}: {name}" for i, name in enumerate(model.classes))
-    yaml = out / "data.yaml"
-    splits = "".join(f"{split}: images/{split}\n" for split in labeled)
-    yaml.write_text(f"path: {out.as_posix()}\n{splits}names:\n{names}\n", encoding="utf-8")
-    return yaml
 
 
 def train(model, data_yaml, epochs):
@@ -137,6 +96,7 @@ def predict(model, weights, todo, conf):
 
 
 def main():
+    """Train on the labeled photos (or reuse the last weights) and write suggestions for to-do photos."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("model")
     parser.add_argument("--epochs", type=int, default=80)
@@ -144,12 +104,12 @@ def main():
     parser.add_argument("--predict-only", action="store_true", help="reuse the last trained weights")
     args = parser.parse_args()
     model = next(m for m in list_models() if m.name == args.model)
-    labeled, todo = split_rows(kept_rows(model), model)
+    labeled, todo = split_rows(model, kept_rows(model))
     print(f"labeled: {len(labeled['train'])} train / {len(labeled['val'])} val, to do: {len(todo)}")
     if args.predict_only:
         weights = model.dir / "runs" / "prelabel" / "weights" / "best.pt"
     else:
-        weights = train(model, build_dataset(model, labeled), args.epochs)
+        weights = train(model, build_dataset(model, labeled, name="prelabel"), args.epochs)
     print(f"suggestions written for {predict(model, weights, todo, args.conf)} of {len(todo)} photos")
 
 

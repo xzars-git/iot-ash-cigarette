@@ -11,6 +11,7 @@ from PySide6.QtGui import QUndoCommand
 
 
 class SnapshotCommand(QUndoCommand):
+    """One undo step: the shape list before and after a gesture; undo/redo restore and save it."""
     def __init__(self, canvas, save, before, after):
         """`save` is called after every undo/redo so the label files always match the screen."""
         super().__init__()

@@ -10,10 +10,20 @@ every patch and still score low. The robot only needs "is there ash around here?
 Data flow:  test photo ─▶ YOLO predict (masks at photo size) ─▶ union mask ─┐
             labels/<stem>.txt ─▶ one filled polygon per patch ───────────────┴▶ patches_found
 """
+from typing import NamedTuple
+
 import numpy as np
 
 MIN_COVER = 0.10   # 10 %: the robot drives to the predicted spot; touching a patch is enough to sweep it
 SCALE = 4          # compare masks at 1/4 size: 12 M px → 0.8 M px per photo, same answer for patch-sized areas
+
+
+class TestScore(NamedTuple):
+    """Totals over the test photos; named so the caller cannot mix up the four counts."""
+    patches_found: int
+    patches: int
+    photos_found: int
+    photos: int
 
 
 def patches_found(polygons, predicted, min_cover=MIN_COVER):
@@ -32,7 +42,7 @@ def patches_found(polygons, predicted, min_cover=MIN_COVER):
 
 
 def score_test_photos(yolo, files_and_polygons, imgsz, conf=0.25):
-    """[(photo path, polygons)] → (patches found, patches, photos found, photos with ash)."""
+    """[(photo path, polygons)] → TestScore (patches found, patches, photos found, photos with ash)."""
     import cv2
     totals = [0, 0, 0, 0]
     for path, polygons in files_and_polygons:
@@ -48,7 +58,7 @@ def score_test_photos(yolo, files_and_polygons, imgsz, conf=0.25):
         totals[1] += len(polygons)
         totals[2] += found > 0
         totals[3] += bool(polygons)
-    return tuple(totals)
+    return TestScore(*totals)
 
 
 def false_alarms(yolo, clean_files, imgsz, conf=0.25):

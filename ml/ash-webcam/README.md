@@ -27,8 +27,11 @@ Only 9 webcam test photos, so the webcam numbers are rough.
 Reading:
 - mAP judges how exactly the outline is traced; ash has no clear edge, so it stays low.
 - The robot scores (`robot_metrics.py`) match the job better: 86 % of ash patches were touched by a
-  prediction, every test photo with ash got at least one hit, and 1 of 23 unseen clean desks got a
+  prediction, every test photo with ash got at least one hit, and 1 of 23 clean desks got a
   false alarm.
+- The 23 clean desks are the val clean group (`clean-01`). The model never trained on them, but val
+  picks `best.pt`, so the false-alarm count is a little optimistic. A clean group used only for this
+  score would fix that.
 - Runs 2 to 4 are within noise of each other on 28 test photos: a bigger model and synthetic photos
   did not clearly help. Synth gave the best mAP50-95 but 3 false alarms instead of 0 or 1.
 - Pick for now: run 2 (n-seg), the smallest model with the same robot scores.

@@ -6,13 +6,15 @@ Requirements: Python 3.10+ on Windows/macOS/Linux.
 
 ```bash
 cd "ml/tools"
-python -m pip install -r requirements.txt     # PySide6 (Qt for Python), the only dependency
-python -m unittest discover -s tests -t .     # should print OK
+python -m pip install -r requirements.txt         # annotator + dedupe: PySide6 only
+python -m pip install -r requirements-train.txt   # prelabel, train, synth: ultralytics (brings torch, opencv, numpy)
+python -m unittest discover -s tests -t .         # should print OK
 ```
 
 | Package | Why |
 |---|---|
 | PySide6 6.12.1 | Desktop UI (Qt). QGraphicsView gives a zoomable, antialiased canvas; QUndoStack gives undo; QThreadPool decodes photos off the UI thread |
+| ultralytics 8.3.227 | YOLO11 segmentation training and prediction. Kept in its own file so the annotator stays light |
 | stdlib only otherwise | csv, json, tempfile, os.replace (atomic writes), unittest |
 
 ## Run
@@ -21,10 +23,17 @@ python -m unittest discover -s tests -t .     # should print OK
 |---|---|---|
 | dedupe | `python dedupe.py ash-webcam` | Builds `ml/<model>/data/manifest.csv`: burst copies get `keep=0`; photos < 5 s apart share a group (for a leak-free train/val split later) |
 | annotator | `python -m annotator` | Labeling app for every model in `ml/` (pick the model at the top) |
-| tests | `python -m unittest discover -s tests -t .` | geometry, YOLO text, label files, dedupe |
-| prelabel | `python prelabel.py ash-webcam` | Trains a small YOLO-seg model on your labels and writes *suggestions* for to-do photos (JSON with `"auto": true`, no .txt, so they stay to do until you fix them and press Enter). Needs `ultralytics` + a GPU. Re-run every ~50 reviewed photos |
+| tests | `python -m unittest discover -s tests -t .` | geometry, YOLO text, label files, dedupe, split lock, robot metrics, synth labels |
+| prelabel | `python prelabel.py ash-webcam [--predict-only]` | Trains a small YOLO-seg model on your labels and writes *suggestions* for to-do photos (JSON with `"auto": true`, no .txt, so they stay to do until you fix them and press Enter). Uses the locked split. Needs a GPU. Re-run every ~50 reviewed photos of a new session |
+| train | `python train.py ash-webcam [--weights yolo11s-seg.pt] [--batch 8] [--synth] [--eval-only]` | The real model: splits reviewed photos 70/20/10 by burst group (phone and webcam in every split), locks the split in `data/split.csv`, trains into `runs/train-<weights>[-synth]/`, then scores the test set (all, phone, webcam) and prints the robot scores |
+| synth | `python synth.py ash-webcam [--count 300]` | Copy-paste augmentation: pastes ash patches from train photos onto clean train desks into `processed/synth/`. `train.py --synth` adds them to train only |
 
-| train | `python train.py ash-webcam` | The real model: splits reviewed photos 70/20/10 by burst group (phone and webcam in every split), locks the split in `data/split.csv`, trains YOLO11n-seg at 1280 px into `runs/train/`, then scores the test set for all photos, phone only and webcam only |
+Pipeline modules:
+
+| Module | Job |
+|---|---|
+| `dataset.py` | Shared by the scripts: kept manifest rows, the locked split, YOLO folder + data.yaml |
+| `robot_metrics.py` | Scores for the robot's job: patches found, photos found, false alarms on clean desks |
 
 ## Annotator architecture
 

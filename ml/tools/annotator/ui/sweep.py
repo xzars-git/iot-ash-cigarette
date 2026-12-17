@@ -33,6 +33,7 @@ def reduced_motion():
 
 
 class SweepOverlay(QWidget):
+    """Overlay that wipes the old photo's screenshot away (or crossfades under reduced motion)."""
     def __init__(self, parent):
         super().__init__(parent)
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)   # never steal clicks

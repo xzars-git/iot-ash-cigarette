@@ -56,6 +56,7 @@ def build_rows(view, files):
 
 
 def main(model):
+    """Build ml/<model>/data/manifest.csv: mark burst copies keep=0 and group photos by time."""
     model_dir = ROOT / "ml" / model
     cfg = json.loads((model_dir / "model.json").read_text(encoding="utf-8"))
     rows = []

@@ -41,6 +41,7 @@ class _Decode(QRunnable):
 
 
 class ImageLoader(QObject):
+    """Decodes photos on a thread pool; only the newest request's image is emitted."""
     loaded = Signal(str, object)          # (str(path), QImage) for the latest request only
     failed = Signal(str, str)             # (str(path), error message)
     _done = Signal(int, str, object, str) # internal: worker → loader, delivered on the UI thread

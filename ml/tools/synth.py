@@ -24,8 +24,7 @@ import numpy as np
 
 from annotator.store import ROOT, label_path, list_models
 from annotator.yolo import parse_yolo_text, to_yolo_text
-from prelabel import kept_rows
-from train import load_or_make_split
+from dataset import kept_rows, load_split
 
 OUT_SCALE = 0.5        # save at 1536 x 2048: still above the 1280 training size, 1/4 the disk space
 PATCHES_PER_PHOTO = (2, 6)
@@ -111,6 +110,7 @@ def compose(background, patches, rng):
 
 
 def main():
+    """Cut patches from train photos, paste them onto clean train desks, write --count photos + labels."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("model")
     parser.add_argument("--count", type=int, default=300)
@@ -118,7 +118,7 @@ def main():
     args = parser.parse_args()
     model = next(m for m in list_models() if m.name == args.model)
     rows = kept_rows(model)
-    split = load_or_make_split(model, rows)
+    split = load_split(model, rows)
     train = [r for r in rows if split[r["group"]] == "train" and label_path(model, r["file"]).exists()]
     sources = [r for r in train if r["view"] != "clean"]
     backgrounds = [r for r in train if r["view"] == "clean"]

@@ -28,6 +28,7 @@ MIN_ANCHORS = 3       # a closed shape needs an area
 
 
 class PenTool:
+    """Turns mouse and key events on the Canvas into shape edits (pen, direct, convert modes)."""
     def __init__(self, view):
         self.view = view
         self.draft = None   # Path being drawn, or None
