@@ -248,3 +248,13 @@ this file is the diary of how it really went.
   Synthetic frames have no blur, noise or lens distortion, so real numbers will be worse.
 - **Next:** print the board, take ~20 photos at 1080p, run the tool; then a live check with the marker on a
   box (< 3 cm) and the vision service (build step 3).
+
+## 2026-12-18 · Backend reference doc (APIs and data)
+
+- **Plan:** one page listing every API, MQTT topic, table and setting the server has, for the dashboard work.
+- **Actual:** `docs/backend-api.md`, written from the code (routes.py, contracts.py, schema.sql, config.py),
+  with the planned endpoints and tables kept in a separate "not built yet" section. Linked from
+  `server/README.md` and `CLAUDE.md`.
+- **Result:** 2 REST endpoints, 10 MQTT topics, 2 tables, 7 settings documented.
+- **Drift:** none.
+- **Next:** keep this page in step with each build step (3: vision, 4: mission, 6: dashboard API).

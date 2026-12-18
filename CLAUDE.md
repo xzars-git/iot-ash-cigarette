@@ -30,6 +30,6 @@ The owner is learning; code must explain itself to a new engineer. These rules a
 - `docs/` plan, architecture, shopping list, visuals (HTML)
 - `references/` offline datasheets and pinouts
 - `ml/<model>/` one folder per model (data, labels, config)
-- `server/` PC server (FastAPI + MQTT + SQLite). Setup and run: `server/README.md`
+- `server/` PC server (FastAPI + MQTT + SQLite). Setup and run: `server/README.md`. APIs and data: `docs/backend-api.md`
 - `contracts/asyncapi.yaml` MQTT contract between server and robot (source of truth)
 - `ml/tools/` shared tools: dedupe, annotator (PySide6), tests. Setup: `ml/tools/README.md`

@@ -1,6 +1,6 @@
 # server: the PC brain (build step 1: MQTT link + telemetry store + API)
 
-Design: [docs/backend-blueprint.md](../docs/backend-blueprint.md). MQTT contract:
+Design: [docs/backend-blueprint.md](../docs/backend-blueprint.md). Every API, topic and table: [docs/backend-api.md](../docs/backend-api.md). MQTT contract:
 [contracts/asyncapi.yaml](../contracts/asyncapi.yaml). This step is build-order step 1: the server talks to the
 robot (or the fake robot), stores its telemetry and shows it on a REST API. No vision or mission yet.
 
