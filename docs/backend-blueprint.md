@@ -210,7 +210,8 @@ LAN only, one API token in `.env` for the dashboard and the phone.
 ## 11. Build order (follows the plan's phases)
 
 1. **Skeleton + telemetry (Phase 2).** `contracts`, `mqtt_link`, `store`, `/api/status`, `/api/telemetry`,
-   `fake_robot.py`. Done when fake telemetry lands in SQLite and shows on the API.
+   `fake_robot.py`. Done when fake telemetry lands in SQLite and shows on the API. **Done 2026-12-18**
+   ([server/README.md](../server/README.md)).
 2. **Localization (Phase 5).** Calibration tool, then `localize.py` as a CLI. Done when the marker on a box is
    found within 3 cm.
 3. **Vision service.** `camera.py` + `detect.py` + `service.py`. Done when `measure()` returns targets in cm

@@ -1,0 +1,99 @@
+"""MQTT topic names and payload models: the Python side of contracts/asyncapi.yaml.
+
+Where it sits
+-------------
+    robot ──MQTT──▶ mqtt_link ──parse_topic + model_validate──▶ store
+    mission (later) ──model──▶ mqtt_link ──MQTT──▶ robot
+
+contracts/asyncapi.yaml is the source of truth (the firmware is C++ and cannot import this file).
+tests/test_contracts.py fails when this file and the YAML disagree, so the two cannot drift apart quietly.
+Design: docs/backend-blueprint.md, section 6.
+"""
+import re
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+PREFIX = "ashbot"
+ROBOT_ID = re.compile(r"^[a-z0-9-]{1,32}$")   # from the robot's MAC; anything else is not one of ours
+SERVER_HEARTBEAT = f"{PREFIX}/server/heartbeat"
+SERVER_ONLINE = f"{PREFIX}/server/online"
+
+
+class Payload(BaseModel):
+    """Base for every payload. Unknown fields are ignored, so newer firmware can add a field without
+    breaking an older server."""
+    model_config = ConfigDict(extra="ignore")
+
+
+# ---- robot → server ------------------------------------------------------------------------------------
+class Telemetry(Payload):
+    battery_v: float
+    temp_c: float | None = None
+    humidity: float | None = None
+    gas_raw: int | None = None
+
+
+class State(Payload):
+    state: Literal["IDLE", "TURNING", "DRIVING", "SWEEPING", "DONE", "ERROR"]
+    ts: int | None = None
+
+
+class Online(Payload):
+    online: bool
+    ip: str | None = None
+    fw: str | None = None
+
+
+class Event(Payload):
+    type: Literal["edge", "lifted", "tipped"]
+    sensor: str | None = None
+
+
+class Ack(Payload):
+    cmd_id: int
+    result: Literal["done", "edge", "blocked", "timeout"]
+
+
+# ---- server → robot ------------------------------------------------------------------------------------
+class Goto(Payload):
+    cmd_id: int
+    turn_deg: float = Field(ge=-180, le=180)
+    dist_cm: float = Field(gt=0, le=15)   # one stop-and-go step; the firmware enforces the same cap
+
+
+class Sweep(Payload):
+    cmd_id: int
+
+
+class Stop(Payload):
+    cmd_id: int
+    reason: str
+
+
+class Heartbeat(Payload):
+    ts: int
+
+
+class ServerOnline(Payload):
+    online: bool
+
+
+# topic suffix after ashbot/{id}/ → payload model
+ROBOT_TO_SERVER = {"telemetry": Telemetry, "state": State, "online": Online, "event": Event, "ack": Ack}
+SERVER_TO_ROBOT = {"cmd/goto": Goto, "cmd/sweep": Sweep, "cmd/stop": Stop}
+
+
+def robot_topic(robot_id, suffix):
+    """ashbot/{robot_id}/{suffix}, e.g. robot_topic("a1b2", "cmd/goto")."""
+    return f"{PREFIX}/{robot_id}/{suffix}"
+
+
+def parse_topic(topic):
+    """"ashbot/a1b2/telemetry" → ("a1b2", "telemetry"); None for anything that is not a robot → server topic."""
+    parts = topic.split("/", 2)
+    # "server" is reserved: the server's own ashbot/server/online also matches the ashbot/+/online subscription
+    if (len(parts) != 3 or parts[0] != PREFIX or parts[1] == "server" or not ROBOT_ID.match(parts[1])
+            or parts[2] not in ROBOT_TO_SERVER):
+        return None
+    return parts[1], parts[2]

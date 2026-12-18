@@ -1,0 +1,126 @@
+# MQTT contract between the PC server and the robot. Source of truth for both sides:
+# firmware (C++) is written from it, server/ashserver/contracts.py mirrors it and a test checks they match.
+# Design and rules (QoS, retain, heartbeat, cmd_id dedupe): docs/backend-blueprint.md, section 6.
+asyncapi: 3.0.0
+info:
+  title: Ash Sweeper Bot MQTT
+  version: 0.1.0
+  description: >
+    The robot id is the lowercase MAC-based id in the topic path. Every command carries a cmd_id
+    (server clock in ms); the robot ignores an id it has already done. The robot stops when no
+    server heartbeat arrives for 3 s.
+defaultContentType: application/json
+
+channels:
+  telemetry:
+    address: ashbot/{robotId}/telemetry
+    parameters: {robotId: {}}
+    description: robot → server, QoS 0, not retained. Sensor readings.
+    messages: {telemetry: {payload: {$ref: '#/components/schemas/Telemetry'}}}
+  state:
+    address: ashbot/{robotId}/state
+    parameters: {robotId: {}}
+    description: robot → server, QoS 1, retained. Motion state.
+    messages: {state: {payload: {$ref: '#/components/schemas/State'}}}
+  online:
+    address: ashbot/{robotId}/online
+    parameters: {robotId: {}}
+    description: "robot → server, QoS 1, retained. Also the robot's last will ({\"online\": false})."
+    messages: {online: {payload: {$ref: '#/components/schemas/Online'}}}
+  event:
+    address: ashbot/{robotId}/event
+    parameters: {robotId: {}}
+    description: robot → server, QoS 1. Safety event; the robot has already stopped itself.
+    messages: {event: {payload: {$ref: '#/components/schemas/Event'}}}
+  ack:
+    address: ashbot/{robotId}/ack
+    parameters: {robotId: {}}
+    description: robot → server, QoS 1. Result of one command.
+    messages: {ack: {payload: {$ref: '#/components/schemas/Ack'}}}
+  goto:
+    address: ashbot/{robotId}/cmd/goto
+    parameters: {robotId: {}}
+    description: server → robot, QoS 1. One stop-and-go step (at most 15 cm).
+    messages: {goto: {payload: {$ref: '#/components/schemas/Goto'}}}
+  sweep:
+    address: ashbot/{robotId}/cmd/sweep
+    parameters: {robotId: {}}
+    description: server → robot, QoS 1. Run the broom servo once.
+    messages: {sweep: {payload: {$ref: '#/components/schemas/Sweep'}}}
+  stop:
+    address: ashbot/{robotId}/cmd/stop
+    parameters: {robotId: {}}
+    description: server → robot, QoS 1. Stop at once.
+    messages: {stop: {payload: {$ref: '#/components/schemas/Stop'}}}
+  heartbeat:
+    address: ashbot/server/heartbeat
+    description: server → robots, QoS 0, every 1 s.
+    messages: {heartbeat: {payload: {$ref: '#/components/schemas/Heartbeat'}}}
+  serverOnline:
+    address: ashbot/server/online
+    description: "server, QoS 1, retained. Also the server's last will ({\"online\": false})."
+    messages: {serverOnline: {payload: {$ref: '#/components/schemas/ServerOnline'}}}
+
+components:
+  schemas:
+    Telemetry:
+      type: object
+      required: [battery_v]
+      properties:
+        battery_v: {type: number}
+        temp_c: {type: number}
+        humidity: {type: number}
+        gas_raw: {type: integer, description: MQ-135 raw ADC value (relative to a clean-air baseline)}
+    State:
+      type: object
+      required: [state]
+      properties:
+        state: {type: string, enum: [IDLE, TURNING, DRIVING, SWEEPING, DONE, ERROR]}
+        ts: {type: integer}
+    Online:
+      type: object
+      required: [online]
+      properties:
+        online: {type: boolean}
+        ip: {type: string, description: where the server fetches the robot camera picture}
+        fw: {type: string}
+    Event:
+      type: object
+      required: [type]
+      properties:
+        type: {type: string, enum: [edge, lifted, tipped]}
+        sensor: {type: string}
+    Ack:
+      type: object
+      required: [cmd_id, result]
+      properties:
+        cmd_id: {type: integer}
+        result: {type: string, enum: [done, edge, blocked, timeout]}
+    Goto:
+      type: object
+      required: [cmd_id, turn_deg, dist_cm]
+      properties:
+        cmd_id: {type: integer}
+        turn_deg: {type: number, minimum: -180, maximum: 180}
+        dist_cm: {type: number, exclusiveMinimum: 0, maximum: 15}
+    Sweep:
+      type: object
+      required: [cmd_id]
+      properties:
+        cmd_id: {type: integer}
+    Stop:
+      type: object
+      required: [cmd_id, reason]
+      properties:
+        cmd_id: {type: integer}
+        reason: {type: string}
+    Heartbeat:
+      type: object
+      required: [ts]
+      properties:
+        ts: {type: integer}
+    ServerOnline:
+      type: object
+      required: [online]
+      properties:
+        online: {type: boolean}

@@ -26,3 +26,6 @@ ml/**/processed/
 
 # Live demo test reports travel as zips, not commits
 ml/**/demo-reports/
+
+# Server dev database
+server/data/

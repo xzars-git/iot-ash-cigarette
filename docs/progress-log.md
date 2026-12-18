@@ -211,3 +211,22 @@ this file is the diary of how it really went.
   timed deep sleep is the fallback if the INA219 shows the battery drains too fast.
 - **Next:** print the sheets, take ~20 chessboard photos, build the calibration tool; then build order step 1
   (contracts + MQTT + telemetry store + fake robot).
+
+## 2026-12-18 · Server build step 1: MQTT link, telemetry store, API, fake robot
+
+- **Plan:** blueprint build step 1. Done when fake telemetry lands in SQLite and shows on the API.
+- **Actual:** `contracts/asyncapi.yaml` (all 10 channels) + `server/ashserver/` (contracts, config, mqtt_link,
+  store, api, main) + `server/tools/fake_robot.py`; 536 lines of Python in total, the largest file 112 lines.
+- **Result:** 11 unit tests pass (no broker needed). End to end with a local test broker:
+  - fake telemetry every 1 s → 77 rows on `/api/telemetry`, robot online / IDLE on `/api/status`;
+  - server stopped → fake robot printed `FAILSAFE: no server heartbeat for 3.2 s`, then `heartbeat back` on restart;
+  - fake robot killed → `/api/status` showed it `online: false` from its last will.
+- **Drift:**
+  - Mosquitto would not install from here (winget source error, no Chocolatey package), so the end-to-end run
+    used amqtt, a small Python broker, in a throwaway venv. Mosquitto still needs the installer (admin click).
+  - The end-to-end run found a real bug the unit tests missed: the server's own `ashbot/server/online`
+    matched the `ashbot/+/online` subscription, so "server" was stored as a robot. Now a test covers it.
+  - The first "power loss" test was wrong: Ctrl-C sent a clean MQTT disconnect, and that cancels the last
+    will. The fake robot now exits hard on Ctrl-C.
+- **Next:** install Mosquitto. Then Phase 5: calibration photos → the calibration tool → `localize.py`
+  (build step 2).

@@ -1,0 +1,54 @@
+"""mqtt_link.apply_message decodes robot messages into the store, and drops anything malformed (no broker)."""
+import json
+import unittest
+
+from ashserver.mqtt_link import apply_message
+from ashserver.store.db import Store
+
+
+def send(store, topic, payload, now=100.0):
+    raw = payload if isinstance(payload, bytes) else json.dumps(payload).encode()
+    return apply_message(store, topic, raw, now)
+
+
+class ApplyMessageTest(unittest.TestCase):
+    def setUp(self):
+        self.store = Store(":memory:")
+
+    def tearDown(self):
+        self.store.close()
+
+    def test_telemetry_is_stored_and_robot_created(self):
+        self.assertEqual(send(self.store, "ashbot/r1/telemetry", {"battery_v": 3.9, "temp_c": 28.5}), "telemetry")
+        (robot,) = self.store.robots()
+        self.assertEqual(robot["id"], "r1")
+        self.assertEqual(robot["telemetry"]["battery_v"], 3.9)
+        self.assertIsNone(robot["telemetry"]["humidity"])
+
+    def test_online_and_state_update_the_robot(self):
+        send(self.store, "ashbot/r1/online", {"online": True, "ip": "192.168.1.40", "fw": "0.1.0"})
+        send(self.store, "ashbot/r1/state", {"state": "DRIVING"}, now=101.0)
+        send(self.store, "ashbot/r1/online", {"online": False}, now=102.0)   # last will: ip / fw stay known
+        (robot,) = self.store.robots()
+        self.assertEqual((robot["online"], robot["state"], robot["ip"], robot["last_seen"]),
+                         (False, "DRIVING", "192.168.1.40", 102.0))
+
+    def test_malformed_messages_are_dropped(self):
+        cases = [("ashbot/r1/telemetry", b"not json"),
+                 ("ashbot/r1/telemetry", {"temp_c": 20}),            # battery_v missing
+                 ("ashbot/r1/state", {"state": "FLYING"}),
+                 ("ashbot/R1/telemetry", {"battery_v": 3.9}),        # not a valid robot id
+                 ("ashbot/r1/telemetry", b"\xff\xfe")]
+        for topic, payload in cases:
+            with self.subTest(topic=topic, payload=payload):
+                self.assertIsNone(send(self.store, topic, payload))
+        self.assertEqual(self.store.robots(), [])
+
+    def test_telemetry_since_filters_and_orders(self):
+        for now in (10.0, 30.0, 20.0):
+            send(self.store, "ashbot/r1/telemetry", {"battery_v": now / 10}, now=now)
+        self.assertEqual([row["ts"] for row in self.store.telemetry("r1", since=15.0)], [20.0, 30.0])
+
+
+if __name__ == "__main__":
+    unittest.main()
