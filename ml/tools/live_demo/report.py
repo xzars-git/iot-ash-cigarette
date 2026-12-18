@@ -37,6 +37,7 @@ class Report:
         self.folder.mkdir(parents=True, exist_ok=True)
         self.start = time.perf_counter()
         self.predictions, self.with_ash, self.model_seconds, self.snaps = 0, 0, 0.0, 0
+        self.used = set()   # (conf, imgsz) pairs that produced log rows
         self.last_auto_snap = -SNAP_EVERY_S
         self.lock = threading.Lock()   # the model thread logs, the window thread exports
         self.log_file = open(self.folder / "log.csv", "w", newline="", encoding="utf-8")
@@ -52,6 +53,7 @@ class Report:
             self.predictions += 1
             self.with_ash += bool(confidences)
             self.model_seconds += model_seconds
+            self.used.add((conf, imgsz))
             self.log.writerow([f"{self.elapsed():.2f}", len(confidences),
                                " ".join(f"{c:.2f}" for c in confidences), f"{model_seconds * 1000:.0f}",
                                f"{conf:.2f}", imgsz])
@@ -77,7 +79,12 @@ class Report:
     def summary_lines(self, video_fps):
         """The summary as text lines: settings, then the session's totals."""
         model_fps = self.predictions / self.model_seconds if self.model_seconds else 0.0
-        lines = [f"{name}: {value}" for name, value in self.settings.items()]
+        # conf / imgsz come from the log rows, not the boxes: a value typed just before Stop (applied when the box
+        # lost focus) never produced a prediction, and the first laptop report showed it as if it had
+        lines = [f"{name}: {value}" for name, value in self.settings.items() if name not in ("conf", "imgsz")]
+        used = sorted(self.used) or [(self.settings.get("conf"), self.settings.get("imgsz"))]
+        lines.append("conf used: " + ", ".join(sorted({f"{c:.2f}" if c is not None else "?" for c, _ in used})))
+        lines.append("model size used: " + ", ".join(sorted({str(s) for _, s in used})))
         lines += [f"computer: {platform.node()} ({platform.processor() or platform.machine()})",
                   f"run time: {self.elapsed() / 60:.1f} min",
                   f"predictions: {self.predictions}, with ash: {self.with_ash}",

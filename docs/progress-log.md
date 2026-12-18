@@ -175,3 +175,21 @@ this file is the diary of how it really went.
 - **Drift:** screenshots caught three layout bugs before shipping (ragged step lines, clipped shortcut hint,
   "103.8" running into "29.6"). Still not run on a real webcam.
 - **Next:** run v3 on the laptop and send the zip.
+
+## 2026-12-18 · First real webcam test (3 reports from the laptop)
+
+- **Plan:** run the live demo on the webcam laptop, send the zipped reports, see where run 5 finds and misses ash.
+- **Actual:** 3 sessions on the Logi C615 at 1920×1080 · 30 fps · MJPEG, Intel CPU, model size 1280:
+  2.4 min (v2), 2.5 min (v2, conf down to 0.15 / 0.05 at times), 0.8 min (v3, conf 0.25).
+- **Result:**
+  - Camera fixed: the right webcam by name, 16 to 25 video fps (v1 showed black at 5 fps).
+  - Model speed on the laptop CPU: 0.35 to 0.73 s per prediction, 1.3 to 2.1 model fps.
+  - Spread ash is found well: dense patches get one outline at 0.6 to 0.9 confidence, every snapshot.
+  - Misses: a few scattered specks with no dense patch (0 patches while specks are visible).
+  - False alarms at low conf (0.15 and below): small hits on a cigarette butt, the desk edge, and the ashtray
+    while it was being moved. At 0.25 the ashtray in place was not marked.
+  - Overlapping outlines on one patch (two masks cut by a straight line): cosmetic, the robot uses the union.
+- **Drift:** the v3 summary said conf 0.2 while every log row used 0.25 (typed just before Stop, applied when
+  the box lost focus). Fixed: the summary now shows the conf and model size the rows actually used.
+- **Next:** copy the laptop's `misses-<date>` frames back and label them; shoot a session of scattered specks
+  and one with the ashtray moved around (hard cases); try model size 960 on the laptop for speed.
