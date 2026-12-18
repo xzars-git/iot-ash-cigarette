@@ -19,6 +19,8 @@ Open `http://localhost:8000/ml/tools/capture-web/` in **Chrome or Edge** (they c
 3. Set a **session** name (`day-01`, `night-lamp`, ...) and pick **Use these photos for**: Training (the split is chosen
    for you), Validation or Test. Validation/Test add a `val-`/`test-` prefix to the folder name, which locks the whole
    session in that split (`dataset.py`). The folder is created if it does not exist.
+   The name starts empty on purpose, and the note under it warns when that folder already has photos, so a
+   new session is never mixed into an old one by accident.
 4. Press **A** to start auto save (it is off at start and after every camera switch, so nothing is saved by surprise).
    Drop ash, pull your hand away. When the ring closes, the photo is saved. Turning auto on never saves the scene
    already in front of the camera; use Space for that.

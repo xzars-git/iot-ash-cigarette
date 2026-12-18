@@ -65,6 +65,14 @@ export function setStatus(text, tone) {
   else delete status.dataset.tone;
 }
 
+/** The note under the session name: what will happen to that folder. warn = it already has photos. */
+export function setSessionNote(text, warn) {
+  const note = $("session-note");
+  note.textContent = text;
+  if (warn) note.dataset.tone = "warn";
+  else delete note.dataset.tone;
+}
+
 /** Folder label in the header. */
 export function setFolder(text, ok) {
   $("folder-label").innerHTML = ok ? "Saving into <strong></strong>" : "";

@@ -99,6 +99,19 @@ export async function folderAt(root, relPath) {
   return dir;
 }
 
+/** Photos already in a repo-relative folder; 0 if it does not exist. Only looks, never creates. */
+export async function countPhotos(root, relPath) {
+  let dir = root;
+  try {
+    for (const part of relPath.split("/").filter(Boolean)) dir = await dir.getDirectoryHandle(part);
+  } catch {
+    return 0;
+  }
+  let count = 0;
+  for await (const [name, handle] of dir.entries()) if (handle.kind === "file" && /\.jpe?g$/i.test(name)) count++;
+  return count;
+}
+
 /** Write `blob` as `name` unless that file exists. Returns false if it did. Never overwrites a photo. */
 export async function writeNew(dir, name, blob) {
   try {
