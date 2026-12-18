@@ -16,7 +16,9 @@ Open `http://localhost:8000/ml/tools/capture-web/` in **Chrome or Edge** (they c
 1. **Choose repo folder**: pick the repo folder (the one with `ml/` inside). It is remembered next time.
 2. **Find cameras**: allow the camera, then click the camera you want (built-in or USB). The facts list shows the
    size in use, the largest size, measured fps, megapixels and aspect ratio.
-3. Set a **session** name (`day-01`, `night-lamp`, ...). A name starting with `test-` is kept as the held-out exam.
+3. Set a **session** name (`day-01`, `night-lamp`, ...) and pick **Use these photos for**: Training (the split is chosen
+   for you), Validation or Test. Validation/Test add a `val-`/`test-` prefix to the folder name, which locks the whole
+   session in that split (`dataset.py`). The folder is created if it does not exist.
 4. Press **A** to start auto save (it is off at start and after every camera switch, so nothing is saved by surprise).
    Drop ash, pull your hand away. When the ring closes, the photo is saved. Turning auto on never saves the scene
    already in front of the camera; use Space for that.
@@ -26,7 +28,7 @@ Open `http://localhost:8000/ml/tools/capture-web/` in **Chrome or Edge** (they c
 |---|---|
 | A | Auto save on/off |
 | Space | Save now |
-| C | Clean desk mode: saves `LIVE_*.jpg` into the clean folder (in a `test-` session it stays in the session folder) |
+| C | Clean desk mode: saves `LIVE_*.jpg` into the clean folder (in a Validation or Test session it stays in the session folder, so it stays in that split) |
 
 ## Calibration
 

@@ -11,8 +11,8 @@ No Qt and no ultralytics here: the split logic is unit-tested without a GPU.
 
 Why the split is written to a file: the test set must stay the same across runs, or a "better"
 score could just mean easier test photos. Groups added later go to train/val, never to test,
-except a capture session named test-... (group "<view>-test-..."): it is shot on purpose as an exam
-for a new camera, so it always goes to test and is never trained on.
+except capture sessions named test-... or val-... (group "<view>-test-..."): they are shot on purpose
+as the exam (test) or the yardstick (val) for a new camera, so they always go to that split.
 Why split by group: photos from one burst group are near-identical; with one in train and one in
 test the model is tested on what it has already seen, and the score lies.
 """
@@ -32,9 +32,14 @@ def kept_rows(model):
         return [row for row in csv.DictReader(fh) if row["keep"] == "1"]
 
 
-def is_holdout(group):
-    """True for a capture session named test-... Views have no hyphen, so the session is after the first one."""
-    return group.partition("-")[2].startswith("test-")
+FORCED_SPLITS = ("test", "val")   # session name prefixes that pick the split themselves
+
+
+def forced_split(group):
+    """"test" or "val" for a capture session named test-... or val-..., else None.
+    Views have no hyphen, so the session name is everything after the first one."""
+    session = group.partition("-")[2]
+    return next((s for s in FORCED_SPLITS if session.startswith(f"{s}-")), None)
 
 
 def assign_groups(rows):
@@ -63,10 +68,10 @@ def load_split(model, rows):
         with path.open(encoding="utf-8", newline="") as fh:
             saved = {r["group"]: r["split"] for r in csv.DictReader(fh)}
     new_rows = [r for r in rows if r["group"] not in saved]
-    fresh = assign_groups([r for r in new_rows if not is_holdout(r["group"])])
+    fresh = assign_groups([r for r in new_rows if not forced_split(r["group"])])
     if saved:
         fresh = {g: ("train" if s == "test" else s) for g, s in fresh.items()}
-    fresh.update({r["group"]: "test" for r in new_rows if is_holdout(r["group"])})
+    fresh.update({r["group"]: forced_split(r["group"]) for r in new_rows if forced_split(r["group"])})
     if not fresh:
         return saved
     split = {**fresh, **saved}

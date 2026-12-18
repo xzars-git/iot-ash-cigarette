@@ -67,3 +67,14 @@ test("photo names and folders match what dedupe.py expects", async () => {
   assert.deepEqual(target(raw, "test-night", true), { path: "D/Live/test-night", prefix: "CAP" });
   assert.ok(isValidSession("day_01-b") && !isValidSession("a/b") && !isValidSession(""));
 });
+
+test("the split picker sets the folder prefix, and the prefix decides the split", async () => {
+  const { withSplit, splitOf, target } = await import("../js/storage.js");
+  assert.equal(withSplit("day-01", "test"), "test-day-01");
+  assert.equal(withSplit("test-day-01", "val"), "val-day-01");
+  assert.equal(withSplit("val-day-01", "train"), "day-01");
+  assert.equal(withSplit("test-01", "test"), "test-01");          // no double prefix
+  assert.deepEqual(["day-01", "val-x", "test-x"].map(splitOf), ["train", "val", "test"]);
+  const raw = { live: "D/Live", clean: "D/Clean" };
+  assert.deepEqual(target(raw, "val-evening", true), { path: "D/Live/val-evening", prefix: "CAP" });
+});

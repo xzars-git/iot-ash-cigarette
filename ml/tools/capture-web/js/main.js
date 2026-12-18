@@ -13,7 +13,7 @@
  */
 import { SettleDetector, toGray } from "./settle.js";
 import { FpsMeter, closeCamera, describe, listCameras, openCamera } from "./camera.js";
-import { canWrite, folderAt, isValidSession, pickRepo, rememberedRepo, stamp, target, writeNew } from "./storage.js";
+import { canWrite, folderAt, isValidSession, pickRepo, rememberedRepo, splitOf, stamp, target, withSplit, writeNew } from "./storage.js";
 import * as ui from "./ui.js";
 
 const MODEL = "ash-webcam";
@@ -216,6 +216,26 @@ function wireCalibration() {
   }
 }
 
+/** The split picker and the session name stay in sync: the name's val-/test- prefix IS the split
+ *  (the folder name is what dataset.py reads), and the picker just edits that prefix. */
+function wireSplitPicker() {
+  const session = $("session");
+  const radios = [...document.querySelectorAll('input[name="split"]')];
+  const syncRadios = () => radios.forEach((r) => (r.checked = r.value === splitOf(session.value.trim())));
+  session.addEventListener("input", () => {
+    session.setAttribute("aria-invalid", String(!isValidSession(session.value.trim())));
+    syncRadios();
+  });
+  for (const radio of radios) {
+    radio.addEventListener("change", () => {
+      session.value = withSplit(session.value.trim(), radio.value);
+      state.lastName = null;
+      ui.setStatus(`Photos go to the ${radio.value === "train" ? "training pool" : radio.value + " set"}: folder ${session.value}.`);
+    });
+  }
+  syncRadios();
+}
+
 function localStorageGet(key) {
   try { return localStorage.getItem(`capture-web:${key}`); } catch { return null; }
 }
@@ -232,7 +252,7 @@ async function start() {
   $("shutter").addEventListener("click", save);
   $("auto").addEventListener("click", () => toggle("auto"));
   $("clean").addEventListener("click", () => toggle("clean"));
-  $("session").addEventListener("input", (e) => e.target.setAttribute("aria-invalid", String(!isValidSession(e.target.value.trim()))));
+  wireSplitPicker();
   document.addEventListener("keydown", onKey);
   navigator.mediaDevices.addEventListener("devicechange", onDeviceChange);
   addEventListener("pagehide", () => closeCamera(state.stream));

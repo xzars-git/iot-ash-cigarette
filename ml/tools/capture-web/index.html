@@ -67,7 +67,15 @@
         <span class="field-label">Name</span>
         <input class="input" id="session" value="day-01" spellcheck="false" autocomplete="off" aria-describedby="session-help">
       </label>
-      <p class="help" id="session-help">Becomes the folder name. Start it with <code>test-</code> to keep it as the held-out exam.</p>
+      <p class="help" id="session-help">Becomes the folder name, created if it does not exist yet.</p>
+
+      <fieldset class="splits">
+        <legend class="field-label">Use these photos for</legend>
+        <label class="split"><input type="radio" name="split" value="train" checked><span>Training</span></label>
+        <label class="split"><input type="radio" name="split" value="val"><span>Validation</span></label>
+        <label class="split"><input type="radio" name="split" value="test"><span>Test</span></label>
+      </fieldset>
+      <p class="help" id="split-help">Training: the split is picked for you. Validation and Test lock the whole session there, so the model is never trained on it.</p>
 
       <div class="switches">
         <button class="switch" id="auto" type="button" aria-pressed="false"><span class="switch-dot" aria-hidden="true"></span>Auto save <kbd>A</kbd></button>

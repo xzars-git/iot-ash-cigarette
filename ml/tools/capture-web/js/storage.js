@@ -22,10 +22,22 @@ export function stamp(date) {
     `${p(date.getHours())}${p(date.getMinutes())}${p(date.getSeconds())}`;
 }
 
-/** Folder (repo-relative) and file prefix for the next photo. Clean photos of a test- session
- *  stay in the session folder, so they stay in the held-out test set too. */
+/** "train", "val" or "test" from a session name: the val- and test- prefixes pin the split
+ *  (dataset.py forced_split reads the same prefixes); anything else is split automatically. */
+export function splitOf(session) {
+  return ["test", "val"].find((s) => session.startsWith(`${s}-`)) ?? "train";
+}
+
+/** The session name with the prefix for `split` (and no other split prefix). */
+export function withSplit(session, split) {
+  const bare = session.replace(/^(test|val)-/, "");
+  return split === "train" ? bare : `${split}-${bare}`;
+}
+
+/** Folder (repo-relative) and file prefix for the next photo. Clean photos of a val- or test-
+ *  session stay in the session folder, so they stay in that split too. */
 export function target(rawDirs, session, clean) {
-  if (clean && !session.startsWith("test-")) return { path: rawDirs.clean, prefix: "LIVE" };
+  if (clean && splitOf(session) === "train") return { path: rawDirs.clean, prefix: "LIVE" };
   return { path: `${rawDirs.live}/${session}`, prefix: "CAP" };
 }
 

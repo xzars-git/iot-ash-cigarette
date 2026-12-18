@@ -47,3 +47,9 @@ class HoldoutSessionTest(LoadSplitTest):
         split = load_split(self.model, rows_for("a", "b", "c", "live-test-night", "live-day-01", view="live"))
         self.assertEqual(split["live-test-night"], "test")
         self.assertNotEqual(split["live-day-01"], "test")
+
+
+class ValSessionTest(LoadSplitTest):
+    def test_val_session_always_goes_to_val(self):
+        split = load_split(self.model, rows_for("a", "b", "c", "live-val-evening", view="live"))
+        self.assertEqual(split["live-val-evening"], "val")
