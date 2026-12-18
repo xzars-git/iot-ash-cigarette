@@ -1,6 +1,11 @@
 group,split
 clean-01,val
 clean-02,train
+clean-03,train
+clean-04,val
+clean-05,train
+clean-06,train
+live-day-01,train
 phone-01,val
 phone-02,val
 phone-03,test
