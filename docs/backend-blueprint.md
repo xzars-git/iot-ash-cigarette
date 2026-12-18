@@ -221,11 +221,15 @@ LAN only, one API token in `.env` for the dashboard and the phone.
 
 ## 12. Open questions (need a decision before their phase)
 
-- **Deep sleep vs MQTT wake.** The plan says the robot "wakes on a timer or on an MQTT trigger", but in deep
-  sleep Wi-Fi is off, so it cannot hear MQTT. Proposal: the server keeps a pending job as a retained
-  `ashbot/{id}/job` message; the robot reads it on its next timed wake and stays awake while a job runs.
-  The server clears it (empty retained message) once the robot acks, or the job would run again next wake.
-  Cost: up to one sleep period (10-15 min) of delay, which fits the 5 min cool-down anyway. Decide in Phase 9.
+- ~~**Deep sleep vs MQTT wake.**~~ **Decided 2026-12-18: light sleep with Wi-Fi power save.** In deep sleep
+  Wi-Fi is off, so the robot could not hear MQTT. Automatic light sleep + Wi-Fi power save keeps the robot
+  connected to Wi-Fi and MQTT and wakes it within a beacon interval (< 1 s), so the contract in section 6
+  needs no change. The MQTT keepalive keeps the connection alive. Checks in Phase 9:
+  - measure the idle current with the INA219 and work out the battery life;
+  - check that the Battery Shield V3 does not switch its 5 V off at such a small load;
+  - power down the camera, the DRV8833 (sleep pin) and the MQ-135 heater while idle.
+  Fallback if the battery life is too short: timed deep sleep every ~5 min, and the server keeps the pending job
+  as a retained `ashbot/{id}/job` message (cleared once the robot acks). The delay fits the 5 min cool-down.
 - **"Never with a hand or burning cigarette in view."** The model only knows ash. v1 uses the scene-still
   check (a hand moves); a real hand/cigarette class needs labelled data. Decide before Phase 8.
 - **Close-up confirm model.** Run 5 learned the webcam view; the robot camera sees ash from ~8 cm, which is a

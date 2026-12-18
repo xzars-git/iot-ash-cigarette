@@ -61,7 +61,9 @@ all targets done → IDLE (robot sleeps, waits for the next trigger)
 ```
 
 **Room sensors on the robot + scheduler (no desk station)**
-- ESP32-S3 deep-sleeps and wakes on a timer (e.g. every 10-15 min) or on an MQTT trigger.
+- ESP32-S3 uses automatic light sleep with Wi-Fi power save, so it stays on MQTT and wakes on a trigger
+  (deep sleep turns Wi-Fi off). Sensor readings run on a timer (e.g. every 10-15 min).
+  See [backend-blueprint.md](backend-blueprint.md) section 12.
 - On each wake: read AHT20 first (before the boards warm up), switch MQ-135 heater on via the
   MOSFET module, wait ~2-3 min, read, switch it off, publish to MQTT, sleep again.
 - Mount AHT20 at the front edge, away from the battery and S3; calibrate an offset against a

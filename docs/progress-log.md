@@ -207,5 +207,7 @@ this file is the diary of how it really went.
   → dropped (vision stays inside the server).
 - **Drift:** found 3 open questions the plan did not answer: a deep-sleeping robot cannot hear MQTT, the model
   has no hand class for the "no hand in view" rule, and the robot camera is a new domain for the model.
+  Decided the first one the same day: automatic light sleep with Wi-Fi power save (robot stays on MQTT);
+  timed deep sleep is the fallback if the INA219 shows the battery drains too fast.
 - **Next:** print the sheets, take ~20 chessboard photos, build the calibration tool; then build order step 1
   (contracts + MQTT + telemetry store + fake robot).
