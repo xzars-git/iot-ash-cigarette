@@ -23,3 +23,6 @@ ml/**/processed/
 *.zip
 *.rar
 *.7z
+
+# Live demo test reports travel as zips, not commits
+ml/**/demo-reports/

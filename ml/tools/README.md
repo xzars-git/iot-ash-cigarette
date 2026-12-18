@@ -28,6 +28,7 @@ python -m unittest discover -s tests -t .         # should print OK
 | prelabel | `python prelabel.py ash-webcam [--predict-only]` | Trains a small YOLO-seg model on your labels and writes *suggestions* for to-do photos (JSON with `"auto": true`, no .txt, so they stay to do until you fix them and press Enter). Uses the locked split. Needs a GPU. Re-run every ~50 reviewed photos of a new session |
 | train | `python train.py ash-webcam [--weights yolo11s-seg.pt] [--batch 8] [--synth] [--eval-only]` | The real model: splits reviewed photos 70/20/10 by burst group (phone and webcam in every split), locks the split in `data/split.csv` (new groups go to train/val only, except `val-`/`test-` capture sessions, which always go to val/test), trains into `runs/train-<weights>[-synth]/`, then scores the test set (all, phone, webcam) and prints the robot scores |
 | tune conf | `python tune_conf.py ash-webcam --run <run folder>` | Sweeps the confidence threshold on val (never test): patches found, photos found and false alarms per threshold. Predicts each photo once, then filters by confidence |
+| live demo | `python live_demo.py ash-webcam --run <run folder>` (or `--weights best.pt` on another laptop) `[--camera 0]` | Runs the model on the webcam in real time: outlines + confidence on the video, video and model fps. S saves the raw frame into the live folder, session `misses-<date>` (to label later). Every run writes a test report (`log.csv`, a snapshot every 10 s and on S, `summary.txt`) to `ml/<model>/demo-reports/` and zips it on quit |
 | synth | `python synth.py ash-webcam [--count 300]` | Copy-paste augmentation: pastes ash patches from train photos onto clean train desks into `processed/synth/`. `train.py --synth` adds them to train only |
 
 Pipeline modules:
@@ -45,6 +46,21 @@ The webcam laptop needs only the repo, Python (for a tiny local server) and Chro
 2. Open `http://localhost:8000/ml/tools/capture-web/`, choose the repo folder, pick the camera.
 3. Photos are git-ignored, so copy `Dataset Cigarattes Ash/Dataset Live Webcam/` (and any new `LIVE_*.jpg` in the clean
    folder) back to the same paths on the training PC (USB stick, Google Drive or a shared folder), then run `dedupe.py`.
+
+## Live demo on the webcam laptop
+
+1. On the training PC, copy the model: `ml/ash-webcam/runs/train-yolo11n-seg-live/weights/best.pt` (6 MB,
+   git-ignored) to the laptop, for example into `ml/tools/`.
+2. On the laptop, in the repo: `git pull`, then once:
+   `cd ml/tools`, `python -m pip install -r requirements.txt -r requirements-train.txt` (PySide6 + ultralytics).
+3. Run: `python live_demo.py ash-webcam --weights best.pt` (add `--camera 1` if the wrong camera opens).
+   Point the webcam at the desk, move ash around, press S when the model misses a patch. Q quits.
+4. The terminal prints `Report: ...\demo-reports\<date_time>.zip`. Send that zip. Copy any new
+   `Dataset Live Webcam/misses-<date>/` photos back too, like the capture photos, to label them.
+
+No GPU on the laptop: the model runs on the CPU, so expect a few model fps at `--imgsz 1280`; the video stays
+smooth because the model has its own thread. `--imgsz 640` is ~4x faster but can miss small specks. The report's
+summary records the device and fps, so runs can be compared.
 
 ## Annotator architecture
 

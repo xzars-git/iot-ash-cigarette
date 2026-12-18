@@ -125,3 +125,20 @@ this file is the diary of how it really went.
 - **Drift:** the plan expected a real recall gain. There is none: missed patches get no prediction at all,
   even at 0.05. Conf stays at 0.25.
 - **Next:** more recall must come from data: more live webcam sessions (other light, other days).
+
+## 2026-12-18 · Live demo with a test report
+
+- **Plan:** a script that runs run 5 on the webcam in real time, draws the ash outlines and shows fps, to demo
+  the model and to see on the real desk where it misses ash.
+- **Actual:** `ml/tools/live_demo.py`: a camera thread keeps the newest frame, a model thread predicts, a Qt window
+  draws both. S saves the raw frame into `Dataset Live Webcam/misses-<date>/` for labeling. `demo_report.py` writes
+  `log.csv` (every prediction), a snapshot every 10 s and on S, and `summary.txt`, then zips it on quit.
+  `--weights` lets the laptop use a copied `best.pt`. Tests: `test_live_demo.py`, `test_demo_report.py`.
+- **Result:** smoke run on the training PC with a fake camera replaying live test photos at 1920x1080:
+  video 30 fps, model ~60 fps on the RTX 3080 Ti, report zip with 4 snapshots and 337 logged predictions.
+  Not yet run on the real webcam.
+- **Drift:** three changes from the plan. The user wants it on the webcam laptop, not the training PC, so
+  `--weights` and the zipped report were added to send results back. `cv2.imshow` failed because the installed
+  OpenCV is the headless build, so the window uses PySide6 (already installed) instead of reinstalling OpenCV.
+  The first "video fps" counted window redraws, not camera frames; fixed to redraw only on a new frame.
+- **Next:** run it on the laptop, send the zip, review the misses, label `misses-<date>`, retrain.
