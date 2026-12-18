@@ -21,3 +21,5 @@ ml/**/processed/
 
 # Dataset downloads (Google Drive zips) are too big for git
 *.zip
+*.rar
+*.7z

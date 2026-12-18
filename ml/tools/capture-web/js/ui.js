@@ -73,6 +73,31 @@ export function setSessionNote(text, warn) {
   else delete note.dataset.tone;
 }
 
+/** Chips for the sessions already in the repo, plus one for the next free day name. Each chip shows
+ *  the photo count and, for val/test, the split, so you can see "day 1 vs day 2" at a glance. */
+export function renderSessions(sessions, nextName, current, onPick) {
+  const chip = (name, text, extra) => {   // textContent, not innerHTML: folder names come from disk
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = `chip ${extra}`;
+    button.setAttribute("aria-pressed", String(name === current));
+    button.textContent = text;
+    const split = name.match(/^(test|val)-/);
+    if (split && !extra) {
+      const tag = document.createElement("span");
+      tag.className = "chip-split";
+      tag.textContent = ` ${split[1]}`;
+      button.append(tag);
+    }
+    button.addEventListener("click", () => onPick(name));
+    return button;
+  };
+  $("sessions").replaceChildren(
+    ...sessions.map((s) => chip(s.name, `${s.name} · ${s.count}`, "")),
+    chip(nextName, `+ ${nextName}`, "chip--new"),
+  );
+}
+
 /** Folder label in the header. */
 export function setFolder(text, ok) {
   $("folder-label").innerHTML = ok ? "Saving into <strong></strong>" : "";

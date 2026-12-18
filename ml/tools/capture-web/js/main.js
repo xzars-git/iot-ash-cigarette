@@ -13,7 +13,8 @@
  */
 import { SettleDetector, toGray } from "./settle.js";
 import { FpsMeter, closeCamera, describe, listCameras, openCamera } from "./camera.js";
-import { canWrite, countPhotos, folderAt, isValidSession, pickRepo, rememberedRepo, splitOf, stamp, target, withSplit, writeNew } from "./storage.js";
+import { canWrite, folderAt, isValidSession, pickRepo, rememberedRepo, stamp, target, writeNew } from "./storage.js";
+import { refreshSessionPanel, sessionName, wireSessionPanel } from "./session.js";
 import * as ui from "./ui.js";
 
 const MODEL = "ash-webcam";
@@ -47,7 +48,7 @@ async function chooseFolder() {
     state.repo = remembered && (await canWrite(remembered, true)) ? remembered : await pickRepo();
     ui.setFolder(state.repo.name, true);
     $("pick-folder").textContent = "Change folder";
-    checkSession();
+    refreshSessionPanel();
     ui.setStatus(state.stream ? READY : "Folder set. Now pick a camera.");
   } catch (error) {
     if (error.name !== "AbortError") ui.setStatus(error.message, "error");
@@ -123,7 +124,7 @@ function analyse(seconds) {
 
 /** Save the current full-size frame as a JPEG into the right folder. Never overwrites. */
 async function save() {
-  const session = $("session").value.trim();
+  const session = sessionName();
   if (!state.stream) return ui.setStatus("Pick a camera first.", "error");
   if (!state.repo) return ui.setStatus("Choose the repo folder first, so photos have somewhere to go.", "error");
   if (!session) return ui.setStatus("Type a session name first, e.g. day-02.", "error");
@@ -142,6 +143,7 @@ async function save() {
     ui.snap();
     ui.addThumb(blob, name, state.clean, state.count);
     ui.setStatus(`Saved ${path}/${name}`, "saved");
+    refreshSessionPanel(false);   // update the chip counts; keep the note about how the session started
   } catch (error) {
     ui.setStatus(`Save failed: ${error.message}`, "error");
   } finally {
@@ -218,44 +220,6 @@ function wireCalibration() {
   }
 }
 
-/** The split picker and the session name stay in sync: the name's val-/test- prefix IS the split
- *  (the folder name is what dataset.py reads), and the picker just edits that prefix. */
-function wireSplitPicker() {
-  const session = $("session");
-  const radios = [...document.querySelectorAll('input[name="split"]')];
-  const syncRadios = () => radios.forEach((r) => (r.checked = r.value === splitOf(session.value.trim())));
-  session.addEventListener("input", () => {
-    session.setAttribute("aria-invalid", String(!isValidSession(session.value.trim())));
-    syncRadios();
-    clearTimeout(state.noteTimer);
-    state.noteTimer = setTimeout(checkSession, 250);   // wait for typing to pause
-  });
-  for (const radio of radios) {
-    radio.addEventListener("change", () => {
-      session.value = withSplit(session.value.trim(), radio.value);
-      checkSession();
-      state.lastName = null;
-      ui.setStatus(`Photos go to the ${radio.value === "train" ? "training pool" : radio.value + " set"}: folder ${session.value}.`);
-    });
-  }
-  syncRadios();
-}
-
-/** Say what the session name will do before the first photo: start a new folder, or add to one
- *  that already has photos. Adding to an old session by accident mixes a test set into training,
- *  which is the bug this note exists to prevent. A newer check makes older answers stale. */
-async function checkSession() {
-  const name = $("session").value.trim();
-  const check = (state.noteCheck = (state.noteCheck ?? 0) + 1);
-  if (!name) return ui.setSessionNote("Type a name for this session. It becomes the folder name.");
-  if (!isValidSession(name)) return ui.setSessionNote("Letters, digits, - and _ only.", true);
-  if (!state.repo || !state.rawDirs) return ui.setSessionNote(`Folder ${name}. Choose the repo folder to check it.`);
-  const count = await countPhotos(state.repo, `${state.rawDirs.live}/${name}`);
-  if (check !== state.noteCheck) return;
-  if (count) ui.setSessionNote(`${name} already has ${count} photos. New photos will be added to it.`, true);
-  else ui.setSessionNote(`New session: folder ${name} is created on the first photo.`);
-}
-
 function localStorageGet(key) {
   try { return localStorage.getItem(`capture-web:${key}`); } catch { return null; }
 }
@@ -272,7 +236,7 @@ async function start() {
   $("shutter").addEventListener("click", save);
   $("auto").addEventListener("click", () => toggle("auto"));
   $("clean").addEventListener("click", () => toggle("clean"));
-  wireSplitPicker();
+  wireSessionPanel(() => state);
   document.addEventListener("keydown", onKey);
   navigator.mediaDevices.addEventListener("devicechange", onDeviceChange);
   addEventListener("pagehide", () => closeCamera(state.stream));

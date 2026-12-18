@@ -99,6 +99,30 @@ export async function folderAt(root, relPath) {
   return dir;
 }
 
+/** The first day-NN name not used by any session yet (val-/test- prefixes ignored), e.g. "day-02". */
+export function nextDayName(names) {
+  const used = new Set(names.map((n) => n.replace(/^(test|val)-/, "")));
+  for (let day = 1; ; day++) {
+    const name = `day-${String(day).padStart(2, "0")}`;
+    if (!used.has(name)) return name;
+  }
+}
+
+/** Session folders under the live raw folder → [{ name, count }], sorted by name. [] if none yet. */
+export async function listSessions(root, livePath) {
+  let dir = root;
+  try {
+    for (const part of livePath.split("/").filter(Boolean)) dir = await dir.getDirectoryHandle(part);
+  } catch {
+    return [];
+  }
+  const sessions = [];
+  for await (const [name, handle] of dir.entries()) {
+    if (handle.kind === "directory") sessions.push({ name, count: await countPhotos(dir, name) });
+  }
+  return sessions.sort((a, b) => a.name.localeCompare(b.name));
+}
+
 /** Photos already in a repo-relative folder; 0 if it does not exist. Only looks, never creates. */
 export async function countPhotos(root, relPath) {
   let dir = root;

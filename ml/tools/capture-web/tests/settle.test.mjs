@@ -78,3 +78,10 @@ test("the split picker sets the folder prefix, and the prefix decides the split"
   const raw = { live: "D/Live", clean: "D/Clean" };
   assert.deepEqual(target(raw, "val-evening", true), { path: "D/Live/val-evening", prefix: "CAP" });
 });
+
+test("the next free day name skips names already used", async () => {
+  const { nextDayName } = await import("../js/storage.js");
+  assert.equal(nextDayName([]), "day-01");
+  assert.equal(nextDayName(["day-01", "test-01"]), "day-02");
+  assert.equal(nextDayName(["day-01", "day-03", "val-day-02"]), "day-04");
+});

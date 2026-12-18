@@ -123,6 +123,20 @@ code, kbd { font-family: var(--mono); font-size: 0.85em; }
 .input[aria-invalid="true"] { border-color: #a3271c; }
 .help { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
 .help[data-tone="warn"] { color: #6b3f00; font-weight: 600; padding-left: 8px; border-left: 3px solid var(--still); }
+/* Existing sessions: small chips; click one to continue it, or the dashed one to start the next day. */
+.sessions { display: flex; flex-wrap: wrap; gap: 6px; margin: -6px 0 14px; }
+.sessions:empty { display: none; }
+.chip {
+  padding: 4px 8px; font: 13px var(--mono); cursor: pointer; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--panel);
+  transition: border-color 160ms var(--ease), transform 160ms var(--ease);
+}
+.chip:hover { border-color: var(--ink); transform: translateY(-1px); }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--ground); border-color: var(--ink); }
+.chip--new { border-style: dashed; }
+.chip-split { color: var(--muted); }
+.chip[aria-pressed="true"] .chip-split { color: inherit; }
+
 /* Split picker: three joined segments; the chosen one fills with ink. */
 .splits { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0 0 6px; padding: 0; border: 0; }
 .splits legend { padding: 0; margin-bottom: 4px; }

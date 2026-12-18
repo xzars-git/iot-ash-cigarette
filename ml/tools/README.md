@@ -22,7 +22,7 @@ python -m unittest discover -s tests -t .         # should print OK
 | Tool | Command (from `ml/tools`) | Does |
 |---|---|---|
 | dedupe | `python dedupe.py ash-webcam` | Builds `ml/<model>/data/manifest.csv`: burst copies get `keep=0`; photos < 5 s apart share a group (for a leak-free train/val split later); each session subfolder (from capture) is one group |
-| capture | `python -m http.server` in the repo folder, then open `localhost:8000/ml/tools/capture-web/` in Chrome or Edge | Browser capture page: pick a camera by name (resolution, fps), live preview; auto mode saves one photo each time the desk scene settles (A auto, Space save, C clean desk). Writes into the `live` raw folder, `<session>/CAP_*.jpg`; pick Training, Validation or Test per session (`val-`/`test-` folders are locked in that split). Details: [capture-web/README.md](capture-web/README.md) |
+| capture | `python ml/tools/capture-web/serve.py` (no-cache server), then open `localhost:8000/ml/tools/capture-web/` in Chrome or Edge | Browser capture page: pick a camera by name (resolution, fps), live preview; auto mode saves one photo each time the desk scene settles (A auto, Space save, C clean desk). Writes into the `live` raw folder, `<session>/CAP_*.jpg`; pick Training, Validation or Test per session (`val-`/`test-` folders are locked in that split). Details: [capture-web/README.md](capture-web/README.md) |
 | annotator | `python -m annotator` | Labeling app for every model in `ml/` (pick the model at the top) |
 | tests | `python -m unittest discover -s tests -t .` | geometry, YOLO text, label files, dedupe, split lock, robot metrics, synth labels (capture page: `node --test capture-web/tests/settle.test.mjs`) |
 | prelabel | `python prelabel.py ash-webcam [--predict-only]` | Trains a small YOLO-seg model on your labels and writes *suggestions* for to-do photos (JSON with `"auto": true`, no .txt, so they stay to do until you fix them and press Enter). Uses the locked split. Needs a GPU. Re-run every ~50 reviewed photos of a new session |
@@ -40,7 +40,7 @@ Pipeline modules:
 
 The webcam laptop needs only the repo, Python (for a tiny local server) and Chrome or Edge:
 
-1. `git clone https://github.com/xzars-git/iot-ash-cigarette.git`, then in that folder `python -m http.server`.
+1. `git clone https://github.com/xzars-git/iot-ash-cigarette.git`, then in that folder `python ml/tools/capture-web/serve.py`.
 2. Open `http://localhost:8000/ml/tools/capture-web/`, choose the repo folder, pick the camera.
 3. Photos are git-ignored, so copy `Dataset Cigarattes Ash/Dataset Live Webcam/` (and any new `LIVE_*.jpg` in the clean
    folder) back to the same paths on the training PC (USB stick, Google Drive or a shared folder), then run `dedupe.py`.
