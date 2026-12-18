@@ -20,10 +20,11 @@ const MODEL = "ash-webcam";
 const ANALYSIS_WIDTH = 480;   // a speck (~5-20 px at 1080p+) is still 1-5 px here; far fewer pixels to compare
 const ANALYSIS_MS = 100;      // 10 checks a second is plenty to see a hand leave
 const JPEG_QUALITY = 0.95;
+const READY = "Ready. Press A to start auto save, or Space to save now.";
 const $ = (id) => document.getElementById(id);
 
 const state = { rawDirs: null, repo: null, cameras: [], stream: null, cameraId: null, loop: 0,
-  auto: true, clean: false, saving: false, lastName: null, count: 0, lastAnalysis: 0, gray: null };
+  auto: false, clean: false, saving: false, lastName: null, count: 0, lastAnalysis: 0, gray: null };
 const detector = new SettleDetector({ stillS: 1.0, minChange: 0.001, motion: 0.01 });
 const fps = new FpsMeter();
 const small = document.createElement("canvas");
@@ -46,7 +47,7 @@ async function chooseFolder() {
     state.repo = remembered && (await canWrite(remembered, true)) ? remembered : await pickRepo();
     ui.setFolder(state.repo.name, true);
     $("pick-folder").textContent = "Change folder";
-    ui.setStatus(state.stream ? "Ready. Auto save is on." : "Folder set. Now pick a camera.");
+    ui.setStatus(state.stream ? READY : "Folder set. Now pick a camera.");
   } catch (error) {
     if (error.name !== "AbortError") ui.setStatus(error.message, "error");
   }
@@ -70,6 +71,7 @@ async function findCameras() {
 async function selectCamera(deviceId) {
   const loop = ++state.loop;   // a newer pick wins: it ends this one and its frame loop
   ui.renderCameras(state.cameras, deviceId, selectCamera);
+  setAuto(false, true);
   closeCamera(state.stream);
   state.stream = null;
   try {
@@ -85,7 +87,7 @@ async function selectCamera(deviceId) {
     ui.renderFacts(describe(track));
     ui.setStageEmpty(false);
     localStorageSet("camera", deviceId);
-    ui.setStatus(state.repo ? "Ready. Auto save is on." : "Preview on. Choose the repo folder to save photos.");
+    ui.setStatus(state.repo ? READY : "Preview on. Choose the repo folder to save photos.");
     video.requestVideoFrameCallback((now) => onFrame(now, loop));
   } catch (error) {
     if (loop === state.loop) ui.setStatus(`Could not open this camera: ${error.message}. Is another app using it?`, "error");
@@ -157,9 +159,40 @@ function fullFrameJpeg() {
 
 /** Flip auto save or clean mode, on both the state and the button. */
 function toggle(key) {
-  state[key] = !state[key];
-  ui.setPressed(key, state[key]);
-  ui.setStatus(key === "auto" ? `Auto save ${state.auto ? "on" : "off"}.` : `Clean desk mode ${state.clean ? "on" : "off"}.`);
+  if (key === "auto") return setAuto(!state.auto);
+  state.clean = !state.clean;
+  ui.setPressed("clean", state.clean);
+  ui.setStatus(`Clean desk mode ${state.clean ? "on" : "off"}.`);
+}
+
+/** Auto save on or off. It starts off and goes off on every camera switch, so photos only start
+ *  when you ask. Turning it on takes the current picture as the baseline, so the first auto photo
+ *  is the next new scene, never a sudden shot of what is already there. */
+function setAuto(on, quiet = false) {
+  state.auto = on;
+  ui.setPressed("auto", on);
+  if (on && state.gray) detector.markSaved(state.gray);
+  if (!quiet) ui.setStatus(on ? "Auto save on. It saves the next new scene once the desk is still." : "Auto save off. Space saves by hand.");
+}
+
+/** A camera was plugged in or out. Refresh the list but keep the current camera: switching is
+ *  your click. If the camera in use is gone, stop its preview and say so. */
+async function onDeviceChange() {
+  if (!state.cameras.length) return;   // no permission yet: Find cameras will list them
+  const before = new Set(state.cameras.map((c) => c.deviceId));
+  state.cameras = await listCameras();
+  ui.renderCameras(state.cameras, state.cameraId, selectCamera);
+  const added = state.cameras.find((c) => !before.has(c.deviceId));
+  if (state.cameraId && !state.cameras.some((c) => c.deviceId === state.cameraId)) {
+    state.loop += 1;   // ends the frame loop of the lost camera
+    closeCamera(state.stream);
+    Object.assign(state, { stream: null, cameraId: null });
+    setAuto(false, true);
+    ui.setStageEmpty(true);
+    ui.setStatus("The camera in use was unplugged. Pick another one in the list.", "error");
+  } else if (added) {
+    ui.setStatus(`New camera: ${added.label || "unnamed"}. Click it in the list to switch.`);
+  }
 }
 
 /** Keys: A auto, C clean, Space save. Ignored while typing, and Space on a button stays a click. */
@@ -201,6 +234,7 @@ async function start() {
   $("clean").addEventListener("click", () => toggle("clean"));
   $("session").addEventListener("input", (e) => e.target.setAttribute("aria-invalid", String(!isValidSession(e.target.value.trim()))));
   document.addEventListener("keydown", onKey);
+  navigator.mediaDevices.addEventListener("devicechange", onDeviceChange);
   addEventListener("pagehide", () => closeCamera(state.stream));
   wireCalibration();
   await loadModel();

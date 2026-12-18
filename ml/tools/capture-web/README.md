@@ -17,7 +17,10 @@ Open `http://localhost:8000/ml/tools/capture-web/` in **Chrome or Edge** (they c
 2. **Find cameras**: allow the camera, then click the camera you want (built-in or USB). The facts list shows the
    size in use, the largest size, measured fps, megapixels and aspect ratio.
 3. Set a **session** name (`day-01`, `night-lamp`, ...). A name starting with `test-` is kept as the held-out exam.
-4. Drop ash, pull your hand away. When the ring closes, the photo is saved.
+4. Press **A** to start auto save (it is off at start and after every camera switch, so nothing is saved by surprise).
+   Drop ash, pull your hand away. When the ring closes, the photo is saved. Turning auto on never saves the scene
+   already in front of the camera; use Space for that.
+5. Plug in another camera any time: the list updates by itself, and you switch with one click.
 
 | Key | Does |
 |---|---|
