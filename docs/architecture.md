@@ -35,7 +35,7 @@ iot-ash-cigarette/
 └── README.md
 ```
 
-MQTT topics (draft):
+MQTT topics (draft, **replaced** by the contract in [backend-blueprint.md](backend-blueprint.md) section 6):
 
 | Topic | Direction | Payload |
 |---|---|---|
@@ -65,6 +65,7 @@ Sources:
 
 **Server: modular monolith.** One module per stage (`capture.py`, `detect.py`, `localize.py`, `plan.py`, `mqtt_link.py`)
 with an orchestrator state machine in `main.py`. Each module is testable with dataset photos, no robot needed. No microservices or Docker.
+Full design: [backend-blueprint.md](backend-blueprint.md).
 
 **App: Flutter** with `mqtt_client`.
 

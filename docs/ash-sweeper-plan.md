@@ -147,7 +147,7 @@ error is < 3 cm.
 - Photos are 3072×4096; specks vanish at 640 px → train with `imgsz=1280` or tiling (SAHI).
 - Label ~100 by hand, train, then use the model to pre-label the rest.
 
-### MQTT topics (draft)
+### MQTT topics (draft, replaced by [backend-blueprint.md](backend-blueprint.md) section 6)
 
 | Topic | Publisher | Payload example |
 |---|---|---|

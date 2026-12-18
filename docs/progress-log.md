@@ -193,3 +193,19 @@ this file is the diary of how it really went.
   the box lost focus). Fixed: the summary now shows the conf and model size the rows actually used.
 - **Next:** copy the laptop's `misses-<date>` frames back and label them; shoot a session of scattered specks
   and one with the ashtray moved around (hard cases); try model size 960 on the laptop for speed.
+
+## 2026-12-18 · Localization print sheets + backend blueprint
+
+- **Plan:** print-ready chessboard and ArUco sheets for Phase 5; a backend design checked for architecture
+  problems before any server code.
+- **Actual:** `localization/print_targets.py` writes `chessboard_A4` and `aruco_id7_A4` (PDF + PNG), each with
+  a 100 mm check line. `docs/backend-blueprint.md`: one-process FastAPI server, vision in a worker thread,
+  pure mission state machine, one MQTT contract, SQLite schema, API, failure modes, tests, build order.
+- **Result:** OpenCV on the 300 dpi previews finds 9 × 6 corners, 25.00 mm squares, marker ID 7, 79.93 mm side.
+  The blueprint settles 3 conflicts in the older docs: two topic drafts (`ash/` vs `ashbot/`) → one
+  `ashbot/{id}/` contract; dashboard as MQTT client → dashboard talks to the server only; separate vision topic
+  → dropped (vision stays inside the server).
+- **Drift:** found 3 open questions the plan did not answer: a deep-sleeping robot cannot hear MQTT, the model
+  has no hand class for the "no hand in view" rule, and the robot camera is a new domain for the model.
+- **Next:** print the sheets, take ~20 chessboard photos, build the calibration tool; then build order step 1
+  (contracts + MQTT + telemetry store + fake robot).
