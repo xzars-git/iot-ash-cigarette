@@ -41,10 +41,11 @@ class Report:
         self.lock = threading.Lock()   # the model thread logs, the window thread exports
         self.log_file = open(self.folder / "log.csv", "w", newline="", encoding="utf-8")
         self.log = csv.writer(self.log_file)
-        self.log.writerow(["time_s", "patches", "confidences", "model_ms"])
+        self.log.writerow(["time_s", "patches", "confidences", "model_ms", "conf", "imgsz"])
 
-    def log_prediction(self, confidences, model_seconds):
-        """Append one prediction: how many patches, their confidences, how long the model took."""
+    def log_prediction(self, confidences, model_seconds, conf, imgsz):
+        """Append one prediction: patches, their confidences, model time, and the conf / model size in use
+        (they can change while recording, so each row says which setting produced it)."""
         with self.lock:
             if self.log_file.closed:
                 return
@@ -52,7 +53,8 @@ class Report:
             self.with_ash += bool(confidences)
             self.model_seconds += model_seconds
             self.log.writerow([f"{self.elapsed():.2f}", len(confidences),
-                               " ".join(f"{c:.2f}" for c in confidences), f"{model_seconds * 1000:.0f}"])
+                               " ".join(f"{c:.2f}" for c in confidences), f"{model_seconds * 1000:.0f}",
+                               f"{conf:.2f}", imgsz])
 
     def elapsed(self):
         return time.perf_counter() - self.start

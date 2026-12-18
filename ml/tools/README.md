@@ -28,7 +28,7 @@ python -m unittest discover -s tests -t .         # should print OK
 | prelabel | `python prelabel.py ash-webcam [--predict-only]` | Trains a small YOLO-seg model on your labels and writes *suggestions* for to-do photos (JSON with `"auto": true`, no .txt, so they stay to do until you fix them and press Enter). Uses the locked split. Needs a GPU. Re-run every ~50 reviewed photos of a new session |
 | train | `python train.py ash-webcam [--weights yolo11s-seg.pt] [--batch 8] [--synth] [--eval-only]` | The real model: splits reviewed photos 70/20/10 by burst group (phone and webcam in every split), locks the split in `data/split.csv` (new groups go to train/val only, except `val-`/`test-` capture sessions, which always go to val/test), trains into `runs/train-<weights>[-synth]/`, then scores the test set (all, phone, webcam) and prints the robot scores |
 | tune conf | `python tune_conf.py ash-webcam --run <run folder>` | Sweeps the confidence threshold on val (never test): patches found, photos found and false alarms per threshold. Predicts each photo once, then filters by confidence |
-| live demo | `python -m live_demo ash-webcam --run <run folder>` (or `--weights <path to .pt>` on another laptop) | Window that runs the model on the webcam in real time: pick the camera by name and its mode (size, fps, MJPEG), confidence slider, model size; live patches, model fps and video fps; a note when the picture is almost black. S or Save frame stores the raw frame in the live folder, session `misses-<date>` (to label later). Every session records a test report (`log.csv`, a snapshot every 10 s and on save, `summary.txt`) in `ml/<model>/demo-reports/`; Export report zips it any time, and it is zipped again on quit. Design: [live_demo/DESIGN.md](live_demo/DESIGN.md) |
+| live demo | `python -m live_demo ash-webcam --run <run folder>` (or `--weights <path to .pt>` on another laptop) | Window to test the model on the webcam. Nothing runs at launch: 1 choose the camera by name and its mode (size, fps, MJPEG), 2 check the preview, 3 Start recording (R) runs the model and records a report until Stop recording, which zips it. Confidence is a typed number, model size a list; both apply live and every log row records them. S saves the raw frame to `misses-<date>` (to label later) and snapshots it in the report. Reports: `ml/<model>/demo-reports/<date_time>.zip` (Open folder). Design: [live_demo/DESIGN.md](live_demo/DESIGN.md) |
 | synth | `python synth.py ash-webcam [--count 300]` | Copy-paste augmentation: pastes ash patches from train photos onto clean train desks into `processed/synth/`. `train.py --synth` adds them to train only |
 
 Pipeline modules:
@@ -54,10 +54,11 @@ The webcam laptop needs only the repo, Python (for a tiny local server) and Chro
 2. On the laptop, in the repo: `git pull`, then once:
    `cd ml/tools`, `python -m pip install -r requirements.txt -r requirements-train.txt` (PySide6 + ultralytics).
 3. Run: `python -m live_demo ash-webcam --weights <path to the .pt file>`.
-   In the window, pick the webcam by name under Camera (not an "IR" camera) and a mode with 25+ fps;
-   MJPEG modes stay fast at 1920×1080. Move ash around, press S when the model misses a patch. Q quits.
-4. Export report (or quitting) zips the session into `ml/ash-webcam/demo-reports/<date_time>.zip`; Open folder
-   shows it. Send that zip. Copy any new
+   In the window: choose the webcam by name under Camera (not an "IR" camera), check the picture, keep a mode
+   with 25+ fps (MJPEG stays fast at 1920×1080), then Start recording (R). Move ash around, press S when the
+   model misses a patch.
+4. Stop recording (R again, or quitting) zips the report into `ml/ash-webcam/demo-reports/<date_time>.zip`;
+   Open folder shows it. Send that zip. Copy any new
    `Dataset Live Webcam/misses-<date>/` photos back too, like the capture photos, to label them.
 
 No GPU on the laptop: the model runs on the CPU, so expect a few model fps at model size 1280; the video stays

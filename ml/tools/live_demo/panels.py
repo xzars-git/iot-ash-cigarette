@@ -1,64 +1,68 @@
 """Layout builders for the live demo window: top bar, picture stage, side panel. No behaviour here.
 
 window.py connects these widgets to the camera, the model and the report. Same split as the annotator's
-ui/panels.py: restyle here without touching the flow. Layout drawn in DESIGN.md.
+ui/panels.py: restyle here without touching the flow. Layout and the three-step flow: DESIGN.md.
 """
 from pathlib import Path
 from types import SimpleNamespace
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QComboBox, QGridLayout, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QSlider,
-                               QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QComboBox, QDoubleSpinBox, QGridLayout, QHBoxLayout, QLabel, QPushButton,
+                               QSizePolicy, QVBoxLayout, QWidget)
 
 from annotator import theme
 
 SIDE_W = 300
 TOP_H = 52
 IMGSZ_CHOICES = (640, 960, 1280)   # 1280 = trained size; 640 is ~4x faster on a CPU but can miss specks
+CONF_RANGE = (0.05, 0.90)          # below 0.05 is noise; above 0.90 hides almost every real patch
 ARROW = (Path(__file__).parent / "arrow.svg").as_posix()   # Qt stylesheets want forward slashes
 
 EXTRA_STYLE = f"""
+QComboBox {{ min-width: 0; }}
 QComboBox::down-arrow {{ image: url("{ARROW}"); width: 10px; height: 6px; }}
-QComboBox:disabled {{ color: {theme.MUTED}; }}
-QPushButton#primary:disabled {{ background: {theme.RAISED}; color: {theme.MUTED}; border-color: {theme.LINE_SOLID}; }}
+QComboBox:disabled, QDoubleSpinBox:disabled {{ color: {theme.MUTED}; }}
+QDoubleSpinBox {{ background: {theme.RAISED}; border: 1px solid {theme.LINE_SOLID}; border-radius: 6px;
+                  padding: 5px 10px; font-family: "{theme.MONO_FAMILY}", Consolas; font-size: 12px; }}
+QDoubleSpinBox:hover {{ border-color: {theme.MUTED}; }}
+QDoubleSpinBox:focus {{ border-color: {theme.ACCENT}; }}
+QDoubleSpinBox::up-button, QDoubleSpinBox::down-button {{ width: 0; border: none; }}
+QPushButton#primary:disabled, QPushButton:disabled {{ background: {theme.RAISED}; color: {theme.MUTED};
+                                                      border-color: {theme.LINE_SOLID}; }}
+QPushButton#primary[recording="true"] {{ background: {theme.DANGER}; border-color: {theme.DANGER}; color: {theme.GROUND}; }}
+QPushButton#primary[recording="true"]:hover {{ background: #f2856b; }}
 QLabel#dot {{ background: {theme.DANGER}; border-radius: 4px; }}
+QLabel#status {{ color: {theme.MUTED}; }}
+QLabel#status[recording="true"] {{ color: {theme.DANGER}; }}
 QLabel#stage {{ background: {theme.GROUND}; color: {theme.MUTED}; font-size: 15px; border: 3px solid transparent; }}
 QLabel#stage[flash="true"] {{ border-color: {theme.ACCENT}; }}
 QLabel#note {{ background: rgba(239,106,76,0.12); color: {theme.INK}; padding: 8px 16px;
                border-top: 1px solid {theme.DANGER}; }}
-QLabel#stat {{ font-family: "{theme.MONO_FAMILY}", Consolas; font-size: 24px; color: {theme.INK}; }}
-QLabel#statAccent {{ font-family: "{theme.MONO_FAMILY}", Consolas; font-size: 24px; color: {theme.ACCENT}; }}
+QLabel#stat {{ font-family: "{theme.MONO_FAMILY}", Consolas; font-size: 20px; color: {theme.INK}; }}
+QLabel#statAccent {{ font-family: "{theme.MONO_FAMILY}", Consolas; font-size: 20px; color: {theme.ACCENT}; }}
 QLabel#statName {{ color: {theme.MUTED}; font-size: 11px; }}
 QLabel#body {{ color: {theme.INK}; padding: 0 14px; }}
-QLabel#recording {{ color: {theme.DANGER}; }}
-QComboBox {{ min-width: 0; }}
 QStatusBar {{ background: {theme.PANEL}; color: {theme.MUTED}; border-top: 1px solid {theme.LINE_SOLID};
               font-family: "{theme.MONO_FAMILY}", Consolas; font-size: 11px; }}
-QSlider::groove:horizontal {{ height: 4px; background: {theme.LINE_SOLID}; border-radius: 2px; }}
-QSlider::sub-page:horizontal {{ background: {theme.ACCENT}; border-radius: 2px; }}
-QSlider::handle:horizontal {{ background: {theme.INK}; width: 14px; height: 14px; margin: -5px 0; border-radius: 7px; }}
-QSlider::handle:horizontal:hover {{ background: {theme.ACCENT}; }}
-QSlider:focus {{ outline: none; }}
 """
 
 
 def build_top_bar(weights_name, device):
-    """Wordmark, what is running (weights, device), and the recording clock on the right."""
+    """Wordmark, what is loaded (weights, device), and the status on the right (Ready / recording mm:ss)."""
     bar = QWidget(objectName="topbar")
     bar.setFixedHeight(TOP_H)
     row = QHBoxLayout(bar)
     row.setContentsMargins(16, 0, 16, 0)
     row.setSpacing(12)
-    ui = SimpleNamespace(recording=QLabel(objectName="recording"))
+    ui = SimpleNamespace(dot=QLabel(objectName="dot"), status=QLabel(objectName="status"))
     row.addWidget(QLabel("Ash Sweeper", objectName="wordmark"))
     row.addWidget(QLabel("live demo", objectName="monoMuted"))
     row.addSpacing(16)
     row.addWidget(QLabel(f"{weights_name}  ·  {device}", objectName="muted"))
     row.addStretch(1)
-    dot = QLabel(objectName="dot")   # a drawn dot: the UI fonts have no ● glyph
-    dot.setFixedSize(8, 8)
-    row.addWidget(dot)
-    row.addWidget(ui.recording)
+    ui.dot.setFixedSize(8, 8)   # a drawn dot: the UI fonts have no ● glyph
+    row.addWidget(ui.dot)
+    row.addWidget(ui.status)
     return bar, ui
 
 
@@ -80,46 +84,47 @@ def build_stage():
 
 
 def build_side_panel():
-    """Camera, Detection, Live numbers, Save, Report. → (widget, ui namespace)."""
+    """Camera, Detection, Live numbers, Start/Stop and Save, Report. → (widget, ui namespace)."""
     side = QWidget(objectName="side")
     side.setFixedWidth(SIDE_W)
     col = QVBoxLayout(side)
     col.setContentsMargins(0, 0, 0, 14)
     col.setSpacing(6)
-    ui = SimpleNamespace(camera_box=QComboBox(), mode_box=QComboBox(), conf=QSlider(Qt.Orientation.Horizontal),
-                         conf_value=QLabel(objectName="mono"), imgsz_box=QComboBox(),
-                         patches=QLabel("0", objectName="statAccent"), model_fps=QLabel("0.0", objectName="stat"),
-                         video_fps=QLabel("0.0", objectName="stat"),
-                         save_button=QPushButton("Save frame     S", objectName="primary"),
-                         report_text=QLabel(objectName="body"), export_button=QPushButton("Export report"),
-                         open_button=QPushButton("Open folder"))
+    ui = SimpleNamespace(camera_box=QComboBox(), mode_box=QComboBox(), conf=QDoubleSpinBox(), imgsz_box=QComboBox(),
+                         patches=QLabel(objectName="statAccent"), model_fps=QLabel(objectName="stat"),
+                         video_fps=QLabel(objectName="stat"),
+                         record_button=QPushButton(objectName="primary"), save_button=QPushButton("Save frame     S"),
+                         report_text=QLabel(objectName="body"), open_button=QPushButton("Open folder"))
+    ui.camera_box.setPlaceholderText("Choose a camera")
     ui.camera_box.setToolTip("Camera, by the name Windows gives it")
+    ui.mode_box.setPlaceholderText("Mode")
     ui.mode_box.setToolTip("Size, frames per second and format. MJPEG modes stay fast at full size")
-    ui.conf.setRange(5, 90)   # 0.05 .. 0.90 in steps of 0.01
-    ui.conf.setToolTip("Lower finds more but adds false alarms (tune_conf.py: 0.25 is the sweet spot)")
+    ui.conf.setRange(*CONF_RANGE)
+    ui.conf.setSingleStep(0.05)   # arrow keys and the wheel step by 0.05; typing takes any 2-decimal value
+    ui.conf.setDecimals(2)
+    ui.conf.setKeyboardTracking(False)   # apply on Enter or leaving the box, not on every typed digit
+    ui.conf.setToolTip("Type a value from 0.05 to 0.90. Lower finds more but adds false alarms; "
+                       "0.25 was the best on val (tune_conf.py)")
     ui.imgsz_box.addItems([str(size) for size in IMGSZ_CHOICES])
     ui.imgsz_box.setToolTip("1280 = the size the model learned at. 640 is ~4x faster but can miss small specks")
     ui.report_text.setWordWrap(True)
     ui.save_button.setToolTip("Save this frame to label later (misses-<date> folder) and snapshot it in the report")
-    ui.export_button.setToolTip("Zip the report now; it keeps recording")
     col.addWidget(QLabel("Camera", objectName="heading"))
     col.addLayout(padded(ui.camera_box))
     col.addLayout(padded(ui.mode_box))
     col.addWidget(QLabel("Detection", objectName="heading"))
-    col.addLayout(padded(labeled("Confidence", ui.conf, ui.conf_value)))
+    col.addLayout(padded(labeled("Confidence", ui.conf)))
     col.addLayout(padded(labeled("Model size", ui.imgsz_box)))
     col.addWidget(QLabel("Live", objectName="heading"))
     col.addLayout(padded(stats_grid(ui)))
     col.addSpacing(8)
+    col.addLayout(padded(ui.record_button))
     col.addLayout(padded(ui.save_button))
     col.addWidget(QLabel("Report", objectName="heading"))
     col.addWidget(ui.report_text)
-    buttons = QHBoxLayout()
-    buttons.addWidget(ui.export_button)
-    buttons.addWidget(ui.open_button)
-    col.addLayout(padded(buttons))
+    col.addLayout(padded(ui.open_button))
     col.addStretch(1)
-    col.addWidget(QLabel("S save frame  ·  Q quit", objectName="monoMuted"), 0, Qt.AlignmentFlag.AlignHCenter)
+    col.addWidget(QLabel("R record · S save · Q quit", objectName="monoMuted"), 0, Qt.AlignmentFlag.AlignHCenter)
     return side, ui
 
 
@@ -131,17 +136,17 @@ def stats_grid(ui):
                                             (ui.video_fps, "video fps"))):
         grid.addWidget(value, 0, column)
         grid.addWidget(QLabel(name, objectName="statName"), 1, column)
+        grid.setColumnStretch(column, 1)   # equal columns: a 3-digit fps cannot run into its neighbour
     return grid
 
 
-def labeled(name, *widgets):
-    """A row: muted name on the left, then the widgets."""
+def labeled(name, widget):
+    """A row: muted name on the left, then the widget filling the rest."""
     row = QHBoxLayout()
     label = QLabel(name, objectName="muted")
     label.setFixedWidth(84)
     row.addWidget(label)
-    for widget in widgets:
-        row.addWidget(widget, 1 if isinstance(widget, (QSlider, QComboBox)) else 0)
+    row.addWidget(widget, 1)
     return row
 
 
@@ -154,3 +159,10 @@ def padded(item):
     else:
         row.addLayout(item)
     return row
+
+
+def set_state(widget, name, value):
+    """Set a stylesheet property (like recording="true") and re-apply the style, so the look follows the state."""
+    widget.setProperty(name, value)
+    widget.style().unpolish(widget)
+    widget.style().polish(widget)

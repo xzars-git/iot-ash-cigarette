@@ -22,6 +22,21 @@ from the window.
 | Report only on quit | | Export report button at any time, plus Open folder |
 | Black frames look like "no ash" | | A note under the picture when it is almost black |
 
+## Flow (v3)
+
+Nothing runs at launch. The window walks through three steps, shown on the empty picture area:
+
+| Step | What runs | Panel |
+|---|---|---|
+| 1. Choose a camera | nothing | Camera list says "Choose a camera"; Start is disabled |
+| 2. Check the picture | camera preview only (no model, no report) | Start recording turns on once frames arrive |
+| 3. Recording | model + report (log, snapshots); camera and mode are locked so the report stays one setup | Stop recording zips the report; Save frame is on |
+
+Why: the first version started the first camera, the model and a report at launch, so a wrong camera filled
+a report with black frames before anything could be chosen. Confidence is a typed number (0.05 to 0.90),
+not a slider: exact values like 0.25 are what the tuning table talks about. Each log row records the conf and
+model size in use, so a change mid-recording stays visible in the report.
+
 ## Layout
 
 ```
@@ -30,19 +45,20 @@ from the window.
 │                                                      │ [ Logitech C920           ▾ ]  │
 │               video + ash outlines                   │ [ 1920×1080 · 30 fps · MJPEG ▾]│
 │                                                      │ Detection                      │
-│                                                      │ Confidence  ────●──────  0.25  │
+│                                                      │ Confidence  [ 0.25      ⇅ ]    │
 │                                                      │ Model size  [ 1280 ▾ ]         │
 │                                                      │ Live                           │
 │                                                      │   3        5.2       30.0      │
 │                                                      │ patches  model fps  video fps  │
-├ note: picture is almost black … (only when it is) ───┤ [ Save frame            S ]    │
+├ note: picture is almost black … (only when it is) ───┤ [ Start recording       R ]    │
+│                                                      │ [ Save frame            S ]    │
 │                                                      │ Report                         │
 │                                                      │ 12 snapshots · 1,204 predictions│
-│                                                      │ [ Export report ] [ Open folder]│
-└──────────────────────────────────────────────────────┴ S save · Q quit ────────────────┘
+│                                                      │ [ Open folder ]                │
+└──────────────────────────────────────────────────────┴ R record · S save · Q quit ─────┘
 ```
 
-- The picture gets all the space; the panel is 300 px, the annotator's side width plus room for the slider.
+- The picture gets all the space; the panel is 300 px, the annotator's side width plus room for the stats.
 - Numbers use the mono font (Martian Mono) so they do not jump as they change.
 - Section headings are the annotator's muted 12 px headings: Camera, Detection, Live, Report.
 

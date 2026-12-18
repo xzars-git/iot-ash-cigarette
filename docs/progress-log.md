@@ -159,3 +159,19 @@ this file is the diary of how it really went.
   own, which is the likely cause of the black 5 fps picture. The screenshots also caught two font bugs before
   shipping (OpenCV draws no "·"; the UI font has no "●").
 - **Next:** run v2 on the laptop, pick the webcam and an MJPEG mode, send the zip.
+
+## 2026-12-18 · Live demo v3: choose, check, then record
+
+- **Plan:** the user asked that nothing starts at launch: pick the camera first, then start recording on
+  purpose. Confidence should be typed, not dragged.
+- **Actual:** three steps shown on the empty picture area. No camera opens at launch; choosing one opens a
+  preview only (no model, no report). Start recording (R) creates a report and runs the model; camera and mode
+  are locked while recording; Stop recording zips the report. Confidence is a number box (0.05 to 0.90, applies
+  on Enter). Each log row now also records the conf and model size in use. `--camera` option removed.
+- **Result:** 45 unit tests pass. Offscreen run with fake cameras and the real model: 8 state checks pass
+  (model idle at launch and in preview, Start disabled until frames arrive, camera locked while recording,
+  model idle after Stop, zip written); typing "0.4" + Enter set conf 0.40 and the log rows show it.
+  Screenshots of launch, preview, recording, save flash, stopped, black picture and no camera checked by eye.
+- **Drift:** screenshots caught three layout bugs before shipping (ragged step lines, clipped shortcut hint,
+  "103.8" running into "29.6"). Still not run on a real webcam.
+- **Next:** run v3 on the laptop and send the zip.

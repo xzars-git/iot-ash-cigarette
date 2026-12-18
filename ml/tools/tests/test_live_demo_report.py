@@ -13,8 +13,8 @@ class ReportTest(unittest.TestCase):
     def test_finish_zips_log_snapshots_and_summary(self):
         with tempfile.TemporaryDirectory() as tmp:
             report = Report(Path(tmp) / "run", {"conf": 0.25})
-            report.log_prediction([0.9, 0.4], 0.05)
-            report.log_prediction([], 0.05)
+            report.log_prediction([0.9, 0.4], 0.05, 0.25, 1280)
+            report.log_prediction([], 0.05, 0.25, 1280)
             report.snapshot(np.zeros((40, 2000, 3), np.uint8), "auto")   # wider than SNAP_WIDTH: shrunk
             zipped = report.close(video_fps=30.0)
             names = sorted(zipfile.ZipFile(zipped).namelist())
@@ -22,7 +22,7 @@ class ReportTest(unittest.TestCase):
             self.assertIn("summary.txt", names)
             log = (Path(tmp) / "run" / "log.csv").read_text(encoding="utf-8").splitlines()
             self.assertEqual(len(log), 3)                      # header + 2 predictions
-            self.assertIn(",2,0.90 0.40,50", log[1])
+            self.assertIn(",2,0.90 0.40,50,0.25,1280", log[1])
             summary = (Path(tmp) / "run" / "summary.txt").read_text(encoding="utf-8")
             self.assertIn("conf: 0.25", summary)
             self.assertIn("predictions: 2, with ash: 1", summary)

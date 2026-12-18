@@ -1,7 +1,7 @@
-"""Entry point: python -m live_demo <model> (--run NAME | --weights PATH) [--camera N] [--conf X] [--imgsz N]
+"""Entry point: python -m live_demo <model> (--run NAME | --weights PATH) [--conf X] [--imgsz N]
 
-Loads the model and opens the window. Everything else (camera, mode, confidence, model size) can be changed
-in the window while it runs; the options here only set where it starts.
+Loads the model and opens the window. Nothing runs yet: the user picks a camera, then starts recording.
+--conf and --imgsz only set the starting values; both can be changed in the window.
 """
 import argparse
 import sys
@@ -15,7 +15,6 @@ from annotator.store import list_models
 from . import panels
 from .camera import CameraSource
 from .model import ModelThread, device_name
-from .report import Report, new_report_folder
 from .window import DemoWindow
 
 
@@ -26,7 +25,6 @@ def parse_args():
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--run", help="run folder in ml/<model>/runs/ (on the training PC)")
     source.add_argument("--weights", help="path to a copied best.pt (on another laptop; runs/ is git-ignored)")
-    parser.add_argument("--camera", type=int, default=0, help="start on this camera in the list (0 = first)")
     parser.add_argument("--conf", type=float, default=0.25)   # tune_conf.py: lower finds almost nothing more
     parser.add_argument("--imgsz", type=int, default=1280, choices=panels.IMGSZ_CHOICES)   # trained at 1280
     return parser.parse_args()
@@ -48,12 +46,10 @@ def main():
     app.setFont(theme.ui_font())
     app.setStyleSheet(theme.STYLESHEET + panels.EXTRA_STYLE)
     camera = CameraSource()
-    report = Report(new_report_folder(model.dir), {"weights": weights, "device": device, "conf": args.conf,
-                                                   "imgsz": args.imgsz})
-    worker = ModelThread(yolo, camera, report, args.conf, args.imgsz)
+    worker = ModelThread(yolo, camera, args.conf, args.imgsz)   # idles until Start recording
     worker.start()
-    window = DemoWindow(model, camera, worker, report, weights.name, device)
-    window.select_camera(args.camera)
+    settings = {"weights": weights, "device": device, "conf": args.conf, "imgsz": args.imgsz}
+    window = DemoWindow(model, camera, worker, settings, weights.name, device)
     window.show()
     sys.exit(app.exec())
 

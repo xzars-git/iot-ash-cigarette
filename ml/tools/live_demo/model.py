@@ -19,29 +19,32 @@ ACCENT = (59, 162, 233)   # BGR of the annotator's filter-tip orange #e9a23b, so
 
 
 class ModelThread(threading.Thread):
-    """Predicts on the newest camera frame in a loop. conf and imgsz can be changed while it runs."""
+    """Predicts on the newest camera frame while a report is set (= while recording); idle otherwise.
+    conf and imgsz can be changed while it runs: they are read once per prediction."""
 
-    def __init__(self, yolo, camera, report, conf, imgsz):
+    def __init__(self, yolo, camera, conf, imgsz):
         super().__init__(daemon=True)
-        self.yolo, self.camera, self.report = yolo, camera, report
-        self.conf, self.imgsz = conf, imgsz   # read once per prediction, so slider changes apply at once
+        self.yolo, self.camera, self.report = yolo, camera, None
+        self.conf, self.imgsz = conf, imgsz
         self.outlines, self.fps, self.running = [], 0.0, True
         self.lock = threading.Lock()
 
     def run(self):
         seen = 0
         while self.running:
+            report = self.report   # one read: Stop may set it to None mid-loop
             frame_id, frame = self.camera.newest()
-            if frame is None or frame_id == seen:
-                time.sleep(0.005)   # no new frame yet; do not predict the same frame twice
+            if report is None or frame is None or frame_id == seen:
+                time.sleep(0.005)   # not recording, or no new frame: do not predict the same frame twice
                 continue
+            conf, imgsz = self.conf, self.imgsz
             start = time.perf_counter()
-            result = self.yolo.predict(frame, imgsz=self.imgsz, conf=self.conf, verbose=False)[0]
+            result = self.yolo.predict(frame, imgsz=imgsz, conf=conf, verbose=False)[0]
             seconds = time.perf_counter() - start
             outlines = []
             if result.masks is not None:   # masks.xy is already in frame pixels
                 outlines = list(zip(result.masks.xy, result.boxes.conf.tolist()))
-            self.report.log_prediction([conf for _, conf in outlines], seconds)
+            report.log_prediction([c for _, c in outlines], seconds, conf, imgsz)
             with self.lock:
                 self.outlines, self.fps = outlines, 1 / seconds
             seen = frame_id
@@ -52,9 +55,9 @@ class ModelThread(threading.Thread):
             return self.outlines, self.fps
 
     def clear(self):
-        """Forget the last outlines (after a camera switch they belong to another picture)."""
+        """Forget the last outlines and fps (after Stop, or a camera switch, they describe another picture)."""
         with self.lock:
-            self.outlines = []
+            self.outlines, self.fps = [], 0.0
 
 
 def draw(frame, outlines, lines):
