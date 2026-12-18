@@ -49,3 +49,18 @@ No broker needed: contract vs YAML, topic parsing, message decoding into the sto
 | `ashserver/api/routes.py` | `GET /api/status`, `GET /api/telemetry?robot=&since=`, token check |
 | `ashserver/main.py`, `__main__.py` | wiring and start-up (selector event loop on Windows, needed by the MQTT client) |
 | `tools/fake_robot.py` | plays the robot per the contract, prints `FAILSAFE` like the firmware's heartbeat check |
+| `ashserver/vision/localize.py` | marker pose (ArUco ID 7, solvePnP), pixel → desk point from the robot (mm), `steer` → turn / distance |
+| `tools/calibrate.py` | lens calibration from chessboard photos → `calibration/<name>.json` + coverage picture |
+| `tests/synthetic.py` | test camera: draws the board / marker at a known pose, so tests check exact numbers |
+
+## Lens calibration (Phase 5, once per webcam and resolution)
+
+1. Print `localization/print/chessboard_A4.pdf` at 100 %, check the 100 mm line, tape it flat on cardboard.
+2. Take ~20 webcam photos at the resolution the server will use (1080p): the whole board in every photo,
+   near and far, in the centre and in every corner of the picture, tilted left, right, forward and back.
+3. `python tools/calibrate.py <photo folder> --name c615-1080p`
+4. Good result: error under 1 px, and no "no board corners in picture zone" warning. Otherwise it tells you
+   which photos are worst and which zones need more photos; check `calibration/c615-1080p_coverage.png`.
+
+Tested on synthetic photos: focal length within 0.5 %, error 0.19 px. Marker pose within 3.4 mm at 0.9 m,
+desk point within 2 mm.

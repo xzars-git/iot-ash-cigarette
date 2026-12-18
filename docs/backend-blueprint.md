@@ -213,7 +213,8 @@ LAN only, one API token in `.env` for the dashboard and the phone.
    `fake_robot.py`. Done when fake telemetry lands in SQLite and shows on the API. **Done 2026-12-18**
    ([server/README.md](../server/README.md)).
 2. **Localization (Phase 5).** Calibration tool, then `localize.py` as a CLI. Done when the marker on a box is
-   found within 3 cm.
+   found within 3 cm. **Code done 2026-12-18** (`tools/calibrate.py`, `vision/localize.py`, tested on synthetic
+   frames); still needs the real calibration photos and the hand-moved marker check.
 3. **Vision service.** `camera.py` + `detect.py` + `service.py`. Done when `measure()` returns targets in cm
    from a live frame.
 4. **Mission core.** `machine.py` + `rules.py` with all unit tests, then the runner against `fake_robot.py`.

@@ -230,3 +230,21 @@ this file is the diary of how it really went.
     will. The fake robot now exits hard on Ctrl-C.
 - **Next:** install Mosquitto. Then Phase 5: calibration photos → the calibration tool → `localize.py`
   (build step 2).
+
+## 2026-12-18 · Localization code: lens calibration tool + marker pose (tested on synthetic frames)
+
+- **Plan:** blueprint build step 2, the parts that need no hardware: the calibration tool and the
+  localization maths, tested before any real photo exists.
+- **Actual:** `server/tools/calibrate.py` (chessboard photos → lens JSON + coverage map, rejects photos without
+  the whole board or at another resolution), `server/ashserver/vision/localize.py` (ArUco ID 7 pose with
+  solvePnP IPPE_SQUARE, pixel → desk point from the robot, `steer` → turn / distance), `server/tests/synthetic.py`
+  (draws the board / marker as a known camera at a known pose).
+- **Result:** 20 server tests pass. On synthetic frames (1280×720, f = 1000 px):
+  - calibration from 13 board poses: fx 995 (true 1000, 0.5 % off), centre exact, error 0.19 px;
+  - marker at 0.9 m, tilted 45°: position within 3.4 mm;
+  - ash 30 cm ahead / 12 cm left: found at 30.16 / 11.89 cm (2 mm error; the Phase 5 target is < 3 cm).
+- **Drift:** the tool lives in `server/tools/` (not `localization/`), so the runtime code and its tests share one
+  package and one test helper. The turn sign is now in the contract: turn_deg > 0 = left.
+  Synthetic frames have no blur, noise or lens distortion, so real numbers will be worse.
+- **Next:** print the board, take ~20 photos at 1080p, run the tool; then a live check with the marker on a
+  box (< 3 cm) and the vision service (build step 3).

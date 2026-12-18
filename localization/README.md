@@ -19,7 +19,9 @@ makes every distance wrong by the same factor.
 Checked on the 300 dpi previews: OpenCV finds all 9 × 6 corners, squares measure 25.00 mm, the marker reads
 as ID 7 with an 80 mm side.
 
-## Calibration photos (next step)
+## Calibration photos and the tool
 
 ~20 webcam photos of the chessboard: near and far, centre and every corner of the picture, tilted
-left, right, forward and back. The whole board must be in each photo. The calibration script comes next.
+left, right, forward and back. The whole board must be in each photo. Then run `server/tools/calibrate.py`;
+steps in [server/README.md](../server/README.md#lens-calibration-phase-5-once-per-webcam-and-resolution).
+The localization code itself is `server/ashserver/vision/localize.py`.
