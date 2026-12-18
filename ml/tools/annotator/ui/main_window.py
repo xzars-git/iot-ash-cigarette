@@ -2,7 +2,8 @@
 
 Labeling flow
 -------------
-    load_model (reviewed photos first) ─▶ open_photo(first not reviewed) ─▶ ImageLoader ─▶ _show_photo
+    load_model (reviewed photos first) ─▶ choose_set (All / Training / Validation / Test filter)
+         ─▶ open_photo(first not reviewed in that set) ─▶ ImageLoader ─▶ _show_photo
          ▲                                                                          │
          │        canvas.edited ─▶ undo.push(SnapshotCommand) ─▶ save() ─▶ store ◀──┘ (each edit)
          │                                                                          │
@@ -20,6 +21,7 @@ from PySide6.QtWidgets import QHBoxLayout, QListWidgetItem, QMainWindow, QVBoxLa
 
 from .. import theme
 from ..canvas import Canvas
+from ..sets import TITLES, photo_sets, set_counts, set_indices
 from ..store import (clear_annotation, kept_images, label_count, list_models, load_annotation,
                      is_suggestion, remove_empty_leftovers, save_annotation)
 from . import panels, shortcuts
@@ -35,7 +37,9 @@ class MainWindow(QMainWindow):
         self.models = list_models()
         if not self.models:
             raise SystemExit("No ml/*/model.json found")
-        self.model, self.photos, self.states, self.index = None, [], [], -1
+        self.model, self.photos, self.states, self.index = None, [], [], -1   # the photos shown (one set)
+        self.all_photos, self.all_states, self.sets = [], [], []                 # every photo of the model
+        self.view, self.set_choice = [], "all"   # view[i] = position of shown photo i in all_photos
         self.pending = None            # (index, sweep) waiting for the background loader
         self.drafts = {}               # photo path → unfinished shape, kept while you browse away
         self.undo = QUndoStack(self)
@@ -73,6 +77,8 @@ class MainWindow(QMainWindow):
     def _connect(self):
         self.top.model_box.activated.connect(self.load_model)
         self.top.help_button.clicked.connect(self.show_shortcuts)
+        for name, button in self.top.set_buttons.items():
+            button.clicked.connect(lambda _=False, n=name: self.choose_set(n))
         self.side.class_list.currentRowChanged.connect(lambda row: row >= 0 and self.canvas.set_class(row))
         self.side.shape_list.currentRowChanged.connect(self._on_shape_row)
         self.side.done_button.clicked.connect(self.review_and_next)
@@ -96,12 +102,24 @@ class MainWindow(QMainWindow):
             self.side.class_list.addItem(QListWidgetItem(panels.class_swatch(cls), f"{cls + 1}   {name}"))
         self.side.class_list.setFixedHeight(len(self.model.classes[:9]) * 38 + 6)
         self.side.class_list.setCurrentRow(0)
+        self.choose_set(self.set_choice)
+
+    def choose_set(self, name):
+        """Show only one set (Training / Validation / Test, or All) and open its first photo to do.
+        Enter, the arrows and the film strip then stay inside that set."""
+        self._park_draft()
+        self.set_choice = name
+        self.top.set_buttons[name].setChecked(True)
+        self.view = set_indices(self.sets, name)
+        self.photos = [self.all_photos[k] for k in self.view]
+        self.states = [self.all_states[k] for k in self.view]
         self.index = -1
         if self.photos:
             self.open_photo(next((k for k, s in enumerate(self.states) if s is None), 0))
         else:
             self.canvas.scene().clear()
-            self.footer.file.setText(f"No photos yet. Run: python dedupe.py {self.model.name}")
+            self.footer.file.setText(f"No {TITLES[name].lower()} photos yet." if self.all_photos
+                                     else f"No photos yet. Run: python dedupe.py {self.model.name}")
             self._refresh_progress()
 
     def jump_to_todo(self, step):
@@ -128,8 +146,9 @@ class MainWindow(QMainWindow):
         remove_empty_leftovers(self.model, photos)   # empty files not marked clean → to do again
         counts = [label_count(self.model, p) for p in photos]
         order = sorted(range(len(photos)), key=lambda k: counts[k] is None)   # stable sort keeps time order
-        self.photos = [photos[k] for k in order]
-        self.states = [counts[k] for k in order]
+        self.all_photos = [photos[k] for k in order]
+        self.all_states = [counts[k] for k in order]
+        self.sets = photo_sets(self.model, self.all_photos)
 
     def open_photo(self, i, sweep=False):
         """Ask the background loader for photo i; _show_photo runs when it is decoded."""
@@ -154,7 +173,8 @@ class MainWindow(QMainWindow):
             self.canvas.tool.resume(draft)
         self.undo.clear()
         self.footer.position.setText(f"{i + 1} / {len(self.photos)}")
-        self.footer.file.setText(self.photos[i].name)
+        set_name, group = self.sets[self.view[i]]
+        self.footer.file.setText(f"{self.photos[i].name}  ·  {group}  ·  {TITLES[set_name]}")
         self.footer.size.setText(f"{image.width()} × {image.height()}")
         suggested = not reviewed and is_suggestion(self.model, self.photos[i])
         self._status("Reviewed" if reviewed else
@@ -188,6 +208,7 @@ class MainWindow(QMainWindow):
             self._status(f"Save failed: {error}", error=True)
             return
         self.states[self.index] = len(paths) if (paths or mark_reviewed) else None
+        self.all_states[self.view[self.index]] = self.states[self.index]   # keeps the picker counts right
         self._status(f"Saved {datetime.now():%H:%M:%S}")
         self._refresh_shapes()
         self._refresh_progress()
@@ -216,6 +237,9 @@ class MainWindow(QMainWindow):
     def _refresh_progress(self):
         self.top.progress.setText(f"Swept {self._reviewed()} / {len(self.photos)}")
         self.footer.strip.set_data([p.name for p in self.photos], self.states, self.index)
+        for name, button in self.top.set_buttons.items():
+            done, total = set_counts(self.sets, self.all_states, name)
+            button.setText(f"{TITLES[name]}  {done}/{total}")
 
     def _refresh_shapes(self):
         """Rebuild the shape list; signals blocked so filling the list does not change the selection."""

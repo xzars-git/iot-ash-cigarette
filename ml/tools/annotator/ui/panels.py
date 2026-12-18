@@ -4,7 +4,7 @@ These functions only create and arrange widgets and return them; they hold no be
 main_window.py connects them to logic. Keeping layout apart from behaviour keeps both files short
 and lets you restyle the window without touching the labeling flow.
 
-    ┌ top bar: wordmark · model picker · purpose ·············· progress · save status · ? ┐
+    ┌ top bar: wordmark · model picker · set picker · purpose ·· progress · save status · ? ┐
     │                                              │ side: classes · shapes · hint · Enter btn│
     │                 canvas                       │                                          │
     ├ footer: film strip ─────────────────────────────────────────────────────────────────────┤
@@ -14,10 +14,11 @@ from types import SimpleNamespace
 
 from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QIcon, QPainter, QPixmap
-from PySide6.QtWidgets import (QComboBox, QHBoxLayout, QLabel, QListWidget, QPushButton, QToolButton, QVBoxLayout,
-                               QWidget)
+from PySide6.QtWidgets import (QButtonGroup, QComboBox, QHBoxLayout, QLabel, QListWidget, QPushButton, QSizePolicy,
+                               QToolButton, QVBoxLayout, QWidget)
 
 from .. import theme
+from ..sets import SETS, TITLES
 from .film_strip import FilmStrip
 
 SIDE_W = 280
@@ -41,13 +42,35 @@ def class_swatch(cls):
     return QIcon(pm)
 
 
+def build_set_picker():
+    """Toggle buttons All · Training · Validation · Test (one checked at a time).
+    → (widget, {set name: button}). MainWindow writes the reviewed/total counts into the labels."""
+    box = QWidget()
+    row = QHBoxLayout(box)
+    row.setContentsMargins(0, 0, 0, 0)
+    row.setSpacing(4)
+    group = QButtonGroup(box)   # parented to box, so it lives as long as the buttons
+    buttons = {}
+    for name in SETS:
+        button = QToolButton(objectName="segment", text=TITLES[name], checkable=True)
+        # never narrower than its text: the long purpose label next to it gets clipped instead
+        button.setSizePolicy(QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Fixed)
+        button.setToolTip(f"Show only {TITLES[name].lower()} photos" if name != "all" else "Show every photo")
+        group.addButton(button)
+        row.addWidget(button)
+        buttons[name] = button
+    buttons["all"].setChecked(True)
+    return box, buttons
+
+
 def build_top_bar(model_names):
     bar = QWidget(objectName="topbar")
     bar.setFixedHeight(TOP_H)
     row = QHBoxLayout(bar)
     row.setContentsMargins(16, 0, 16, 0)
     row.setSpacing(12)
-    ui = SimpleNamespace(model_box=QComboBox(), purpose=QLabel(objectName="muted"),
+    picker, set_buttons = build_set_picker()
+    ui = SimpleNamespace(model_box=QComboBox(), purpose=QLabel(objectName="muted"), set_buttons=set_buttons,
                          progress=QLabel(objectName="mono"), save_state=QLabel(objectName="monoMuted"),
                          help_button=QToolButton(objectName="tool", text="?"))
     ui.model_box.addItems(model_names)
@@ -58,6 +81,9 @@ def build_top_bar(model_names):
     row.addWidget(QLabel("annotator", objectName="monoMuted"))
     row.addSpacing(16)
     row.addWidget(ui.model_box)
+    row.addWidget(picker)
+    ui.purpose.setMinimumWidth(0)
+    ui.purpose.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)   # shrinks first
     row.addWidget(ui.purpose, 1)
     for widget in (ui.progress, ui.save_state, ui.help_button):
         row.addSpacing(12)

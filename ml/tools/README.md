@@ -66,6 +66,7 @@ annotator/
 │   ├── path_item.py    paints one shape, its anchors, handles, number tag
 │   └── cursors.py      cursors that show what the next click does
 ├── store.py            disk: model.json, manifest, shapes JSON + YOLO txt (atomic)
+├── sets.py             which set each photo is in (train/val/test/new), read from split.csv only (pure)
 ├── yolo.py             YOLO segmentation text format          (pure)
 ├── geometry.py         Bezier anchors, flatten, split, hit-tests (pure)
 ├── theme.py            palette, fonts, stylesheet
@@ -98,6 +99,7 @@ written as 5-value rows, because mixing row types breaks that conversion.
 | Wheel / Space + drag / F | Zoom at pointer / pan (right-drag too when not drawing) / fit |
 | Ctrl+Z, Ctrl+Shift+Z | Undo, redo |
 | Enter or Ctrl+Enter | Mark reviewed (even with no shapes) and sweep to the next photo. While drawing, Enter closes the shape first; Ctrl+Enter closes it and moves on |
+| All / Training / Validation / Test (top bar) | Show one set only, with reviewed/total per set. Enter, the arrows and the strip stay inside it. The footer shows each photo's group and set. Read from `split.csv` (never written by the annotator); groups not split yet count as New, under All |
 | ← → / film strip | Browse without marking anything reviewed. A half-drawn shape is kept: come back and keep clicking (until the app closes). Runs of 10+ reviewed photos fold into one "N done" block; arrowing into one (or clicking it) opens it, leaving folds it again |
 | Ctrl + ← → | Jump to the previous / next photo that is not reviewed (skips finished ones) |
 

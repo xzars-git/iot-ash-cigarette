@@ -76,6 +76,11 @@ QToolButton#tool:hover {{ background: {RAISED}; }}
 QToolButton#tool:checked {{ background: rgba(233,162,59,0.14); border-color: {ACCENT}; }}
 QToolButton#tool:focus {{ border-color: {ACCENT}; }}
 
+QToolButton#segment {{ background: {RAISED}; border: 1px solid {LINE_SOLID}; border-radius: 6px; padding: 5px 10px; font-size: 12px; }}
+QToolButton#segment:hover {{ border-color: {MUTED}; }}
+QToolButton#segment:checked {{ background: rgba(233,162,59,0.14); color: {ACCENT}; border-color: {ACCENT}; }}
+QToolButton#segment:focus {{ border-color: {ACCENT}; }}
+
 QPushButton {{ background: {RAISED}; border: 1px solid {LINE_SOLID}; border-radius: 6px; padding: 6px 12px; }}
 QPushButton:hover {{ border-color: {MUTED}; }}
 QPushButton:pressed {{ background: {LINE_SOLID}; }}
