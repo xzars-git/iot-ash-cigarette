@@ -18,3 +18,6 @@ venv/
 
 # ML processed datasets (hardlinks to raw photos)
 ml/**/processed/
+
+# Dataset downloads (Google Drive zips) are too big for git
+*.zip
