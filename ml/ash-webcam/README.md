@@ -61,3 +61,19 @@ Reading:
   (tuned on val) should trade a little precision for more recall.
 - Phone scores dropped a little (46 → 42 patches). With 19 phone test photos that is near noise, but watch it.
 - Pick for now: run 5 (`runs/train-yolo11n-seg-live`), the robot's camera is the one that matters.
+
+### Confidence threshold (run 5, val)
+
+`python tune_conf.py ash-webcam --run train-yolo11n-seg-live`, on 91 val photos with ash and 32 clean desks:
+
+| conf | Patches found | Photos found | False alarms |
+|---|---|---|---|
+| 0.05 | 210 / 248 (85 %) | 90 / 90 | 2 / 32 |
+| 0.15 | 207 / 248 (83 %) | 90 / 90 | 2 / 32 |
+| 0.20 | 205 / 248 (83 %) | 89 / 90 | 0 / 32 |
+| **0.25** (default) | 204 / 248 (82 %) | 89 / 90 | 0 / 32 |
+| 0.30 | 203 / 248 (82 %) | 89 / 90 | 0 / 32 |
+
+Reading: the curve is flat. Going from 0.25 down to 0.05 finds only 6 more patches and adds 2 false alarms.
+The missed patches are not weak guesses under the threshold; the model does not see them at all.
+So conf stays at 0.25, and the way to more recall is more real webcam photos, not a lower threshold.

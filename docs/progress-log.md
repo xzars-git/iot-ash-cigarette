@@ -115,3 +115,13 @@ this file is the diary of how it really went.
   the model is careful, not blind.
 - **Next:** tune the confidence threshold on val for more recall, shoot more live sessions (other light, other
   days), commit run 5 results.
+
+## 2026-12-18 · Confidence threshold on val
+
+- **Plan:** lower the confidence threshold to trade a little precision for more recall, picked on val (not test).
+- **Actual:** `ml/tools/tune_conf.py` predicts each val photo once and scores 8 thresholds from 0.05 to 0.30;
+  unit test `tests/test_tune_conf.py`.
+- **Result:** flat curve. conf 0.25: 204/248 patches, 0/32 false alarms. conf 0.05: 210/248, 2/32 false alarms.
+- **Drift:** the plan expected a real recall gain. There is none: missed patches get no prediction at all,
+  even at 0.05. Conf stays at 0.25.
+- **Next:** more recall must come from data: more live webcam sessions (other light, other days).

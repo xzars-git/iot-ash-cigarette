@@ -27,6 +27,7 @@ python -m unittest discover -s tests -t .         # should print OK
 | tests | `python -m unittest discover -s tests -t .` | geometry, YOLO text, label files, dedupe, split lock, robot metrics, synth labels (capture page: `node --test capture-web/tests/settle.test.mjs`) |
 | prelabel | `python prelabel.py ash-webcam [--predict-only]` | Trains a small YOLO-seg model on your labels and writes *suggestions* for to-do photos (JSON with `"auto": true`, no .txt, so they stay to do until you fix them and press Enter). Uses the locked split. Needs a GPU. Re-run every ~50 reviewed photos of a new session |
 | train | `python train.py ash-webcam [--weights yolo11s-seg.pt] [--batch 8] [--synth] [--eval-only]` | The real model: splits reviewed photos 70/20/10 by burst group (phone and webcam in every split), locks the split in `data/split.csv` (new groups go to train/val only, except `val-`/`test-` capture sessions, which always go to val/test), trains into `runs/train-<weights>[-synth]/`, then scores the test set (all, phone, webcam) and prints the robot scores |
+| tune conf | `python tune_conf.py ash-webcam --run <run folder>` | Sweeps the confidence threshold on val (never test): patches found, photos found and false alarms per threshold. Predicts each photo once, then filters by confidence |
 | synth | `python synth.py ash-webcam [--count 300]` | Copy-paste augmentation: pastes ash patches from train photos onto clean train desks into `processed/synth/`. `train.py --synth` adds them to train only |
 
 Pipeline modules:
