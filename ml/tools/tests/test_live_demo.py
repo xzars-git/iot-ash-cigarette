@@ -1,9 +1,9 @@
-"""Unit test for live_demo.draw (no camera or model needed)."""
+"""Unit test for live_demo.model.draw (no camera or model needed)."""
 import unittest
 
 import numpy as np
 
-from live_demo import ACCENT, draw
+from live_demo.model import ACCENT, draw
 
 
 class DrawTest(unittest.TestCase):

@@ -142,3 +142,20 @@ this file is the diary of how it really went.
   OpenCV is the headless build, so the window uses PySide6 (already installed) instead of reinstalling OpenCV.
   The first "video fps" counted window redraws, not camera frames; fixed to redraw only on a new frame.
 - **Next:** run it on the laptop, send the zip, review the misses, label `misses-<date>`, retrain.
+
+## 2026-12-18 · Live demo v2: a real test window
+
+- **Plan:** the first laptop run showed a black picture at 5 fps and no way to fix it in the window. Make
+  testing easy: pick the camera, see clear numbers, export the report without quitting.
+- **Actual:** rebuilt as the package `ml/tools/live_demo/` (`python -m live_demo`), in the annotator's theme.
+  Camera through Qt Multimedia: picker by name, mode picker (size, fps, format; default is the biggest 25+ fps
+  mode up to 1080p, MJPEG first). Confidence slider and model size picker that apply live. Big numbers for
+  patches, model fps and video fps. A note bar when the picture is almost black. Save frame with a shutter
+  flash. Export report and Open folder buttons. Design notes in `live_demo/DESIGN.md`.
+- **Result:** 45 unit tests pass (new: camera modes, default mode, QImage → BGR). Offscreen check with fake
+  cameras and the real run 5 model: running, save flash, export, black-picture note and no-camera states all
+  render as designed. Not yet run on the laptop's real webcam: this PC has no camera Qt can see.
+- **Drift:** v1 used OpenCV for the camera; it only knows camera numbers and picked a slow raw 1080p mode on its
+  own, which is the likely cause of the black 5 fps picture. The screenshots also caught two font bugs before
+  shipping (OpenCV draws no "·"; the UI font has no "●").
+- **Next:** run v2 on the laptop, pick the webcam and an MJPEG mode, send the zip.

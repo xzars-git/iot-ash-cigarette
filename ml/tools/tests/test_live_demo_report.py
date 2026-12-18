@@ -1,4 +1,4 @@
-"""Unit test for demo_report.Report: log, snapshots, summary and zip (no camera or model needed)."""
+"""Unit test for live_demo.report.Report: log, snapshots, summary and zip (no camera or model needed)."""
 import tempfile
 import unittest
 import zipfile
@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
-from demo_report import Report
+from live_demo.report import Report
 
 
 class ReportTest(unittest.TestCase):
@@ -16,7 +16,7 @@ class ReportTest(unittest.TestCase):
             report.log_prediction([0.9, 0.4], 0.05)
             report.log_prediction([], 0.05)
             report.snapshot(np.zeros((40, 2000, 3), np.uint8), "auto")   # wider than SNAP_WIDTH: shrunk
-            zipped = report.finish(video_fps=30.0, frame_size=(1920, 1080))
+            zipped = report.close(video_fps=30.0)
             names = sorted(zipfile.ZipFile(zipped).namelist())
             self.assertEqual(names[:2], ["log.csv", "snap_000000_auto.jpg"])
             self.assertIn("summary.txt", names)
