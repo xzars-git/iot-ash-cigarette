@@ -40,3 +40,10 @@ class LoadSplitTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HoldoutSessionTest(LoadSplitTest):
+    def test_test_session_always_goes_to_test_and_others_never_do(self):
+        split = load_split(self.model, rows_for("a", "b", "c", "live-test-night", "live-day-01", view="live"))
+        self.assertEqual(split["live-test-night"], "test")
+        self.assertNotEqual(split["live-day-01"], "test")

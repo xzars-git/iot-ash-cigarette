@@ -3,6 +3,9 @@
 - Burst copies (MVIMG_..._HHMMSS_1.jpg next to MVIMG_..._HHMMSS.jpg) get keep=0.
 - Photos taken less than GAP_S seconds apart share a group, so a later
   train/val split can keep near-identical shots on the same side.
+- A subfolder of a raw folder is one capture session (capture.py) and one group: auto mode
+  saves a frame per settled scene, often > GAP_S apart, yet the scenes of a session differ
+  by a few specks, so splitting them by time would leak near-copies between train and val.
 
 Usage: python -I ml/tools/dedupe.py ash-webcam
 Raw photos are only read, never changed. Re-running overwrites the manifest.
@@ -55,18 +58,30 @@ def build_rows(view, files):
     return rows
 
 
+def session_rows(view, session, files):
+    """files: repo-relative paths of one session subfolder → manifest rows, all in group <view>-<session>."""
+    return [{"file": f, "view": view, "group": f"{view}-{session}", "burst_of": "", "keep": 1}
+            for f in sorted(files)]
+
+
+def image_files(folder):
+    """Repo-relative paths of the photos directly in `folder`, sorted."""
+    return sorted(p.relative_to(ROOT).as_posix() for p in folder.iterdir()
+                  if p.suffix.lower() in IMAGE_EXT and not p.name.startswith("."))   # .trashed-* = phone bin
+
+
 def main(model):
     """Build ml/<model>/data/manifest.csv: mark burst copies keep=0 and group photos by time."""
     model_dir = ROOT / "ml" / model
     cfg = json.loads((model_dir / "model.json").read_text(encoding="utf-8"))
     rows = []
     for view, rel in cfg["raw_dirs"].items():
-        files = sorted(
-            p.relative_to(ROOT).as_posix()
-            for p in (ROOT / rel).iterdir()
-            if p.suffix.lower() in IMAGE_EXT and not p.name.startswith(".")   # .trashed-* = phone bin
-        )
-        rows += build_rows(view, files)
+        folder = ROOT / rel
+        if not folder.is_dir():
+            continue   # e.g. the live folder before the first capture session
+        rows += build_rows(view, image_files(folder))
+        for session in sorted(p for p in folder.iterdir() if p.is_dir()):
+            rows += session_rows(view, session.name, image_files(session))
 
     stems = [Path(r["file"]).stem for r in rows]
     dupes = {s for s in stems if stems.count(s) > 1}

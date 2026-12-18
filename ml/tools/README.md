@@ -21,11 +21,12 @@ python -m unittest discover -s tests -t .         # should print OK
 
 | Tool | Command (from `ml/tools`) | Does |
 |---|---|---|
-| dedupe | `python dedupe.py ash-webcam` | Builds `ml/<model>/data/manifest.csv`: burst copies get `keep=0`; photos < 5 s apart share a group (for a leak-free train/val split later) |
+| dedupe | `python dedupe.py ash-webcam` | Builds `ml/<model>/data/manifest.csv`: burst copies get `keep=0`; photos < 5 s apart share a group (for a leak-free train/val split later); each session subfolder (from capture) is one group |
+| capture | `python capture.py ash-webcam --session day-01` | Webcam preview; auto mode saves one photo each time the desk scene settles (A auto, Space save, C clean desk, Q quit). Writes to the `live` raw folder, `<session>/CAP_*.jpg`. A session named `test-...` is always held out as test. Needs only `opencv-python`. Tune `--still-s`, `--min-change`, `--motion` with the live values on the overlay |
 | annotator | `python -m annotator` | Labeling app for every model in `ml/` (pick the model at the top) |
-| tests | `python -m unittest discover -s tests -t .` | geometry, YOLO text, label files, dedupe, split lock, robot metrics, synth labels |
+| tests | `python -m unittest discover -s tests -t .` | geometry, YOLO text, label files, dedupe, split lock, robot metrics, synth labels, capture settle logic |
 | prelabel | `python prelabel.py ash-webcam [--predict-only]` | Trains a small YOLO-seg model on your labels and writes *suggestions* for to-do photos (JSON with `"auto": true`, no .txt, so they stay to do until you fix them and press Enter). Uses the locked split. Needs a GPU. Re-run every ~50 reviewed photos of a new session |
-| train | `python train.py ash-webcam [--weights yolo11s-seg.pt] [--batch 8] [--synth] [--eval-only]` | The real model: splits reviewed photos 70/20/10 by burst group (phone and webcam in every split), locks the split in `data/split.csv`, trains into `runs/train-<weights>[-synth]/`, then scores the test set (all, phone, webcam) and prints the robot scores |
+| train | `python train.py ash-webcam [--weights yolo11s-seg.pt] [--batch 8] [--synth] [--eval-only]` | The real model: splits reviewed photos 70/20/10 by burst group (phone and webcam in every split), locks the split in `data/split.csv` (new groups go to train/val only, except `test-` capture sessions, which always go to test), trains into `runs/train-<weights>[-synth]/`, then scores the test set (all, phone, webcam) and prints the robot scores |
 | synth | `python synth.py ash-webcam [--count 300]` | Copy-paste augmentation: pastes ash patches from train photos onto clean train desks into `processed/synth/`. `train.py --synth` adds them to train only |
 
 Pipeline modules:
@@ -34,6 +35,15 @@ Pipeline modules:
 |---|---|
 | `dataset.py` | Shared by the scripts: kept manifest rows, the locked split, YOLO folder + data.yaml |
 | `robot_metrics.py` | Scores for the robot's job: patches found, photos found, false alarms on clean desks |
+
+## Capture on another laptop
+
+The webcam laptop needs only the repo and OpenCV, not the GPU tools:
+
+1. `git clone https://github.com/xzars-git/iot-ash-cigarette.git`, then `pip install opencv-python`.
+2. From `ml/tools`: `python capture.py ash-webcam --session day-01`.
+3. Photos are git-ignored, so copy `Dataset Cigarattes Ash/Dataset Live Webcam/` (and any new `LIVE_*.jpg` in the clean
+   folder) back to the same paths on the training PC (USB stick, Google Drive or a shared folder), then run `dedupe.py`.
 
 ## Annotator architecture
 

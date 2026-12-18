@@ -10,7 +10,9 @@ Shared by prelabel.py, train.py and synth.py, so all three see the same photos i
 No Qt and no ultralytics here: the split logic is unit-tested without a GPU.
 
 Why the split is written to a file: the test set must stay the same across runs, or a "better"
-score could just mean easier test photos. Groups added later go to train/val, never to test.
+score could just mean easier test photos. Groups added later go to train/val, never to test,
+except a capture session named test-... (group "<view>-test-..."): it is shot on purpose as an exam
+for a new camera, so it always goes to test and is never trained on.
 Why split by group: photos from one burst group are near-identical; with one in train and one in
 test the model is tested on what it has already seen, and the score lies.
 """
@@ -28,6 +30,11 @@ def kept_rows(model):
     """Manifest rows with keep=1 (burst copies dropped), as dicts with file, view, group, ..."""
     with model.manifest.open(encoding="utf-8", newline="") as fh:
         return [row for row in csv.DictReader(fh) if row["keep"] == "1"]
+
+
+def is_holdout(group):
+    """True for a capture session named test-... Views have no hyphen, so the session is after the first one."""
+    return group.partition("-")[2].startswith("test-")
 
 
 def assign_groups(rows):
@@ -55,11 +62,13 @@ def load_split(model, rows):
     if path.exists():
         with path.open(encoding="utf-8", newline="") as fh:
             saved = {r["group"]: r["split"] for r in csv.DictReader(fh)}
-    fresh = assign_groups([r for r in rows if r["group"] not in saved])
-    if not fresh:
-        return saved
+    new_rows = [r for r in rows if r["group"] not in saved]
+    fresh = assign_groups([r for r in new_rows if not is_holdout(r["group"])])
     if saved:
         fresh = {g: ("train" if s == "test" else s) for g, s in fresh.items()}
+    fresh.update({r["group"]: "test" for r in new_rows if is_holdout(r["group"])})
+    if not fresh:
+        return saved
     split = {**fresh, **saved}
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8", newline="") as fh:
