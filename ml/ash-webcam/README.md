@@ -37,3 +37,27 @@ Reading:
 - Pick for now: run 2 (n-seg), the smallest model with the same robot scores.
 - All ash photos come from one day, so nothing is proven yet about other light or another day.
   More real photos (night, other light) will help more than a bigger model.
+
+### Live webcam photos (run 5)
+
+The test set grew to 61 photos: the 28 above plus `test-01`, 33 photos from the real webcam on the desk
+(`Dataset Live Webcam/test-01`, locked to test). Run 2 was re-scored on this bigger test set (`--eval-only`),
+then run 5 trained with the live sessions added: `day-01` to train, `val-01` to val (train 353 / val 123).
+
+| Test part | Run 2 mAP50 | Run 5 mAP50 | Run 2 patches | Run 5 patches | Run 2 photos | Run 5 photos |
+|---|---|---|---|---|---|---|
+| all (61) | 0.48 | 0.55 | 97 / 174 | 122 / 174 | 52 / 61 | 61 / 61 |
+| phone (19) | 0.74 | 0.67 | 46 / 54 | 42 / 54 | 19 / 19 | 19 / 19 |
+| old webcam (9) | 0.63 | 0.59 | 25 / 29 | 26 / 29 | 9 / 9 | 9 / 9 |
+| **live webcam (33)** | **0.38** | **0.49** | **26 / 91** | **54 / 91** | **24 / 33** | **33 / 33** |
+
+False alarms on the 32 val clean desks: run 2 1, run 5 0. Live mask precision / recall: run 2 0.93 / 0.27,
+run 5 0.97 / 0.37.
+
+Reading:
+- One live session roughly doubled the live patches found (26 → 54) and every live photo with ash now gets a hit.
+  The domain gap is real, and real camera photos close it faster than anything else tried so far.
+- Precision stays very high and recall stays low: the model is careful. A lower confidence threshold
+  (tuned on val) should trade a little precision for more recall.
+- Phone scores dropped a little (46 → 42 patches). With 19 phone test photos that is near noise, but watch it.
+- Pick for now: run 5 (`runs/train-yolo11n-seg-live`), the robot's camera is the one that matters.

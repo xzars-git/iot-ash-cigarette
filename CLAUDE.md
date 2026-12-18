@@ -23,6 +23,8 @@ The owner is learning; code must explain itself to a new engineer. These rules a
   a trade-off, or a bug it prevents.
 - Keep docs next to the code current: README per folder (setup, how to run), DESIGN/architecture notes for decisions.
 - **No truncated code** when showing changes: write the full, runnable section, never `# ... existing code ...`.
+- **Progress log.** After each finished piece of work, add or update its entry in `docs/progress-log.md`:
+  Plan, Actual (with commit hashes), Result (numbers), Drift (why actual differed), Next.
 
 ## Project map
 - `docs/` plan, architecture, shopping list, visuals (HTML)

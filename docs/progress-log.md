@@ -1,0 +1,117 @@
+# Progress log: plan vs actual
+
+One entry per piece of work, newest at the bottom. Each entry answers four questions:
+
+- **Plan**: what we meant to do, and why.
+- **Actual**: what we really did (commits in brackets).
+- **Result**: the evidence: numbers, tests, photos counted.
+- **Drift**: where actual differed from plan, and why. "None" is a valid answer.
+
+Then **Next** says what the entry unblocked. The big plan lives in [ash-sweeper-plan.md](ash-sweeper-plan.md);
+this file is the diary of how it really went.
+
+---
+
+## 2026-12-16 · Phase 0: plan the robot
+
+- **Plan:** write the project plan, shopping list and architecture before buying or coding anything.
+- **Actual:** plan with phases 0-11, visuals, shopping list, offline datasheets [59f1b42], architecture
+  proposal with sources [6a20c21], `ml/` folder per model [41bbd9d], docs moved into `docs/` [75a0b2b],
+  project README [dd94284], repo coding rules in CLAUDE.md [d44d21f].
+- **Result:** a plan to follow; datasheets in `references/` so later work needs no web search.
+- **Drift:** none.
+- **Next:** label the first photos.
+
+## 2026-12-16 · Annotator v1 (labeling app)
+
+- **Plan:** a small tool to draw ash outlines on photos and save YOLO labels.
+- **Actual:** started as a dedupe manifest plus a simple annotator [8144032], then rebuilt as a PySide6 desktop app
+  with polygon tools [3ef85d8], then Adobe-style pen, zoom fix, async loading [bf6251a], right-click undo
+  [dee34d0], reviewed photos first and Ctrl+arrow jumps [a404b37], Enter marks reviewed [9930303],
+  half-drawn shapes survive browsing [ca08eaf].
+- **Result:** every phone and webcam photo could be labeled with curves, fast.
+- **Drift:** the first simple annotator was too clumsy for curved ash blobs, so it was rebuilt in Qt the same evening.
+- **Next:** label all photos, then train.
+
+## 2026-12-17 · Phase 4: first ash models (runs 1-4)
+
+- **Plan:** train YOLO11-seg on the labeled photos, scored on a locked test set (precision and recall), plus
+  robot scores: patches found, photos found, false alarms on clean desks.
+- **Actual:** labels, locked split, prelabel, synthetic copy-paste photos, robot metrics [11f5af9];
+  dataset.py split out and review fixes [277f433].
+- **Result** (test set, mask mAP50 · patches found · photos found · false alarms):
+
+  | Run | Model | mAP50 | Patches | Photos | False alarms |
+  |---|---|---|---|---|---|
+  | 1 | n-seg | 0.66 | | | |
+  | 2 | n-seg + clean desks | 0.70 | 71/83 | 28/28 | 1/23 |
+  | 3 | s-seg | 0.62 | | | |
+  | 4 | s-seg + synth | 0.69 | | | 3/23 |
+
+- **Drift:** the bigger model (s-seg) and synthetic photos did not beat the small one. Run 2 was picked.
+- **Next:** test on the real robot camera, not only on phone photos.
+
+## 2026-12-18 · Webcam capture tool
+
+- **Plan:** a Python script that saves a webcam photo each time the desk scene settles.
+- **Actual:** built `capture.py` with session folders [bc5002f], then replaced it with a browser page
+  (`ml/tools/capture-web/`) [265739a]: pick a camera by name, live preview, auto save when the scene settles.
+  Then a live camera list and auto save only when switched on [c2ad57e].
+- **Result:** works on a second laptop with only Chrome and Python; 8 unit tests for the settle detector.
+- **Drift:** Python → browser, because the webcam sits on another laptop and the browser shows camera names
+  and a nicer UI with no install.
+- **Next:** shoot the first live session.
+
+## 2026-12-18 · First live session and annotator fold
+
+- **Plan:** shoot a real desk session with the webcam, prelabel it, review it.
+- **Actual:** day-01 shot (76 photos) and labeled [3f54997]; annotator film strip now folds runs of 10+
+  reviewed photos into one "N done" block [cf3938f]; zips ignored by git [13271a8].
+- **Result:** 76 live photos labeled; prelabel drafts helped.
+- **Drift:** none.
+- **Next:** live photos for validation and test too, not only training.
+
+## 2026-12-18 · Train / Validation / Test sessions
+
+- **Plan:** let the capture page save straight into a val or test session folder, so live photos also land in
+  the locked sets.
+- **Actual:** split picker per session [1784067]; no default session name and a warning on an existing folder
+  [e7e1e85]; session chips and a no-cache server [93d23ff]; annotator shows one set at a time [526e82b].
+- **Result:** val-01 (33 photos) and test-01 (33) shot, labeled and locked in `split.csv`.
+- **Drift:** a test shoot landed inside day-01 by mistake, because Chrome ran a cached old copy of the page.
+  Fixed with `serve.py` (no cache), an empty default session name and the existing-folder warning. The photos
+  were sorted by time into val-01 and test-01 by hand.
+- **Next:** score run 2 on the live test, then retrain with the live photos.
+
+## 2026-12-18 · Run 2 on live photos, then run 5
+
+- **Plan:** measure run 2 on the new live test (the "before"), retrain with day-01 + val-01 as run 5
+  (the "after"), compare.
+- **Actual:** `train.py` now prints robot scores per camera view and takes `--run NAME`, so new runs never
+  overwrite old ones (not committed yet). Run 5 `train-yolo11n-seg-live` started: train 353, val 123.
+- **Result (before, run 2):**
+
+  | Test | mAP50 | Patches | Photos |
+  |---|---|---|---|
+  | all | 0.48 | 97/174 | 52/61 |
+  | phone | 0.74 | 46/54 | 19/19 |
+  | old webcam | 0.63 | 25/29 | 9/9 |
+  | **live webcam** | **0.38** | **26/91** | **24/33** |
+
+  False alarms on val clean desks: 1/32. Live precision 0.93 but recall 0.27: run 2 misses most real
+  webcam ash (domain gap).
+- **Result (after, run 5):**
+
+  | Test | mAP50 | Patches | Photos |
+  |---|---|---|---|
+  | all | 0.55 | 122/174 | 61/61 |
+  | phone | 0.67 | 42/54 | 19/19 |
+  | old webcam | 0.59 | 26/29 | 9/9 |
+  | **live webcam** | **0.49** | **54/91** | **33/33** |
+
+  False alarms 0/32. Live precision 0.97, recall 0.37. Live patches found doubled (26 → 54) from one session.
+  Full table and reading: `ml/ash-webcam/README.md`.
+- **Drift:** phone scores dipped a little (46 → 42 patches), near noise on 19 photos. Recall is still low:
+  the model is careful, not blind.
+- **Next:** tune the confidence threshold on val for more recall, shoot more live sessions (other light, other
+  days), commit run 5 results.

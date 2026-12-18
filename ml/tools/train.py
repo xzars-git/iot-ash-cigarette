@@ -12,7 +12,7 @@ the spot. Scoring each view on its own shows whether one camera is carried by th
 Why the split is locked: see dataset.py.
 
 Usage (from ml/tools):  python train.py ash-webcam [--weights yolo11s-seg.pt] [--epochs 200]
-                        [--imgsz 1280] [--batch 8] [--eval-only] [--synth]
+                        [--imgsz 1280] [--batch 8] [--eval-only] [--synth] [--run NAME]
 """
 import argparse
 from pathlib import Path
@@ -37,15 +37,20 @@ def evaluate(model, weights, dataset, folders, imgsz):
 
 
 def robot_scores(model, weights, data, imgsz):
-    """Robot-level scores on the locked test photos and the val clean desks (see robot_metrics.py).
+    """Robot-level scores on the locked test photos, all together and per camera view, plus false alarms
+    on the val clean desks (see robot_metrics.py). → ({"all" | view: TestScore}, (hits, clean)).
+    Per view, because a camera with few test photos (the live webcam) would vanish inside the total.
     Clean desks come from val, not train: the model never learned from them."""
     from ultralytics import YOLO
     yolo = YOLO(str(weights))
-    test = [(ROOT / r["file"],
-             [pts for _, pts in parse_yolo_text(label_path(model, r["file"]).read_text(encoding="utf-8"))])
-            for r in data["test"]]
+    polygons = lambda r: [pts for _, pts in parse_yolo_text(label_path(model, r["file"]).read_text(encoding="utf-8"))]
+    groups = {"all": data["test"]}
+    for row in data["test"]:
+        groups.setdefault(row["view"], []).append(row)
+    scores = {name: robot_metrics.score_test_photos(yolo, [(ROOT / r["file"], polygons(r)) for r in rows], imgsz)
+              for name, rows in groups.items()}
     clean = [ROOT / r["file"] for r in data.get("val", []) if r["view"] == "clean"]
-    return robot_metrics.score_test_photos(yolo, test, imgsz), robot_metrics.false_alarms(yolo, clean, imgsz)
+    return scores, robot_metrics.false_alarms(yolo, clean, imgsz)
 
 
 def add_synth(model, dataset):
@@ -71,17 +76,19 @@ def main():
     parser.add_argument("--batch", type=int, default=8)
     parser.add_argument("--eval-only", action="store_true", help="score the last run, do not train")
     parser.add_argument("--synth", action="store_true", help="add processed/synth/ (from synth.py) to train")
+    parser.add_argument("--run", help="run folder name (default train-<weights>[-synth]); a new name keeps old runs")
     args = parser.parse_args()
     model = next(m for m in list_models() if m.name == args.model)
     rows = kept_rows(model)
     data = labeled_by_split(model, rows, load_split(model, rows))
     print({name: len(r) for name, r in sorted(data.items())})
     # one run folder per start model (and synth or not), so runs can be compared side by side
-    run = f"train-{Path(args.weights).stem}" + ("-synth" if args.synth else "")
+    run = args.run or f"train-{Path(args.weights).stem}" + ("-synth" if args.synth else "")
     dataset = model.dir / "processed" / "train"
     weights = model.dir / "runs" / run / "weights" / "best.pt"
+    # rebuilt even for --eval-only: an old run must be scored on today's test set, not the one it trained with
+    build_dataset(model, data, name="train")
     if not args.eval_only:
-        build_dataset(model, data, name="train")
         if args.synth:
             add_synth(model, dataset)
         from ultralytics import YOLO
@@ -93,9 +100,11 @@ def main():
     tests = [name for name in data if name.startswith("test") and name != "test-clean"]   # no ash to score
     for folder, (p, r, m50, m) in evaluate(model, weights, dataset, tests, args.imgsz).items():
         print(f"{folder:12} mask P {p:.2f}  R {r:.2f}  mAP50 {m50:.2f}  mAP50-95 {m:.2f}")
-    patches, (hits, clean) = robot_scores(model, weights, data, args.imgsz)
-    print(f"robot: patches found {patches.patches_found}/{patches.patches}, photos with ash found "
-          f"{patches.photos_found}/{patches.photos}, false alarms on val clean desks {hits}/{clean}")
+    per_view, (hits, clean) = robot_scores(model, weights, data, args.imgsz)
+    for name, s in per_view.items():
+        print(f"robot {name:7} patches found {s.patches_found}/{s.patches}, photos with ash found "
+              f"{s.photos_found}/{s.photos}")
+    print(f"false alarms on val clean desks {hits}/{clean}")
     print(f"weights: {weights}")
 
 
