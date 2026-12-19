@@ -36,9 +36,10 @@ interface Props {
   xray: boolean;
   groupRef: RefObject<THREE.Group>;
   onSelect?: () => void; // none: not clickable (the AR view)
+  named?: boolean; // the "Robot · state" label (default on; the deck shows the model without it)
 }
 
-export function Robot({ pose, state, xray, groupRef, onSelect }: Props) {
+export function Robot({ pose, state, xray, groupRef, onSelect, named = true }: Props) {
   const { scene } = useGLTF(MODEL_URL);
   // each canvas (Live and How it works) needs its own copy: one three.js object can have only one parent
   const model = useMemo(() => scene.clone(true), [scene]);
@@ -60,7 +61,7 @@ export function Robot({ pose, state, xray, groupRef, onSelect }: Props) {
           <meshBasicMaterial transparent opacity={0} depthWrite={false} />
         </mesh>
       )}
-      {xray ? callouts.map((at, index) => <Label key={index} at={at} small>{index + 1}</Label>) : (
+      {xray ? callouts.map((at, index) => <Label key={index} at={at} small>{index + 1}</Label>) : named && (
         <Label at={[0, 1.3, 0]}>Robot{state ? ` · ${state.toLowerCase()}` : ""}</Label>
       )}
     </group>

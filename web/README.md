@@ -1,16 +1,20 @@
-# Web app (Live AR view, How it works, Records)
+# Web app (Live AR view, How it works, Records, Deck)
 
 The browser side of Ash Sweeper: React + TypeScript, built with Vite. It talks only to the server (REST + `/ws`),
 never to the MQTT broker, so the mission's safety rules apply to every button. Plan and decisions:
 [docs/web-app-plan.md](../docs/web-app-plan.md). Server APIs: [docs/backend-api.md](../docs/backend-api.md).
 Look and feel (concept, palette, type, layout): [DESIGN.md](DESIGN.md).
 
-Three pages:
+Four pages:
 - **Live** (home): the webcam picture with the virtual robot drawn on the real desk (AR), the 5 cm grid, a
-  dimension line to the ash, a ring at every measurement; beside it the mission (Clean now, Stop), the robot and
-  the story of each step; the sensors along the bottom.
+  dimension line to the ash, a ring at every measurement; its caption line is the health of each part and the
+  sensors. Beside it: what is happening, one action that follows the state (Clean now or Stop), the robot in
+  three numbers, and the steps.
 - **How it works**: the whole system as a 3D world; click a part to zoom in and read what it does, live.
-- **Records**: health of each part, jobs, alerts, the desk at the last measurement.
+- **Records**: every job with its before picture and what it cleaned, then the alerts.
+- **Deck**: the project as an interview presentation, one build decision per slide (what, over what, why,
+  the measured result), the robot in 3D on a few slides. Arrow keys move; `#deck/4` opens slide 4.
+  Content: `src/deck/slides.ts`.
 
 ## Setup and run
 
@@ -38,6 +42,7 @@ The server must run for live data (`python -m ashserver`, see [server/README.md]
 server ──REST──▶ api/client.ts ─┐                                          ┌▶ pages/Live.tsx ──▶ ar/* (AR) + components/*
        ──/ws───▶ api/useLive.ts ┴─▶ state/live.ts reduce() ──LiveState──┼▶ pages/System.tsx ──▶ scene/* (3D world)
 (?demo: demo/player.ts replays demo/script.ts)  + state/scene.ts        └▶ pages/Records.tsx ──▶ components/*
+deck/slides.ts (content) ──▶ pages/Deck.tsx ──▶ deck/DeckModel.tsx (robot.glb, one camera glide)
 server ──/api/frame.jpg + /api/camera──▶ ar/useWebcam.ts ──▶ ar/ArView.tsx (picture + 3D in the webcam's perspective)
 ```
 

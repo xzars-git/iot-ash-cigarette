@@ -682,7 +682,7 @@ this file is the diary of how it really went.
 
 - **Plan (owner: "still AI slop, make it clean and elegant", /awwwards):** keep the concept (the desk is a
   measured drawing) but drop the two tells the skill names: near-black plus one hot accent, and a card per thing.
-- **Actual:** light paper theme with graphite ink and hairlines, no cards or shadows (`styles.css` rewritten,
+- **Actual:** (c87950c) light paper theme with graphite ink and hairlines, no cards or shadows (`styles.css` rewritten,
   `web/DESIGN.md` system section). Live: the picture with its health and sensors line as its caption; the rail
   holds one action that follows the state (Clean now while idle, Stop during a job, Reset demo as a text link),
   the robot as three measured numbers (`Readout.tsx`) and the steps. Records: one index of jobs with the before
@@ -693,3 +693,20 @@ this file is the diary of how it really went.
 - **Drift:** demo mode has no job photos, so the photo rows were seen only as blanks. The real webcam picture on
   the light page is not checked yet.
 - **Next:** the interview deck page (owner request).
+
+## 2026-12-20 · Interview deck: how it was built and why
+
+- **Plan (owner):** a fourth menu to present the project in an interview, in sequence, from the angle of how it was
+  built and why each option was chosen, so a technical question has its answer on a slide. Light 3D only.
+- **Actual:** `web/src/deck/slides.ts` holds 13 slides in build order (problem, architecture, hardware, ash model,
+  localization, driving, sweeper, MQTT, server, simulation, web app, lessons); each decision is "pick, over what,
+  why", each result a number from this log or `docs/architecture.md`. `pages/Deck.tsx` draws it (arrow keys,
+  Page Up/Down, Home/End, a segmented slide bar; `#deck/N` opens a slide). `deck/DeckModel.tsx` shows the real
+  robot model on 4 slides with one camera glide between shots, and stops rendering on the others.
+  `Robot.tsx` got a `named` prop so the deck shows the model without its label.
+- **Result:** 29 Vitest tests (3 new: unique ids, every choice has a reason, at most 5 slides with 3D), tsc clean.
+  Browser check at 800 px and 375 px, no sideways scroll.
+- **Drift:** in the hidden browser pane the 3D draws a frame only per screenshot, so the arm's rest pose looked
+  wrong at first; a few frames later it was right. The slide wording is mine from the docs: the owner should
+  read it once and change anything they would not say.
+- **Next:** rehearse with it; replace "1 person" style facts with anything stronger once the robot runs.

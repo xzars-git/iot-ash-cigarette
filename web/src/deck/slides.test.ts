@@ -1,0 +1,19 @@
+import { describe, expect, it } from "vitest";
+import { SLIDES } from "./slides";
+
+describe("interview deck", () => {
+  it("has unique slide ids (they key the slide and its animation)", () => {
+    expect(new Set(SLIDES.map((slide) => slide.id)).size).toBe(SLIDES.length);
+  });
+
+  it("gives every slide something to show beside its text, and every choice a reason", () => {
+    for (const slide of SLIDES) {
+      expect(slide.choices || slide.facts || slide.flow || slide.shot, slide.id).toBeTruthy();
+      for (const choice of slide.choices ?? []) expect(choice.why.length, choice.pick).toBeGreaterThan(20);
+    }
+  });
+
+  it("keeps the 3D light: the robot appears on a few slides, not all", () => {
+    expect(SLIDES.filter((slide) => slide.shot).length).toBeLessThanOrEqual(5);
+  });
+});

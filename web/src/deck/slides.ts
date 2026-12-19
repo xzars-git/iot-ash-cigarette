@@ -1,0 +1,199 @@
+/**
+ * The interview deck's content: the project told in build order, one decision per slide. Each slide says what was
+ * chosen, what it was chosen over, and why, plus the measured result where there is one, so a technical question
+ * ("why MQTT?", "how accurate is it?") has its answer on screen. Content only: pages/Deck.tsx draws it,
+ * deck/DeckModel.tsx draws the 3D shots.
+ *
+ * Every number here comes from docs/progress-log.md, docs/architecture.md or the model READMEs: update them together.
+ */
+export type Vec3 = [number, number, number];
+
+/** A 3D view of the robot model: where the camera stands and looks (world units, 1 = 10 cm, robot at the origin). */
+export interface Shot {
+  position: Vec3;
+  target: Vec3;
+  sweep?: boolean; // the arm runs its stroke
+  xray?: boolean; // numbered callouts on the parts
+}
+
+export interface Choice {
+  pick: string;
+  over?: string; // the option it beat
+  why: string;
+}
+
+export interface Slide {
+  id: string;
+  title: string; // the claim, in one line
+  lead: string; // the one sentence to say first
+  choices?: Choice[];
+  facts?: { value: string; label: string }[]; // measured, not hoped
+  flow?: string[]; // a pipeline, drawn left to right
+  shot?: Shot;
+}
+
+export const SLIDES: Slide[] = [
+  {
+    id: "title", title: "Ash Sweeper Bot",
+    lead: "A small robot that finds cigarette ash on my desk through a webcam and sweeps it into its dustpan. " +
+      "I built every layer: the hardware plan, the ash model, the localization, the server, and this web app.",
+    facts: [{ value: "4", label: "layers: robot, vision, server, web" }, { value: "1", label: "person" }],
+    shot: { position: [2.9, 1.8, 3.1], target: [0.3, 0.5, 0] },
+  },
+  {
+    id: "problem", title: "The problem, and what done means",
+    lead: "Ash lands around the ashtray every day. Done means: ash is seen, the robot drives there, sweeps it, " +
+      "and reports back, with no human input and without ever driving off the desk.",
+    choices: [
+      { pick: "Every phase ends with a check I can demo", why: "A learning project drifts without a finish line: " +
+        "each phase has a test, like \"reaches a target within 3 cm, stops at the edge 10 of 10 times\"." },
+      { pick: "Software first, robot later", why: "The parts ship slowly. The vision, server and web app can be " +
+        "proven now against a simulated robot that speaks the real protocol." },
+    ],
+  },
+  {
+    id: "architecture", title: "Brain on the PC, the robot only executes",
+    lead: "The PC sees, decides and plans. The robot gets short commands like \"turn -27°, drive 15 cm\" and keeps " +
+      "itself safe.",
+    flow: ["Webcam", "YOLO: ash", "ArUco: where", "Mission", "MQTT", "Robot"],
+    choices: [
+      { pick: "PC does the AI", over: "AI on the ESP32-S3", why: "Only a webcam above the desk sees the whole desk; " +
+        "the robot's camera sees a few cm. It also reuses my YOLO skills and keeps the firmware simple." },
+      { pick: "Plain MQTT + a small server", over: "ROS 2 + micro-ROS", why: "ROS 2 is the industry stack, but too " +
+        "heavy for a first IoT project: it needs a host agent and a lot of setup for one robot." },
+      { pick: "Safety lives in the firmware", why: "If the link drops or an edge sensor fires, the robot stops by " +
+        "itself, like ArduPilot's failsafe. The PC is a convenience, never the safety." },
+    ],
+  },
+  {
+    id: "hardware", title: "Hardware: one board, cheap parts, each with one job",
+    lead: "An ESP32-S3 with a camera drives a round 2WD kit. Every part was picked for one job and checked against " +
+      "its datasheet.",
+    choices: [
+      { pick: "ESP32-S3 CAM", why: "Wi-Fi, a camera for the close-up check, and enough free pins for motors and " +
+        "sensors: one board instead of two." },
+      { pick: "DRV8833 driver", why: "A GPIO pin cannot power a motor; this small driver runs both TT motors at 3.3 V logic." },
+      { pick: "MPU6050 + 3 TCRT5000", why: "The gyro makes turns exact (the motors have no encoders). The IR " +
+        "sensors see the table edge with no help from the PC." },
+    ],
+    shot: { position: [0.2, 3.1, 3.0], target: [0.2, 0.5, 0], xray: true },
+  },
+  {
+    id: "model", title: "Finding ash: a small YOLO model, trained on my desk",
+    lead: "YOLO11n segmentation, labeled with my own annotator. The hard part was not training: it was the gap " +
+      "between phone photos and the real webcam.",
+    choices: [
+      { pick: "Split data by session", over: "a random split", why: "Burst photos are near copies; a random split " +
+        "leaks them into the test set and the score lies. The test set is locked." },
+      { pick: "More live data", over: "a lower confidence threshold", why: "I tuned the threshold on val: the curve " +
+        "was flat. Missed ash gets no prediction at all, so recall must come from data." },
+    ],
+    facts: [
+      { value: "26 → 54", label: "live webcam patches found, run 2 → run 5 (of 91)" },
+      { value: "0.97", label: "live precision, run 5" },
+      { value: "0 / 32", label: "false alarms on clean desks" },
+    ],
+  },
+  {
+    id: "localization", title: "Where is the ash? Measured from a sheet of paper",
+    lead: "A printed ArUco marker of known size gives its exact pose from any camera angle. Its plane is the desk, " +
+      "so every ash pixel becomes a point in centimetres.",
+    choices: [
+      { pick: "ArUco + solvePnP", over: "a fixed, measured camera", why: "No re-calibration when the webcam or " +
+        "monitor moves; only the lens is calibrated once, with a chessboard." },
+      { pick: "Check against one plane", over: "tape-measure spots", why: "The marker always lies on the same desk, " +
+        "so the spread of all its poses off one plane is the pose error." },
+    ],
+    facts: [
+      { value: "138 / 151", label: "photos where the marker was found" },
+      { value: "15 mm", label: "95% of points 50 cm away (goal: 30 mm)" },
+      { value: "0.56°", label: "median tilt error" },
+    ],
+  },
+  {
+    id: "driving", title: "Driving: stop, measure, go",
+    lead: "The robot never drives blind for long: it turns, drives at most 15 cm, stops, and the webcam measures again.",
+    choices: [
+      { pick: "15 cm steps with re-measuring", over: "one long drive", why: "TT motors have no encoders and slip; " +
+        "the webcam corrects the drift every step." },
+      { pick: "Stop with the ash 12 cm ahead", why: "Distances are from the turning centre. I first stopped at 5 cm " +
+        "and the robot \"swept\" under itself; the number now comes from the dustpan's real position." },
+    ],
+    flow: ["Measure", "Turn", "Drive ≤ 15 cm", "Measure", "Sweep"],
+  },
+  {
+    id: "sweeper", title: "The sweeper: one servo, like an excavator",
+    lead: "An arm comes down in front, drags the ash back over the dustpan lip, and lifts away. Its brush hangs on a " +
+      "hinge, so the way back never pushes ash out.",
+    choices: [
+      { pick: "Front arm + one-way flap", over: "a broom swinging in from the side", why: "A side swing needs room " +
+        "beside the robot and pushes ash back on the return. The flap needs no second motor." },
+      { pick: "Sized to the real kit", why: "The model is built by script from the shopping list, so the AR robot " +
+        "on the webcam is as big as the real one." },
+    ],
+    shot: { position: [0.9, 0.75, 2.6], target: [0.75, 0.45, 0], sweep: true },
+  },
+  {
+    id: "messaging", title: "Messages: MQTT with a written contract",
+    lead: "Server and robot talk over MQTT topics. Every topic and payload is defined once, in an AsyncAPI file.",
+    choices: [
+      { pick: "MQTT pub/sub", over: "HTTP calls to the robot", why: "Each part can be tested alone, the robot can " +
+        "sleep and wake, and the last will tells the server when it drops off." },
+      { pick: "One contract file", why: "contracts/asyncapi.yaml is the source of truth; the server, the simulator " +
+        "and later the firmware follow it." },
+      { pick: "The web app never touches MQTT", why: "It talks only to the server, so every job goes through the " +
+        "mission's safety rules." },
+    ],
+    flow: ["Server", "Broker", "Robot", "ack / state / telemetry", "Server"],
+  },
+  {
+    id: "server", title: "The server: a modular monolith with a pure core",
+    lead: "One Python process: vision, mission, MQTT link, store and API, each its own package. The mission is a pure " +
+      "function, so every safety rule is a unit test.",
+    choices: [
+      { pick: "Modular monolith", over: "microservices + Docker", why: "One person, one PC: monolith first, split " +
+        "only when a part needs it." },
+      { pick: "Pure state machine", why: "step(state, event) returns the new state and the effects. No robot, " +
+        "broker or camera needed to test it." },
+      { pick: "FastAPI + SQLite", why: "REST and a live WebSocket in one small stack; jobs, events and the before " +
+        "photo fit in one file database." },
+    ],
+    facts: [{ value: "88", label: "server tests, incl. a full simulated job" }],
+  },
+  {
+    id: "simulation", title: "A virtual robot on the real desk",
+    lead: "Until the robot exists, a simulated one joins the broker as its own client, speaks the real contract and " +
+      "cleans the real ash the webcam sees.",
+    choices: [
+      { pick: "Simulate the robot, not the server", why: "The mission has no simulation code at all: it gets the " +
+        "same measurements and messages as with the real robot." },
+      { pick: "AR on the live webcam", why: "The 3D robot is drawn in the webcam's own perspective, so it drives " +
+        "to the real ash on the real desk." },
+    ],
+    shot: { position: [0.01, 4.4, 1.2], target: [0.2, 0, 0], sweep: true },
+  },
+  {
+    id: "web", title: "The web app: light enough for an old laptop",
+    lead: "Live AR view, a 3D map of how the system works, the job records, and this deck. Built to run on an i3 " +
+      "laptop with 4 GB of RAM.",
+    choices: [
+      { pick: "React + Three.js in the browser", over: "a Flutter app", why: "One codebase for any screen on the " +
+        "LAN; the 3D world and the AR view need WebGL anyway." },
+      { pick: "Merge the 3D model by material", why: "Draw calls are what a laptop GPU pays for: one mesh per " +
+        "material instead of one per part." },
+    ],
+    facts: [{ value: "206 → 31", label: "draw calls for the robot" }, { value: "< 1 MB", label: "robot model" }],
+  },
+  {
+    id: "next", title: "What I learned, and what is next",
+    lead: "Measure first, then decide. Every step has a plan, the actual result, and why they differ, in a progress log.",
+    choices: [
+      { pick: "Learned: data beats tuning", why: "The model's misses on the live webcam were a data gap, not a " +
+        "threshold problem." },
+      { pick: "Learned: write down the drift", why: "Wrong assumptions (stopping under the robot, the robot's size) " +
+        "were caught because the plan and the result sit side by side." },
+      { pick: "Next", why: "Build the robot, write the FreeRTOS firmware (safety, motion, comms, sensors as " +
+        "separate tasks), and collect more live data for recall." },
+    ],
+  },
+];

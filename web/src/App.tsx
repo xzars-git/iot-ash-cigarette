@@ -1,8 +1,8 @@
 /**
  * The app shell: the top bar (name, the three pages, live indicator) and the current page. It owns the one server
  * connection (useLive) and hands the state to the pages, so switching pages never reconnects. The page is kept
- * in the URL hash (#live, #system, #records), so a reload stays on it. Live and How it works are loaded on first
- * visit: they carry three.js.
+ * in the URL hash (#live, #system, #records, #deck), so a reload stays on it. Live, How it works and the Deck are loaded
+ * on first visit: they carry three.js.
  */
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useLive } from "./api/useLive";
@@ -10,12 +10,13 @@ import { Records } from "./pages/Records";
 
 const Live = lazy(() => import("./pages/Live"));
 const System = lazy(() => import("./pages/System"));
+const Deck = lazy(() => import("./pages/Deck"));
 
-const PAGES = { live: "Live", system: "How it works", records: "Records" } as const;
+const PAGES = { live: "Live", system: "How it works", records: "Records", deck: "Deck" } as const;
 type Page = keyof typeof PAGES;
 
 const pageFromHash = (): Page => {
-  const name = window.location.hash.slice(1);
+  const name = window.location.hash.slice(1).split("/")[0]; // #deck/4: the deck keeps its slide after the slash
   return name in PAGES ? (name as Page) : "live";
 };
 
@@ -39,7 +40,7 @@ export function App() {
           ))}
         </nav>
         <span className={state.connected ? "live-dot on" : "live-dot"} aria-live="polite">
-          {state.connected ? "Live" : "Connecting"}{state.sim && <span className="sim-note">, simulated robot</span>}
+          <span>{state.connected ? "Live" : "Connecting"}{state.sim && <span className="sim-note">, simulated robot</span>}</span>
         </span>
       </header>
       <main className={`page-${page}`}>
@@ -47,6 +48,7 @@ export function App() {
           {page === "live" && <Live state={state} refresh={() => void refresh()} />}
           {page === "system" && <System state={state} />}
           {page === "records" && <Records state={state} />}
+          {page === "deck" && <Deck />}
         </Suspense>
       </main>
     </>
