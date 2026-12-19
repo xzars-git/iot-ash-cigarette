@@ -516,4 +516,8 @@ this file is the diary of how it really went.
   - The refusal now reads "vision not ready: ..." (it read "vision is off: off ...").
   - No token prompt: `?token=` once in the URL is remembered (no login, as decided).
 - **Next:** check the live Dashboard during a simulated job on the laptop; then Phase C (the 3D Simulation page).
+- **Update (same day), live on the laptop:** the Dashboard ran during a simulated job (Job 2: 14 s, desk clean):
+  all four health dots green, the story log filled step by step, sensor sparklines moving, "1 of 1 swept".
+  The owner's wide screen showed a layout gap (4 grid columns, stretched cards, Alerts alone on a row): now at most
+  3 columns, cards keep their height, Jobs and Alerts stack beside the story log, health stays on one row at 820 px.
 

@@ -18,8 +18,10 @@ export function Dashboard({ state, refresh }: { state: LiveState; refresh: () =>
         <Desk state={state} />
         <Sensors rows={state.telemetry} />
         <StoryLog story={state.story} />
-        <Jobs jobs={state.jobs} />
-        <Alerts alerts={state.alerts} />
+        <div className="stack">
+          <Jobs jobs={state.jobs} />
+          <Alerts alerts={state.alerts} />
+        </div>
       </div>
     </>
   );
