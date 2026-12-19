@@ -463,4 +463,8 @@ this file is the diary of how it really went.
 - **Result:** 72 server tests pass (camera by name, re-asking on a wrong answer).
 - **Drift:** not verified on the real camera yet: whether the C615 now gives MJPEG at 30 fps is the laptop's next probe.
 - **Next:** the owner runs `git pull`, `pip install -r server/requirements-vision.txt` (pygrabber) and `--probe`.
+- **Update (same day):** the laptop probe found the C615 by name but in YUY2 at 5 fps: DirectShow ignored the
+  "MJPEG twice + 30 fps" request. `open_capture` now tries three orders (MJPEG then size; size then MJPEG; size,
+  30 fps, then MJPEG) on fresh opens and keeps the first the camera reports as MJPG; `--probe` prints each attempt.
+  73 tests pass. Still to verify on the laptop.
 

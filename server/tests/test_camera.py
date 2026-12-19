@@ -3,6 +3,7 @@ import time
 import unittest
 from unittest import mock
 
+import cv2
 import numpy as np
 
 from ashserver.vision import camera as camera_module
@@ -78,6 +79,36 @@ class ProbeTest(unittest.TestCase):
         from ashserver.vision.__main__ import pick_number
         answers = iter(["", "9", "x", "2"])
         self.assertEqual(pick_number(3, ask=lambda prompt: next(answers)), 2)
+
+
+class PickyDevice:
+    """A DirectShow camera that takes MJPEG only when it is asked for after the size (like some drivers)."""
+    opened = []
+
+    def __init__(self, index, backend):
+        self.calls, self.released = [], False
+        PickyDevice.opened.append(self)
+
+    def set(self, prop, value):
+        self.calls.append(prop)
+        return True
+
+    def get(self, prop):
+        mjpeg_last = self.calls[-1:] == [cv2.CAP_PROP_FOURCC] and cv2.CAP_PROP_FRAME_WIDTH in self.calls
+        return cv2.VideoWriter_fourcc(*("MJPG" if mjpeg_last else "YUY2"))
+
+    def release(self):
+        self.released = True
+
+
+class OpenCaptureTest(unittest.TestCase):
+    def test_tries_recipes_until_the_camera_takes_mjpeg(self):
+        PickyDevice.opened = []
+        tried = []
+        capture = camera_module.open_capture(1, SIZE, tried, video_capture=PickyDevice)
+        self.assertEqual(camera_module.mode_of(capture), "MJPG")
+        self.assertEqual([mode for _, mode in tried], ["YUY2", "MJPG"])   # the first recipe failed, the second won
+        self.assertTrue(PickyDevice.opened[0].released)                   # the failed attempt let the camera go
 
 if __name__ == "__main__":
     unittest.main()

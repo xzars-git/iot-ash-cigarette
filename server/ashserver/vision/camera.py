@@ -46,18 +46,30 @@ def pick_index(name, names):
     raise CameraError(f"no camera named like {name!r}; Windows has: {', '.join(names) or 'none'} (plugged in?)")
 
 
-def open_capture(index, size):
-    """OpenCV capture of camera `index`, asking for MJPEG at `size` (width, height) and 30 fps.
-    Why MJPEG: in its raw mode a C615 manages ~5 fps at 1080p over USB. Why FOURCC twice: depending on the
-    OpenCV version, DirectShow keeps the format only when it is set before, or only when set after, the size."""
-    capture = cv2.VideoCapture(index, cv2.CAP_DSHOW)
-    mjpeg = cv2.VideoWriter_fourcc(*"MJPG")
-    capture.set(cv2.CAP_PROP_FOURCC, mjpeg)
-    capture.set(cv2.CAP_PROP_FRAME_WIDTH, size[0])
-    capture.set(cv2.CAP_PROP_FRAME_HEIGHT, size[1])
-    capture.set(cv2.CAP_PROP_FOURCC, mjpeg)
-    capture.set(cv2.CAP_PROP_FPS, 30)
-    return capture
+# Ways to ask DirectShow for MJPEG at full size. Drivers and OpenCV versions disagree on the order that works:
+# some keep the format only when it comes before the size, some only after. open_capture tries them in turn.
+FOURCC, WIDTH, HEIGHT, FPS = cv2.CAP_PROP_FOURCC, cv2.CAP_PROP_FRAME_WIDTH, cv2.CAP_PROP_FRAME_HEIGHT, cv2.CAP_PROP_FPS
+RECIPES = {"MJPG, then size": (FOURCC, WIDTH, HEIGHT),
+           "size, then MJPG": (WIDTH, HEIGHT, FOURCC),
+           "size, 30 fps, then MJPG": (WIDTH, HEIGHT, FPS, FOURCC)}
+
+
+def open_capture(index, size, tried=None, video_capture=cv2.VideoCapture):
+    """OpenCV capture of camera `index` at `size` (width, height), in MJPEG when the camera takes it.
+    Why MJPEG: in its raw mode (YUY2) a C615 manages ~5 fps at 1080p on any USB port.
+    Tries each recipe on a fresh open and keeps the first the camera reports as MJPG; if none does, the last one
+    (the start check then says it is too slow). `tried` collects (recipe, mode) for --probe."""
+    values = {FOURCC: cv2.VideoWriter_fourcc(*"MJPG"), WIDTH: size[0], HEIGHT: size[1], FPS: 30}
+    for recipe, steps in RECIPES.items():
+        capture = video_capture(index, cv2.CAP_DSHOW)
+        for prop in steps:
+            capture.set(prop, values[prop])
+        mode = mode_of(capture)
+        if tried is not None:
+            tried.append((recipe, mode))
+        if mode == "MJPG" or recipe == list(RECIPES)[-1]:
+            return capture
+        capture.release()
 
 
 def mode_of(capture):

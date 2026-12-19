@@ -43,7 +43,10 @@ def pick_number(count, ask=input):
 
 def try_camera(index, size):
     """The server's start check on one camera → "OK, ... fps [MJPG]" or why not, with its video mode."""
-    capture = open_capture(index, size)
+    tried = []
+    capture = open_capture(index, size, tried)
+    for recipe, mode in tried:
+        print(f"  asked {recipe}: camera gives {mode}")
     try:
         fps, _ = check(capture, size)
         verdict = f"OK, {size[0]}x{size[1]} at {fps:.0f} fps"
