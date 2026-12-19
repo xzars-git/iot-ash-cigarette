@@ -584,7 +584,7 @@ this file is the diary of how it really went.
 
 - **Plan (owner ask):** the robot as realistic as possible, still smooth on an i3 10th gen with 4 GB RAM and
   Intel UHD graphics. On that GPU the cost is draw calls and pixels, not triangles: add detail, then merge.
-- **Actual:** (HASH) `models/robot/details.py`: SMD resistors and capacitors on the boards, jumper wires that leave
+- **Actual:** (3104660) `models/robot/details.py`: SMD resistors and capacitors on the boards, jumper wires that leave
   black Dupont housings standing on the real header pins, the servo's brown/red/orange cable, red/black motor
   leads from solder tabs. `merge.py`: one mesh per material (the wheels and broom arm merged only within
   themselves, so they still move); each part keeps its node with its box in `extras.bbox` for the callouts.
