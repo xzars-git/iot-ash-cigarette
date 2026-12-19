@@ -84,11 +84,19 @@ class Runner:
         before = self.mission
         self.mission, effects = step(before, event)
         for effect in effects:
-            await self._carry_out(effect)
+            await self._safely(self._carry_out(effect))
         if self.mission is not before:   # handlers return the same object when they ignore an event
-            await self._record(before)
+            await self._safely(self._record(before))
         if self.mission.phase == "IDLE":
             self.job_id = None
+
+    async def _safely(self, work):
+        """Run one effect; log a failure instead of raising. A locked database must not kill the runner, or no
+        Stop could ever be sent again (blueprint section 9: "the mission does not stop for a failed write")."""
+        try:
+            await work
+        except Exception:
+            log.exception("mission effect failed, carrying on")
 
     async def _carry_out(self, effect):
         if isinstance(effect, Measure):

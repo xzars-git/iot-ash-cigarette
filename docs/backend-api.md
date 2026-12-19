@@ -77,7 +77,7 @@ To poll for new data, send the `ts` of the last row you have as the next `since`
 
 | Method | Path | Does |
 |---|---|---|
-| POST | `/api/jobs` | "Clean now" → `202`. `409` with the reason: vision off, a job already running, no robot online |
+| POST | `/api/jobs` | "Clean now" → `202`. `409` with the reason: vision off, broker not connected, a job already running, no robot online |
 | POST | `/api/stop` | stop at once → `202`, sent even when no job runs. `409` only when no robot is online |
 | GET | `/api/jobs?limit=20` | `{"jobs": [...]}` newest first: `id, robot_id, trigger, started, ended, result, reason` |
 | GET | `/api/alerts?limit=20` | `{"alerts": [{"id", "ts", "text"}]}` newest first (every job that did not end `done`) |

@@ -415,3 +415,19 @@ this file is the diary of how it really went.
   - `desk_cells` and `/api/frame.jpg` moved to the Simulation page phase, where their panels are built.
 - **Next:** live run (needs Mosquitto + the C615): `ASH_SIM=1`, pour ash, Clean now. Then Phase B: the web app
   shell + Dashboard (`web/`, Vite + React + TypeScript).
+
+## 2026-12-19 · Backend bug review before the web app
+
+- **Plan:** a correctness review of every new endpoint and the runner (the earlier review was structure only).
+- **Actual:** three bugs, each with a failing test first, then the fix (commit below):
+  - `/ws` needs the `websockets` package under uvicorn (the TestClient tests cannot see it): added to requirements;
+  - a broker that drops mid-publish raised `MqttError` into the runner and killed it, so no Stop could go out:
+    `Link.send` now raises `ConnectionError`, which the runner already handles;
+  - any failed effect (e.g. "database is locked") killed the runner the same way: each effect now logs and carries on;
+  - `POST /api/jobs` now refuses with "broker not connected" instead of starting a job that aborts 10 s later.
+  - Added `tools/watch.py` (`--clean`): the story log in the terminal for the live test.
+- **Result:** 67 server tests pass.
+- **Drift:** none in scope; checked and fine: JSON types on /ws (the detector returns plain floats), token checks
+  on REST and /ws, stale measurements after a stop (the machine ignores them).
+- **Next:** the live sim test on the laptop (server/README.md, "Mission and simulation").
+

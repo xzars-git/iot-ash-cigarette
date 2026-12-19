@@ -66,10 +66,13 @@ async def alerts(request: Request, limit: int = Query(20, ge=1, le=500)):
 
 @router.post("/jobs", status_code=202)
 async def clean_now(request: Request):
-    """"Clean now": start a job. 409 with the reason when it cannot start (no robot, no vision, a job runs)."""
+    """"Clean now": start a job. 409 with the reason when it cannot start (no vision, no broker, a job runs,
+    no robot). Checked up front so the button says why, instead of a job that aborts 10 s later."""
     state = request.app.state
     if state.vision.reason:
         raise HTTPException(status_code=409, detail=f"vision is off: {state.vision.reason}")
+    if not state.link.connected:
+        raise HTTPException(status_code=409, detail="broker not connected")
     if state.runner.mission.phase != "IDLE":
         raise HTTPException(status_code=409, detail="a job is already running")
     state.runner.clean_now(await online_robot(state))

@@ -42,6 +42,10 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(self.client.get("/api/map", headers=self.auth).json(), {"sim": False})
         self.assertEqual(self.client.post("/api/sim/reset", headers=self.auth).status_code, 409)
 
+    def test_clean_now_needs_the_broker(self):
+        self.app.state.vision.problem = ""   # vision fine: the next check is the broker
+        self.assertEqual(self.client.post("/api/jobs", headers=self.auth).json()["detail"], "broker not connected")
+
     def test_ws_needs_the_token(self):
         with self.assertRaises(WebSocketDisconnect):
             with self.client.websocket_connect("/ws?token=wrong") as ws:

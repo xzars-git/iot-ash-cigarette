@@ -43,7 +43,10 @@ class Link:
         mission's ack timeout then stops the job, so a lost command can never leave the robot driving."""
         if self.client is None:
             raise ConnectionError("broker not connected")
-        await self.client.publish(contracts.robot_topic(robot_id, suffix), message.model_dump_json(), qos=1)
+        try:
+            await self.client.publish(contracts.robot_topic(robot_id, suffix), message.model_dump_json(), qos=1)
+        except aiomqtt.MqttError as error:   # the broker dropped before run() noticed: same meaning for the caller
+            raise ConnectionError(f"broker connection lost: {error}") from error
         self.hub.flow("mqtt", "robot", suffix, robot=robot_id, payload=message.model_dump())
 
     def received(self, robot_id, suffix, message):
