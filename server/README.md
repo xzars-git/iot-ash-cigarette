@@ -121,7 +121,7 @@ It checks, in order: Python packages, the model file, the lens calibration, Mosq
 name, MJPEG, 15+ fps). Each line says OK, or FIX with the exact command. Fix the FIX lines and run it again.
 When all five are OK it prints the start steps:
 
-1. Terminal 1: `$env:ASH_SIM = '1'; python -m ashserver`. This turns vision on and starts a virtual robot `sim-1`
+1. Terminal 1: `set ASH_SIM=1 && python -m ashserver` in cmd, or `$env:ASH_SIM = '1'; python -m ashserver` in PowerShell. This turns vision on and starts a virtual robot `sim-1`
    that connects to the broker like the firmware will. Wait for "vision on" and "connected to broker".
 2. The paper marker flat on the desk where the robot "starts", some ash in view, hands out of the picture.
 3. Terminal 2: `python -m tools.watch --clean`: it presses Clean now and prints each step as a sentence

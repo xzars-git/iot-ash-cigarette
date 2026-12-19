@@ -26,7 +26,8 @@ PACKAGES = {   # import name → how to install it (run from server/, where pref
 
 START_STEPS = """\
 Everything is ready. Start the simulation:
-  1. Terminal 1 (server/):  $env:ASH_SIM = '1'; python -m ashserver
+  1. Terminal 1 (server/):  cmd:         set ASH_SIM=1 && python -m ashserver
+                            PowerShell:  $env:ASH_SIM = '1'; python -m ashserver
      Wait for "vision on" and "connected to broker" in the log.
   2. Put the paper marker (ArUco ID 7) flat on the desk where the robot starts, and some ash in view.
      Keep your hands out of the picture.
