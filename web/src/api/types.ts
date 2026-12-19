@@ -1,0 +1,99 @@
+/**
+ * The server's data shapes, as the web app uses them. Mirrors docs/backend-api.md (REST and /ws); when the server
+ * changes a field, change it here too and the TypeScript build points at every place that uses it.
+ *
+ * Data flow: client.ts (REST) and useLive.ts (/ws) produce these; state/live.ts folds them into the page state.
+ */
+
+export type Phase = "IDLE" | "LOCATING" | "DRIVING" | "SWEEPING" | "PAUSED";
+
+export interface MissionSnapshot {
+  phase: Phase;
+  reason: string;
+  job_id: number | null;
+  robot_id: string | null;
+  steps: number;
+}
+
+export interface Telemetry {
+  battery_v: number;
+  temp_c: number | null;
+  humidity: number | null;
+  gas_raw: number | null;
+}
+
+export interface TelemetryRow extends Telemetry {
+  robot_id: string;
+  ts: number;
+}
+
+export interface Robot {
+  id: string;
+  online: boolean;
+  state: string | null;
+  ip: string | null;
+  fw: string | null;
+  last_seen: number | null;
+  telemetry: TelemetryRow | null;
+}
+
+export interface Status {
+  server_time: number;
+  broker: { connected: boolean; error: string };
+  vision: { ok: boolean; reason: string };
+  mission: MissionSnapshot;
+  sim: boolean;
+  robots: Robot[];
+}
+
+export interface Job {
+  id: number;
+  robot_id: string;
+  trigger: string;
+  started: number;
+  ended: number | null;
+  result: string | null; // null while the job runs
+  reason: string | null;
+}
+
+export interface Alert {
+  id: number;
+  ts: number;
+  text: string;
+}
+
+/** An ash patch as the robot needs it: from the robot, in cm. */
+export interface Target {
+  forward_cm: number;
+  left_cm: number;
+  turn_deg: number;
+  dist_cm: number;
+  conf: number;
+}
+
+/** Simulation: an ash point on the desk (desk frame = the paper marker, cm). */
+export interface AshPoint {
+  x: number;
+  y: number;
+  conf: number;
+  cleaned: boolean;
+}
+
+/** Simulation: the virtual robot's pose and the spots it swept. */
+export interface Pose {
+  x: number;
+  y: number;
+  heading: number;
+  swept: [number, number][];
+}
+
+/** Every /ws message. "ts" is the server clock in unix seconds. */
+export type LiveEvent =
+  | { type: "hello"; mission: MissionSnapshot; sim: boolean }
+  | { type: "flow"; ts: number; source: string; target: string; label: string; robot?: string; payload?: Record<string, unknown> }
+  | ({ type: "state"; ts: number; previous: Phase } & MissionSnapshot)
+  | { type: "observation"; ts: number; still: boolean; marker_seen: boolean; reason: string; patches: number; targets: Target[] }
+  | { type: "job"; ts: number; id: number; robot: string; result: string | null; reason: string }
+  | { type: "alert"; ts: number; text: string }
+  | ({ type: "world"; ts: number; ash: AshPoint[] } & Pose)
+  | ({ type: "pose"; ts: number; robot: string; state: string } & Pose);

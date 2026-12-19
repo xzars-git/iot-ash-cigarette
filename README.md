@@ -59,13 +59,14 @@ iot-ash-cigarette/
 ├── contracts/asyncapi.yaml   the MQTT contract between server and robot (source of truth)
 ├── server/                   PC server: FastAPI + MQTT + SQLite, vision, mission, simulation (server/README.md)
 ├── shared/                   ashvision: pixel maths shared by the server and the ML tools
+├── web/                      the web app: Dashboard (3D Simulation next), served by the server (web/README.md)
 └── ml/                       one folder per AI model + shared tools
     ├── ash-webcam/           model 1: find ash on the whole desk (webcam)
     ├── ash-robotcam/         model 2: confirm the spot is clean (robot camera)
     └── tools/                dedupe script, annotator app, tests
 ```
 
-Planned folders: `firmware/` (PlatformIO, the robot) and `web/` (the web app, [docs/web-app-plan.md](docs/web-app-plan.md)).
+Planned folder: `firmware/` (PlatformIO, the robot).
 
 ## Quick start (ML tools)
 

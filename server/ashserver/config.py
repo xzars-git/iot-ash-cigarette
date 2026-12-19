@@ -17,6 +17,7 @@ class Settings:
     db_path: Path = Path("data/ashserver.db")
     http_host: str = "127.0.0.1"   # LAN address only when the phone / dashboard need it, never 0.0.0.0 by default
     http_port: int = 8000
+    web_dist: Path = REPO / "web/dist"   # the built web app (cd web; npm run build), served at /
     api_token: str = ""            # empty = no token check (dev only); set it before opening the API to the LAN
     heartbeat_s: float = 1.0       # the robot stops after 3 s without one
     # vision (build step 3). Off by default: it loads torch and opens the webcam, which tests and MQTT work skip.

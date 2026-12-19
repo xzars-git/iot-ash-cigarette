@@ -33,6 +33,11 @@ Settings are `ASH_*` environment variables (see [ashserver/config.py](ashserver/
 `$env:ASH_API_TOKEN = 'something-long'` before starting, then send `Authorization: Bearer something-long`.
 Keep `ASH_HTTP_HOST` at 127.0.0.1 until the token is set. The database is `server/data/ashserver.db` (git-ignored).
 
+## Web app
+
+Build it once (`cd web`, `npm install`, `npm run build`, see [web/README.md](../web/README.md)); then the server
+serves the Dashboard at http://127.0.0.1:8000/ next to the API. Without a build the server runs API only.
+
 ## Tests
 
 ```

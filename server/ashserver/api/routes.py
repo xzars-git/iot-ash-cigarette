@@ -70,7 +70,7 @@ async def clean_now(request: Request):
     no robot). Checked up front so the button says why, instead of a job that aborts 10 s later."""
     state = request.app.state
     if state.vision.reason:
-        raise HTTPException(status_code=409, detail=f"vision is off: {state.vision.reason}")
+        raise HTTPException(status_code=409, detail=f"vision not ready: {state.vision.reason}")
     if not state.link.connected:
         raise HTTPException(status_code=409, detail="broker not connected")
     if state.runner.mission.phase != "IDLE":

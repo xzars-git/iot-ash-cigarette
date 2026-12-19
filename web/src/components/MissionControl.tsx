@@ -1,0 +1,48 @@
+/**
+ * The mission card: the phase in big letters, why it is there, and the two commands. Clean now and Stop go to the
+ * server's REST API (never straight to the robot), so the mission's safety rules apply; a refusal shows the server's
+ * reason ("vision is off: ...", "no robot online") under the buttons.
+ */
+import { useState } from "react";
+import { ApiError, cleanNow, stopNow } from "../api/client";
+import type { LiveState } from "../state/live";
+
+const PHASE_TEXT: Record<string, string> = {
+  IDLE: "Waiting", LOCATING: "Measuring", DRIVING: "Driving", SWEEPING: "Sweeping", PAUSED: "Paused",
+};
+
+export function MissionControl({ state, onCommand }: { state: LiveState; onCommand: () => void }) {
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const mission = state.mission;
+  const idle = !mission || mission.phase === "IDLE";
+
+  const send = async (command: () => Promise<unknown>) => {
+    setBusy(true);
+    setError("");
+    try {
+      await command();
+      onCommand();
+    } catch (failure) {
+      setError(failure instanceof ApiError ? failure.message : "The server did not answer.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="card" aria-labelledby="mission-title">
+      <h2 id="mission-title">Mission</h2>
+      <div className="big">{mission ? PHASE_TEXT[mission.phase] ?? mission.phase : "…"}</div>
+      <p className="muted small">
+        {mission?.reason || "No job yet."}
+        {mission?.job_id ? ` · job ${mission.job_id}, step ${mission.steps}` : ""}
+      </p>
+      <div className="actions">
+        <button className="button primary" disabled={!idle || busy} onClick={() => send(cleanNow)}>Clean now</button>
+        <button className="button danger" disabled={busy} onClick={() => send(stopNow)}>Stop</button>
+      </div>
+      {error && <p className="error" role="alert">{error}</p>}
+    </section>
+  );
+}

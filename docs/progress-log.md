@@ -499,3 +499,21 @@ this file is the diary of how it really went.
     `tools.watch` attached (the /ws shutdown fix).
 - **Next:** measure one target with a ruler; then Phase B (web app shell + Dashboard).
 
+## 2026-12-19 · Web app Phase B: shell + Dashboard
+
+- **Plan:** `web/` with Vite + React + TypeScript, served by FastAPI at `/`; a Dashboard with health, mission
+  (Clean now / Stop), desk, sensors, story log, jobs and alerts, fed by REST + `/ws`.
+- **Actual:** files written by hand (no template leftovers): typed API mirror, REST client with the server's refusal
+  reasons, `useLive` (one `/ws` with reconnect, REST reload, 5 s status poll), a PURE reducer + story wording +
+  time formats with Vitest, six components, dark/light tokens. FastAPI mounts `web/dist` last (`ASH_WEB_DIST`).
+  Quality pass: the desk card's simulation special case removed (targets already say it); the alert key explained.
+- **Result:** `npm run build` 50 kB gzipped; 5 Vitest tests; 79 server tests. Browser check on a scratch database:
+  health shows the server's own reasons, sensor sparklines, jobs with result and duration; Clean now shows
+  "vision not ready: ..."; 375 px wide stacks to one column with no sideways scroll.
+- **Drift:**
+  - The browser check found the page stayed empty when `/ws` could not open (REST loaded only on connect). Fixed:
+    REST loads at start too. (`/ws` itself could not open on this PC: `websockets` is not installed here.)
+  - The refusal now reads "vision not ready: ..." (it read "vision is off: off ...").
+  - No token prompt: `?token=` once in the URL is remembered (no login, as decided).
+- **Next:** check the live Dashboard during a simulated job on the laptop; then Phase C (the 3D Simulation page).
+

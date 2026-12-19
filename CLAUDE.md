@@ -33,5 +33,5 @@ The owner is learning; code must explain itself to a new engineer. These rules a
 - `server/` PC server (FastAPI + MQTT + SQLite). Setup and run: `server/README.md`. APIs and data: `docs/backend-api.md`
 - `contracts/asyncapi.yaml` MQTT contract between server and robot (source of truth)
 - `shared/` the `ashvision` package (pixel maths used by server and ml tools): `pip install -e shared`
-- `web/` (planned) the web app: Dashboard + 3D Simulation. Plan: `docs/web-app-plan.md`
+- `web/` the web app (React + TS + Vite): Dashboard now, 3D Simulation next. Setup: `web/README.md`, plan: `docs/web-app-plan.md`
 - `ml/tools/` shared tools: dedupe, annotator (PySide6), tests. Setup: `ml/tools/README.md`

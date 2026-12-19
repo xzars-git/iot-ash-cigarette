@@ -77,7 +77,7 @@ To poll for new data, send the `ts` of the last row you have as the next `since`
 
 | Method | Path | Does |
 |---|---|---|
-| POST | `/api/jobs` | "Clean now" → `202`. `409` with the reason: vision off, broker not connected, a job already running, no robot online |
+| POST | `/api/jobs` | "Clean now" → `202`. `409` with the reason: vision not ready, broker not connected, a job already running, no robot online |
 | POST | `/api/stop` | stop at once → `202`, sent even when no job runs. `409` only when no robot is online |
 | GET | `/api/jobs?limit=20` | `{"jobs": [...]}` newest first: `id, robot_id, trigger, started, ended, result, reason` |
 | GET | `/api/alerts?limit=20` | `{"alerts": [{"id", "ts", "text"}]}` newest first (every job that did not end `done`) |
@@ -171,6 +171,7 @@ timeline, one row per mission change. **alerts**: `id`, `ts`, `text`.
 | `ASH_HTTP_PORT` | `8000` | API port |
 | `ASH_API_TOKEN` | empty | API token; empty = no check |
 | `ASH_HEARTBEAT_S` | `1.0` | seconds between server heartbeats |
+| `ASH_WEB_DIST` | `web/dist` | the built web app, served at `/` (API only when it is missing) |
 | `ASH_CAMERA_NAME` | `C615` | the webcam, picked by name (the lens calibration is for it); empty = `ASH_CAMERA_INDEX` |
 | `ASH_VISION` | `0` | `1` = open the webcam and load the model (camera settings: server/README.md, Vision) |
 | `ASH_SIM` | `0` | `1` = simulation: vision on, plus a virtual robot `sim-1` on the real broker |

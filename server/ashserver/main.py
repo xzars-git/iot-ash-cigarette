@@ -3,6 +3,7 @@
 Where it sits
 -------------
     __main__.py ──▶ create_app(settings) ──▶ app.state: settings, store, hub, link, vision, runner (+ world, sim_vision)
+                                         ├─ routes: /api (REST), /ws, and / = the built web app (web/dist) when present
                                          └─ lifespan: start vision (ASH_VISION=1) off the event loop, then the
                                             tasks: mqtt_link.run, the mission runner, and the sim robot (ASH_SIM=1);
                                             cancel them and stop vision on shutdown
@@ -18,6 +19,7 @@ import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 
 from . import mqtt_link
 from .api import routes, ws
@@ -67,4 +69,8 @@ def create_app(settings):
     state.link.listeners.append(state.runner.on_robot_message)
     app.include_router(routes.router)
     app.include_router(ws.router)
+    if settings.web_dist.is_dir():   # mounted last: /api and /ws are matched first, everything else is the web app
+        app.mount("/", StaticFiles(directory=settings.web_dist, html=True), name="web")
+    else:
+        log.info("no web app at %s (cd web; npm run build): API only", settings.web_dist)
     return app

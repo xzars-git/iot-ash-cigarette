@@ -36,8 +36,18 @@ class ApiTest(unittest.TestCase):
         self.assertEqual([r["ts"] for r in rows], [50.0])
         self.assertEqual(status["mission"]["phase"], "IDLE")
 
+    def test_the_built_web_app_is_served_at_the_root(self):
+        dist = Path(self.tmp.name) / "dist"
+        dist.mkdir()
+        (dist / "index.html").write_text("<h1>Ash Sweeper</h1>", encoding="utf-8")
+        app = create_app(Settings(db_path=Path(self.tmp.name) / "web.db", web_dist=dist))
+        client = TestClient(app)
+        self.assertIn("Ash Sweeper", client.get("/").text)
+        self.assertEqual(client.get("/api/status").status_code, 200)   # the API still wins over the static files
+        app.state.store.close()
+
     def test_commands_say_why_they_cannot_run(self):
-        self.assertIn("vision is off", self.client.post("/api/jobs", headers=self.auth).json()["detail"])
+        self.assertIn("vision not ready", self.client.post("/api/jobs", headers=self.auth).json()["detail"])
         self.assertEqual(self.client.post("/api/stop", headers=self.auth).json()["detail"], "no robot online")
         self.assertEqual(self.client.get("/api/map", headers=self.auth).json(), {"sim": False})
         self.assertEqual(self.client.post("/api/sim/reset", headers=self.auth).status_code, 409)

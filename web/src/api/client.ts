@@ -1,0 +1,47 @@
+/**
+ * REST calls to the server (docs/backend-api.md). Same origin: in dev Vite forwards /api, in production FastAPI
+ * serves this app, so the paths have no host.
+ *
+ * Token: the server checks one only when ASH_API_TOKEN is set. The app has no login (a LAN tool), so a token,
+ * when needed, is kept in this browser: open the app once with ?token=<token> and it is remembered.
+ */
+import type { Alert, Job, Status, TelemetryRow } from "./types";
+
+const TOKEN_KEY = "ashToken";
+
+/** The API token: from ?token= (then remembered), or the remembered one, or "" (no token). */
+export function apiToken(): string {
+  try {
+    const fromUrl = new URLSearchParams(window.location.search).get("token");
+    if (fromUrl) localStorage.setItem(TOKEN_KEY, fromUrl);
+    return localStorage.getItem(TOKEN_KEY) ?? "";
+  } catch {
+    return ""; // storage blocked (private window): only an open server works then
+  }
+}
+
+/** A server refusal with its reason, e.g. 409 "vision is off: ...". */
+export class ApiError extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message);
+  }
+}
+
+async function call<T>(method: "GET" | "POST", path: string): Promise<T> {
+  const token = apiToken();
+  const reply = await fetch(path, { method, headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  if (!reply.ok) {
+    const body = await reply.json().catch(() => ({}));
+    throw new ApiError(reply.status, body.detail ?? `${reply.status} ${reply.statusText}`);
+  }
+  return reply.json();
+}
+
+export const getStatus = () => call<Status>("GET", "/api/status");
+export const getJobs = () => call<{ jobs: Job[] }>("GET", "/api/jobs?limit=10").then((r) => r.jobs);
+export const getAlerts = () => call<{ alerts: Alert[] }>("GET", "/api/alerts?limit=10").then((r) => r.alerts);
+export const getTelemetry = (robot: string, since: number) =>
+  call<{ rows: TelemetryRow[] }>("GET", `/api/telemetry?robot=${encodeURIComponent(robot)}&since=${since}&limit=300`)
+    .then((r) => r.rows);
+export const cleanNow = () => call<{ accepted: boolean }>("POST", "/api/jobs");
+export const stopNow = () => call<{ accepted: boolean }>("POST", "/api/stop");
