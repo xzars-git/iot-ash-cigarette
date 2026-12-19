@@ -41,10 +41,11 @@ class Settings:
     @classmethod
     def from_env(cls):
         """Settings with every ASH_<FIELD> variable that is set, e.g. ASH_BROKER_HOST=192.168.1.10, ASH_VISION=1.
-        Each value is converted to its field's type (bool: 1/true/yes)."""
+        Each value is trimmed and converted to its field's type (bool: 1/true/yes)."""
         values = {}
         for field in fields(cls):
             raw = os.environ.get(f"ASH_{field.name.upper()}")
             if raw is not None:
+                raw = raw.strip()   # cmd's `set ASH_SIM=1 && ...` keeps the space before && in the value
                 values[field.name] = raw.lower() in ("1", "true", "yes") if field.type is bool else field.type(raw)
         return cls(**values)

@@ -18,6 +18,12 @@ class FromEnvTest(unittest.TestCase):
         self.assertEqual((settings.weights, settings.broker_host), (Path("w.pt"), "10.0.0.5"))
         self.assertEqual(settings.broker_port, 1883)   # not set: default
 
+    def test_spaces_around_a_value_are_ignored(self):
+        # cmd's `set ASH_SIM=1 && python ...` stores "1 " (the space before &&): it must still mean on
+        with mock.patch.dict(os.environ, {"ASH_SIM": "1 ", "ASH_CAMERA_INDEX": " 2"}, clear=True):
+            settings = Settings.from_env()
+        self.assertEqual((settings.sim, settings.camera_index), (True, 2))
+
     def test_vision_off_unless_asked(self):
         with mock.patch.dict(os.environ, {"ASH_VISION": "0"}, clear=True):
             self.assertIs(Settings.from_env().vision, False)
