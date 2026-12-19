@@ -335,3 +335,25 @@ this file is the diary of how it really went.
   - The folder is not the default `Layouting Chessboard/<session>`; the tool takes any folder.
 - **Next:** mount the webcam in its final place, then ArUco photos on measured spots, and a tool that compares them with
   `localize.py` (target < 3 cm).
+
+## 2026-12-19 · Marker check on the real webcam: within the 3 cm goal
+
+- **Plan:** ArUco photos on measured spots, and a tool that compares `localize.py` with the tape measure (goal < 3 cm).
+- **Actual:**
+  - 151 ArUco photos from the live demo, but with no spot in the names (the Spot box was empty), so no tape values.
+  - `server/tools/check_markers.py` checks without them. The marker always lies on the same desk, so all poses
+    should fit one plane; the spread off it and each marker's tilt against it are the pose error.
+  - Outliers are found against a median plane and left out by name. Three photos were taken while the webcam
+    pointed at the room.
+  - Reviewed with pstack thermo-nuclear: two fit functions merged into one `desk_fit`; the "too few photos" guard
+    moved after the outlier drop; no `sys.path` hack (run with `-m`); a clean message on a wrong photo size.
+- **Result:**
+  - the marker was found in 138 of 151 photos (missed ones: board out of view);
+  - 135 used, 51-100 cm from the camera;
+  - 2.6 mm rms off the desk plane (max 11.3 mm);
+  - tilt error median 0.56°, 95% under 1.74°;
+  - so 95% of desk points 50 cm from the robot are within **15 mm**: goal 30 mm met;
+  - 5 new unit tests (synthetic poses and rendered frames); all server tests pass.
+- **Drift:** a relative check, not an absolute one. It catches depth and tilt error, which is the main risk, but not a
+  uniform scale error (that would need the measured spots or a second marker).
+- **Next:** build step 3, the vision service (YOLO ash + marker on the same frame → desk points).

@@ -51,6 +51,7 @@ No broker needed: contract vs YAML, topic parsing, message decoding into the sto
 | `tools/fake_robot.py` | plays the robot per the contract, prints `FAILSAFE` like the firmware's heartbeat check |
 | `ashserver/vision/localize.py` | marker pose (ArUco ID 7, solvePnP), pixel → desk point from the robot (mm), `steer` → turn / distance |
 | `tools/calibrate.py` | lens calibration from chessboard photos → `calibration/<name>.json` + coverage picture |
+| `tools/check_markers.py` | marker pose accuracy from ArUco photos: desk-plane fit, tilt error, the desk error it causes |
 | `tests/synthetic.py` | test camera: draws the board / marker at a known pose, so tests check exact numbers |
 
 ## Lens calibration (Phase 5, once per webcam and resolution)
@@ -63,6 +64,18 @@ No broker needed: contract vs YAML, topic parsing, message decoding into the sto
 3. `python tools/calibrate.py "../Dataset Cigarattes Ash/Layouting Chessboard/<session>" --name c615-1080p`
 4. Good result: error under 1 px, and no "no board corners in picture zone" warning. Otherwise it tells you
    which photos are worst and which zones need more photos; check `calibration/c615-1080p_coverage.png`.
+
+## Marker check (Phase 5, after the calibration)
+
+1. Live demo, purpose **ArUco** (F4): put the printed marker (`localization/print/aruco_id7_A4.pdf`, 80 mm) flat on the
+   desk in many places and angles, with the webcam at about its real spot. ~30+ photos.
+2. `python -m tools.check_markers "<folder with the photos>"` (from `server/`).
+3. Good result: "goal 30 mm: OK". Photos taken while the webcam moved show up as "left out".
+
+No tape measure needed: the marker always lies on the same desk, so every pose should fit one plane; the tilt
+error against that plane is what moves a desk point (about d · tan(tilt) at d mm from the robot).
+Result on the C615 (2026-12-19): 135 photos at 51-100 cm, 2.6 mm rms off the plane, tilt 95% under 1.74°,
+so 95% of desk points 50 cm from the robot are within 15 mm.
 
 Tested on synthetic photos: focal length within 0.5 %, error 0.19 px. Marker pose within 3.4 mm at 0.9 m,
 desk point within 2 mm.
