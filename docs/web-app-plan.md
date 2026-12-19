@@ -47,7 +47,7 @@ Story log (the last 20 steps in plain words) · Clean now / Stop.
 ## Phases
 | Phase | What | Status |
 |---|---|---|
-| A | Mission core, runner, `/ws` event hub, Clean now / Stop, simulation mode (`ASH_SIM=1`) | **built**, live test pending |
+| A | Mission core, runner, `/ws` event hub, Clean now / Stop, simulation mode (`ASH_SIM=1`) | **built**; live job passed 2026-12-19 |
 | B | `web/` (Vite + React + TypeScript) served by FastAPI at `/`; Dashboard: health cards, mission, desk, jobs, alerts, Clean now / Stop; inline SVG sparklines | not started |
 | C | Simulation page: React Three Fiber + drei world, robot, packets, drill-down views, the six panels; a pure `events → page state` reducer tested with Vitest; `GET /api/frame.jpg` for the camera panel | not started |
 

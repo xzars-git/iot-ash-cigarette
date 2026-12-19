@@ -479,3 +479,23 @@ this file is the diary of how it really went.
 - **Result:** 77 server tests pass. On this PC it correctly flags the missing websockets / pygrabber and Mosquitto.
 - **Next:** the owner runs it on the laptop.
 
+## 2026-12-19 · First live simulated job: passed
+
+- **Plan:** prove the foundation on real hardware minus the robot: C615 + run 5 + ArUco + Mosquitto + mission +
+  virtual robot, on the laptop, through `python -m ashserver.preflight` then `tools.watch --clean`.
+- **Actual:** preflight all OK (C615 by name at index 1, MJPG, 23-24 fps). Job 1, 19:52:41 to 19:52:55:
+  - measure: 1 ash patch, target 23.6 cm at -133° from the marker;
+  - goto turn -132.9°, 15.0 cm (step cap); robot pose after it (-10.21, -10.99) cm = 15 cm along -132.9°;
+  - measure: 8.7 cm at -0° (expected 8.6: 1 mm of real measurement noise); goto 3.7 cm (stop 5 cm short);
+  - measure: 5.1 cm at -1° → sweep → measure: 0 targets → "desk clean".
+  - Timings match the sim robot's speeds: the 133° turn took 2.2 s at 60°/s, 15 cm took 3 s at 5 cm/s.
+- **Result:** 14 s, 3 commands, every one over real MQTT with its ack; repeated measurements agree within 1-2 mm.
+- **Drift:**
+  - Four start-up snags on the laptop, each fixed in code: DirectShow ignored MJPEG in one request order (now
+    three orders are tried); the camera index changes between PCs (now picked by name); cmd's `set X=1 && ...`
+    kept a trailing space that switched the simulation off (values are now trimmed); and a missing server gave
+    a traceback (now one line with the start commands). The preflight checklist came out of this.
+  - Not checked yet: the absolute accuracy (is the ash really 23.6 cm from the marker?), and Ctrl-C with
+    `tools.watch` attached (the /ws shutdown fix).
+- **Next:** measure one target with a ruler; then Phase B (web app shell + Dashboard).
+
