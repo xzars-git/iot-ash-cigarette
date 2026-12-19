@@ -566,7 +566,7 @@ this file is the diary of how it really went.
 ## 2026-12-19 · The robot model in Blender, from the shopping list
 
 - **Plan (owner ask):** a more detailed AR robot, made of the parts on the shopping list; Blender installed.
-- **Actual:** `models/robot/` builds the model by script in Blender 5.3.1 (no hand modelling): the 2WD acrylic
+- **Actual:** (880e0ec) `models/robot/` builds the model by script in Blender 5.3.1 (no hand modelling): the 2WD acrylic
   kit at 21 × 15 cm with brass posts, TT motors and treaded wheels, caster, Battery Shield with two 18650 cells,
   the ESP32-S3 board with the OV5640 on its ribbon, DRV8833, INA219, D4184, MPU6050, AHT20/BMP280, MQ-135,
   breadboard, MG90S with the broom arm, dustpan, three TCRT5000, status LED, jumper wires. Exported as
