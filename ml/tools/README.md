@@ -40,7 +40,7 @@ Pipeline modules:
 
 ## Live demo on the webcam laptop
 
-1. Copy the model `model-ash-detector.pt` (6 MB, git-ignored) into `ml/ash-webcam/model/` on the laptop
+1. The model comes with `git pull`: `ml/ash-webcam/model/model-ash-detector.pt`
    ([that folder's README](../ash-webcam/model/README.md)); the server looks there too.
 2. On the laptop, in the repo: `git pull`, then once:
    `cd ml/tools`, `python -m pip install -r requirements.txt -r requirements-train.txt` (PySide6 + ultralytics).

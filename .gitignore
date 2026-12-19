@@ -8,6 +8,8 @@ Dataset Cigarattes Ash/**/*.mp4
 # Training outputs and weights
 runs/
 *.pt
+# ...except the model in use (6 MB): it travels with the repo, so git pull is the whole setup
+!ml/ash-webcam/model/*.pt
 *.onnx
 
 # Python

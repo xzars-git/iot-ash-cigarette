@@ -116,8 +116,8 @@ It needs vision on and a robot online. Until the robot exists, the simulation pl
    step as a sentence (measurements, the real `cmd/goto` messages and acks, the sweep, then "desk clean").
    `POST /api/sim/reset` (or http://127.0.0.1:8000/docs) puts the robot back on the marker for the next try.
 
-On another PC (the laptop): clone the repo, run the Setup above, and copy the model file `model-ash-detector.pt`
-(git-ignored, 6 MB) into `ml/ash-webcam/model/` ([why that folder](../ml/ash-webcam/model/README.md)).
+On another PC (the laptop): clone or pull the repo and run the Setup above. The model comes with it
+(`ml/ash-webcam/model/model-ash-detector.pt`, [why that folder](../ml/ash-webcam/model/README.md)).
 
 Two sim-only rules, clearly not real: the paper marker is only the robot's **start** (after that its position
 comes from the simulation), and swept ash counts as **cleaned virtually** (your real ash stays on the desk).
