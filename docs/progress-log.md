@@ -315,3 +315,23 @@ this file is the diary of how it really went.
   - Offscreen window runs: all three purposes save the right files; on a 720p-only camera Chessboard refuses with the reason; collect-page keys are off on the Test page.
 - **Drift:** none in behaviour. The review report is in the session scratchpad, not the repo.
 - **Next:** check on the real webcam (Chessboard locks to 1920 × 1080).
+
+## 2026-12-19 · Lens calibration of the C615 at 1080p
+
+- **Plan:** about 20 chessboard photos from the webcam at 1920 × 1080, then `calibrate.py`; good means an error under 1 px
+  and every picture zone covered.
+- **Actual:** 115 `CHESS_*` photos, all 1920 × 1080, taken with the live demo (Chessboard purpose) into
+  `Dataset Cigarattes Ash/Chessboard-Data-Collecting/Chessboard-Data-Collecting`.
+  `python tools/calibrate.py "<that folder>" --name c615-1080p` → `server/calibration/c615-1080p.json` (committed)
+  and `c615-1080p_coverage.png`.
+- **Result:**
+  - board found in 93 of 115 photos;
+  - error 0.46 px;
+  - fx 1502, fy 1501, centre (945, 524) vs the image centre (960, 540): about 72° diagonal field of view;
+  - all 9 zones have corners; the worst photo is 1.89 px.
+- **Drift:**
+  - 5 times more photos than needed, which is fine.
+  - 22 photos had no full board (board partly out of the picture or blurred) and were skipped by the tool.
+  - The folder is not the default `Layouting Chessboard/<session>`; the tool takes any folder.
+- **Next:** mount the webcam in its final place, then ArUco photos on measured spots, and a tool that compares them with
+  `localize.py` (target < 3 cm).
