@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 
 from ..mission import rules
 
-SWEEP_RADIUS_CM = 5.0   # the brush clears a circle this big around the spot STOP_AT_CM ahead of the robot
+SWEEP_RADIUS_CM = 5.0   # the brush clears a circle this big around the spot SWEEP_AT_CM ahead of the robot
 
 
 @dataclass
@@ -32,8 +32,8 @@ class World:
         return self.x + cm * math.cos(heading), self.y + cm * math.sin(heading)
 
     def sweep(self):
-        """The brush clears the spot in front of the robot."""
-        self.swept.append(self.ahead(rules.STOP_AT_CM))
+        """The brush clears the spot just past the dustpan lip, in front of the robot."""
+        self.swept.append(self.ahead(rules.SWEEP_AT_CM))
 
     def is_swept(self, x, y):
         """True when a desk point lies inside a swept spot: that ash counts as cleaned (virtually)."""

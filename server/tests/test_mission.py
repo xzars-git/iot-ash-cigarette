@@ -57,17 +57,22 @@ class SteeringTest(unittest.TestCase):
         self.assertEqual((goto.turn_deg, goto.dist_cm), (-19, rules.STEP_CM))
         self.assertEqual(goto.cmd_id, 1000)   # the server clock in ms: unique after a restart
 
-    def test_closer_ash_stops_short_of_it(self):
-        _, effects = step(locating(), Measured(observation(1.0, target(dist_cm=10))))
-        self.assertAlmostEqual(sent(effects)[1].dist_cm, 10 - rules.STOP_AT_CM)
+    def test_closer_ash_stops_with_it_just_past_the_dustpan(self):
+        # distances are from the turning centre; the dustpan lip is 12.5 cm ahead of it (models/robot)
+        _, effects = step(locating(), Measured(observation(1.0, target(dist_cm=20))))
+        self.assertAlmostEqual(sent(effects)[1].dist_cm, 20 - 14)
 
-    def test_reached_and_facing_sweeps(self):
-        mission, effects = step(locating(), Measured(observation(1.0, target(turn_deg=5, dist_cm=6))))
+    def test_ash_at_the_dustpan_and_facing_sweeps(self):
+        mission, effects = step(locating(), Measured(observation(1.0, target(turn_deg=5, dist_cm=15))))
         self.assertEqual(mission.phase, "SWEEPING")
         self.assertEqual(sent(effects)[0], "cmd/sweep")
 
+    def test_ash_not_yet_at_the_dustpan_drives_on(self):
+        _, effects = step(locating(), Measured(observation(1.0, target(dist_cm=19))))
+        self.assertEqual(sent(effects)[0], "cmd/goto")
+
     def test_reached_but_not_facing_turns_in_place(self):
-        _, effects = step(locating(), Measured(observation(1.0, target(turn_deg=60, dist_cm=6))))
+        _, effects = step(locating(), Measured(observation(1.0, target(turn_deg=60, dist_cm=14))))
         suffix, goto = sent(effects)
         self.assertEqual((suffix, goto.turn_deg, goto.dist_cm), ("cmd/goto", 60, 0))
 

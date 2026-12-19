@@ -18,6 +18,9 @@ const ASH = { x: 23.6 * Math.cos((-133 * Math.PI) / 180), y: 23.6 * Math.sin((-1
 const TURN_DEG_S = 60;
 const DRIVE_CM_S = 5;
 const FRAME_MS = 100;
+// server/ashserver/mission/rules.py, from the turning centre: the ash is swept just past the dustpan lip
+const SWEEP_AT_CM = 14;
+const REACH_CM = 17;
 
 /** Builds the timeline step by step; `t` only moves forward, so items come out sorted. */
 class Timeline {
@@ -82,7 +85,7 @@ class Timeline {
   }
 }
 
-/** One full job, as the real mission would run it (rules.py: 15 cm steps, stop 5 cm short, sweep within 8 cm). */
+/** One full job, as the real mission would run it (rules.py: 15 cm steps, the ash brought SWEEP_AT_CM ahead). */
 export function demoJob(job: number): DemoItem[] {
   const line = new Timeline(job);
   line.add({ type: "job", ts: 0, id: job, robot: ROBOT, result: null, reason: "" });
@@ -91,15 +94,15 @@ export function demoJob(job: number): DemoItem[] {
     const target = line.measure();
     if (!target) break;
     const cmd_id = 1797684762998 + step;
-    if (target.dist_cm <= 8) {
+    if (target.dist_cm <= REACH_CM) {
       line.command("cmd/sweep", { cmd_id });
       line.phaseTo("SWEEPING", "ash reached: sweep", step);
       line.robotState("SWEEPING");
       line.move(3, 0, 0, "SWEEPING");
-      line.swept.push([line.pose.x + 5 * Math.cos((line.pose.heading * Math.PI) / 180),
-        line.pose.y + 5 * Math.sin((line.pose.heading * Math.PI) / 180)]);
+      line.swept.push([line.pose.x + SWEEP_AT_CM * Math.cos((line.pose.heading * Math.PI) / 180),
+        line.pose.y + SWEEP_AT_CM * Math.sin((line.pose.heading * Math.PI) / 180)]);
     } else {
-      const turn = Math.round(target.turn_deg * 10) / 10, drive = Math.round(Math.min(15, target.dist_cm - 5) * 10) / 10;
+      const turn = Math.round(target.turn_deg * 10) / 10, drive = Math.round(Math.min(15, target.dist_cm - SWEEP_AT_CM) * 10) / 10;
       line.command("cmd/goto", { cmd_id, turn_deg: turn, dist_cm: drive });
       line.phaseTo("DRIVING", `turn ${turn.toFixed(0)}°, drive ${drive.toFixed(1)} cm`, step);
       line.robotState("TURNING");

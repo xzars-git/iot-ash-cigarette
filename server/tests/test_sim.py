@@ -42,11 +42,11 @@ class WorldTest(unittest.TestCase):
         self.assertAlmostEqual(forward, 10.0)
         self.assertAlmostEqual(left, 0.0)
 
-    def test_sweep_clears_the_spot_in_front(self):
+    def test_sweep_clears_the_spot_at_the_dustpan_not_under_the_robot(self):
         world = World()
         world.sweep()
-        self.assertTrue(world.is_swept(5.0, 1.0))
-        self.assertFalse(world.is_swept(20.0, 0.0))
+        self.assertTrue(world.is_swept(14.0, 1.0))
+        self.assertFalse(world.is_swept(5.0, 0.0))   # under the chassis: the brush cannot reach there
 
     def test_reset_puts_the_robot_on_the_marker_and_the_ash_back(self):
         world = World(x=12.0, y=-3.0, heading=45.0)
@@ -57,13 +57,13 @@ class WorldTest(unittest.TestCase):
 
 class SimVisionTest(unittest.IsolatedAsyncioTestCase):
     async def test_targets_come_from_the_virtual_robot_and_skip_swept_ash(self):
-        world = World(x=25.0)
+        world = World(x=16.0)
         vision = SimVision(StillCamera((30.0, 0.0), (0.0, 20.0)), world, Hub())
         first = (await vision.measure_async()).targets[0]
-        self.assertAlmostEqual(first.forward_cm, 5.0)
-        world.sweep()   # the brush spot is 5 cm ahead of (25, 0): the ash at (30, 0)
+        self.assertAlmostEqual(first.forward_cm, 14.0)
+        world.sweep()   # the brush spot is 14 cm ahead of (16, 0): the ash at (30, 0)
         (left_over,) = (await vision.measure_async()).targets
-        self.assertAlmostEqual(left_over.dist_cm, (25 ** 2 + 20 ** 2) ** 0.5, places=3)
+        self.assertAlmostEqual(left_over.dist_cm, (16 ** 2 + 20 ** 2) ** 0.5, places=3)
 
 
 class FullJobTest(unittest.IsolatedAsyncioTestCase):

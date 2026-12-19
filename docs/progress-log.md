@@ -643,3 +643,18 @@ this file is the diary of how it really went.
   browser here (demo mode has no webcam); the API test covers the route. In simulation the real ash stays, so
   there is no "after" picture yet: it comes with the real robot.
 - **Next:** on the laptop: Clean now, then look at Records for the picture.
+
+## 2026-12-19 · The robot swept under itself: the stop distance now fits its shape
+
+- **Plan (owner report, laptop screenshots):** the virtual robot said "Sweeping" with the ash 4.8 cm from its
+  centre, under the chassis, not at the brush and dustpan in front.
+- **Actual:** (HASH) root cause in `mission/rules.py`: `STOP_AT_CM = 5` / `REACH_CM = 8` are measured from the
+  turning centre, but the 21 cm robot's dustpan lip is 12.5 cm ahead of it. Now `SWEEP_AT_CM = 14` (just past the
+  lip) and `REACH_CM = 17`; `sim/world.py` sweeps that spot. The model's broom arm is 86 mm (it reaches the spot
+  from the servo shaft) and its stroke swings through it. The demo, the How it works card and the blueprint follow.
+- **Result:** 88 server tests (4 rewritten in plain distances: they failed first for the predicted reasons), 25
+  Vitest tests. Demo check: the robot stops with the ash 14.0 cm ahead and the swept spot lies in front of the
+  dustpan.
+- **Drift:** the demo job is now one drive and one sweep (10.8 s), not the old recorded Job 1. The robot cannot
+  reverse, so ash already under the chassis is swept "from there" (a known limit, noted in rules.py).
+- **Next:** on the laptop, run a job and check that the swept ring sits in front of the dustpan on the real picture.

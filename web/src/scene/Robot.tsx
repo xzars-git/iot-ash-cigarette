@@ -24,7 +24,9 @@ const METRES = 10; // the model is in metres; the scene's unit is 10 cm
 const WHEEL_RADIUS = 0.325; // world units (32.5 mm)
 const HALF_TRACK = 0.89; // wheel centre from the turning centre (89 mm)
 const BROOM_REST = -0.9; // rad: the arm waits beside the dustpan, out of the brush's way
-const BROOM_SWING = 1.2; // rad: how far one sweep stroke goes
+// rad: one stroke goes from rest to +0.9, through +0.55 where the brush crosses the sweep spot just past the
+// dustpan lip (14 cm ahead: rules.py SWEEP_AT_CM; the arm length in models/robot/parts_top.py is set for it)
+const BROOM_SWING = 1.8;
 
 interface Props {
   pose: Pose | null;

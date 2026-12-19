@@ -86,7 +86,7 @@ const BODIES: Record<Focus, (state: LiveState) => ReactNode> = {
       <MissionRing phase={state.mission?.phase ?? "IDLE"} />
       <Steps lines={[
         "Steps are at most 15 cm, then it measures again.",
-        "It stops 5 cm short of the ash and sweeps when within 8 cm.",
+        "It stops with the ash just past the dustpan (14 cm ahead of the wheels' centre), then sweeps.",
         "No answer from the robot in 10 s: stop, and the job ends.",
         "At most 40 steps per job.",
       ]} />

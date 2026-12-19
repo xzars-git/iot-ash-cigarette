@@ -78,13 +78,16 @@ def sweeper(m, root):
     s.cylinder("servo_top", 6, 5.5, (67, -45, UPPER_TOP + 25.4), m["servo"], parent=servo)
 
     shaft = (67.0, -45.0, UPPER_TOP + 29.5)
+    # the brush must pass the sweep spot, 140 mm ahead of the turning centre (rules.py SWEEP_AT_CM, just past the
+    # dustpan lip): from the shaft that is hypot(140 - 67, 45) = 86 mm away
+    reach = 86.0
     arm = s.part("broom_arm", origin=shaft, parent=root)
     s.cylinder("horn", 3.5, 2.5, (0, 0, 0), m["white"], parent=arm, segments=20)
-    s.box("arm_bar", (60, 5, 3), (30, 0, 1.5), m["white"], arm, bevel_mm=0.8)
-    s.cylinder("arm_rod", 2.2, shaft[2] - 9, (60, 0, -(shaft[2] - 9) / 2 + 1.5), m["steel"], parent=arm, segments=12)
-    s.box("brush_head", (10, 34, 6), (60, 0, -shaft[2] + 11), m["white"], arm, bevel_mm=1)
+    s.box("arm_bar", (reach, 5, 3), (reach / 2, 0, 1.5), m["white"], arm, bevel_mm=0.8)
+    s.cylinder("arm_rod", 2.2, shaft[2] - 9, (reach, 0, -(shaft[2] - 9) / 2 + 1.5), m["steel"], parent=arm, segments=12)
+    s.box("brush_head", (10, 34, 6), (reach, 0, -shaft[2] + 11), m["white"], arm, bevel_mm=1)
     for index in range(9):   # bristle tufts down to the desk
-        s.box(f"bristle_{index}", (7, 2.4, 7.5), (60, -14 + index * 3.5, -shaft[2] + 4.2), m["bristle"], arm)
+        s.box(f"bristle_{index}", (7, 2.4, 7.5), (reach, -14 + index * 3.5, -shaft[2] + 4.2), m["bristle"], arm)
 
     pan = s.part("dustpan", parent=root)
     s.box("pan_floor", (38, 110, 1.5), (106, 0, 4.4), m["white"], pan, rotation=(0, 11, 0))
