@@ -631,7 +631,7 @@ this file is the diary of how it really went.
 
 - **Plan (owner pick, from the product critique):** show the outcome the user cares about ("is my desk clean?")
   instead of the mission's states.
-- **Actual:** (HASH) server: `cleaning_jobs` gets `ash_found` (first good measurement), `ash_left` (last good one),
+- **Actual:** (08fcdf7) server: `cleaning_jobs` gets `ash_found` (first good measurement), `ash_left` (last good one),
   `sweeps` and `photo` (the webcam at the first good measurement, ash outlined, 640 px); an older database gets the
   columns on start. The runner counts them; `GET /api/jobs/{id}/photo.jpg` serves the picture; the end-of-job
   `/ws` event carries the counts. Web: `state/outcome.ts` turns a job into plain words ("Cleaned all 3 ash spots",
