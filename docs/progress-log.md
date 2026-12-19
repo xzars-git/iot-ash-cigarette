@@ -603,7 +603,7 @@ this file is the diary of how it really went.
 ## 2026-12-19 · How it works: real-looking props, still light
 
 - **Plan (owner ask):** the How it works world as realistic as the robot, still smooth on the i3 / 4 GB laptop.
-- **Actual:** (HASH) `models/world/` builds the props by script in Blender, reusing the robot's shapes, merge and
+- **Actual:** (71f0c39) `models/world/` builds the props by script in Blender, reusing the robot's shapes, merge and
   export: an oak desk on steel legs, the C615 on a clamp arm, the PC tower with a glass side (fans, board, cooler,
   RAM, PSU; the server's blocks still drawn inside by the app), the monitor, and a Wi-Fi router for the broker
   spot (the broker card now says Mosquitto runs on the PC and the robot reaches it over Wi-Fi). The lens ring,
