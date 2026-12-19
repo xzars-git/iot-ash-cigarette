@@ -48,18 +48,24 @@ iot-ash-cigarette/
 ├── docs/                     everything you read (code lives elsewhere)
 │   ├── ash-sweeper-plan.md   the full plan: phases, dataset, MQTT topics, deliverables
 │   ├── architecture.md       3-level architecture with sources
+│   ├── backend-blueprint.md  server design: modules, MQTT contract, database, failure modes, build order
+│   ├── backend-api.md        what the server exposes and stores today (REST, /ws, MQTT, tables)
+│   ├── web-app-plan.md       the web app: Dashboard + 3D Simulation "control room"
+│   ├── progress-log.md       plan vs actual for every finished piece of work
 │   ├── shopping-list.md      every part with the reason it was chosen
 │   ├── ash-sweeper-visuals.html  visual overview of the robot and the flow (open in a browser)
 │   └── aruco-explainer.html  how ArUco markers give the robot's position (open in a browser)
 ├── references/               offline datasheets (ESP32-S3, DRV8833, MPU6050, sensors) and pinouts
+├── contracts/asyncapi.yaml   the MQTT contract between server and robot (source of truth)
+├── server/                   PC server: FastAPI + MQTT + SQLite, vision, mission, simulation (server/README.md)
+├── shared/                   ashvision: pixel maths shared by the server and the ML tools
 └── ml/                       one folder per AI model + shared tools
     ├── ash-webcam/           model 1: find ash on the whole desk (webcam)
     ├── ash-robotcam/         model 2: confirm the spot is clean (robot camera)
     └── tools/                dedupe script, annotator app, tests
 ```
 
-Planned folders (see the architecture): `firmware/` (PlatformIO), `server/` (Python vision service),
-`app/` (Flutter dashboard), `contracts/` (AsyncAPI file for the MQTT topics).
+Planned folders: `firmware/` (PlatformIO, the robot) and `web/` (the web app, [docs/web-app-plan.md](docs/web-app-plan.md)).
 
 ## Quick start (ML tools)
 
@@ -89,7 +95,7 @@ More detail: [ml/README.md](ml/README.md) (models and pipeline) and
 | 5 | Localization | ArUco position error under 3 cm |
 | 6-7 | Robot drive, broom | Reaches a target ±3 cm, stops at the table edge, sweeps ash |
 | 8 | Full loop | Ash detected → robot cleans → status sent, no human input |
-| 9-10 | Room sensors, dashboard | Sensor data on MQTT, Flutter dashboard with "Clean now" |
+| 9-10 | Room sensors, web app | Sensor data on MQTT; web Dashboard + 3D Simulation with "Clean now" ([plan](docs/web-app-plan.md)) |
 | 11 | Portfolio | Demo video, model card, wiring diagram |
 
 Details for every phase: [docs/ash-sweeper-plan.md](docs/ash-sweeper-plan.md#2-phases).

@@ -62,13 +62,13 @@ class SimRobot:
     async def command(self, suffix, message):
         """One decoded server → robot command."""
         if suffix == "cmd/stop":
-            self._cancel_motion()
+            self.stop_moving()
             await self.set_state("IDLE")
             return
         if message.cmd_id in self.done_ids:
             return
         self.done_ids.add(message.cmd_id)
-        self._cancel_motion()
+        self.stop_moving()
         self.motion = asyncio.create_task(self._run(suffix, message))
 
     async def set_state(self, state):
@@ -78,21 +78,22 @@ class SimRobot:
 
     async def _run(self, suffix, message):
         try:
-            if suffix == "cmd/goto":
-                await self.set_state("TURNING")
-                await self._move(abs(message.turn_deg) / self.turn_deg_s, turn=message.turn_deg)
-                await self.set_state("DRIVING")
-                await self._move(message.dist_cm / self.speed_cm_s, drive=message.dist_cm)
-            else:
-                await self.set_state("SWEEPING")
-                await self._move(self.sweep_s)
-                self.world.sweep()
-            await self.publish("ack", contracts.Ack(cmd_id=message.cmd_id, result="done"))
-            await self.set_state("IDLE")
-        except Failsafe:
-            log.warning("sim robot: no server heartbeat for %.0f s, stopped", self.failsafe_s)
-            await self.set_state("IDLE")
-        except aiomqtt.MqttError as error:
+            try:
+                if suffix == "cmd/goto":
+                    await self.set_state("TURNING")
+                    await self._move(abs(message.turn_deg) / self.turn_deg_s, turn=message.turn_deg)
+                    await self.set_state("DRIVING")
+                    await self._move(message.dist_cm / self.speed_cm_s, drive=message.dist_cm)
+                else:
+                    await self.set_state("SWEEPING")
+                    await self._move(self.sweep_s)
+                    self.world.sweep()
+                await self.publish("ack", contracts.Ack(cmd_id=message.cmd_id, result="done"))
+                await self.set_state("IDLE")
+            except Failsafe:
+                log.warning("sim robot: no server heartbeat for %.0f s, stopped", self.failsafe_s)
+                await self.set_state("IDLE")
+        except aiomqtt.MqttError as error:   # also from the failsafe's own report: the broker may be the cause
             log.warning("sim robot lost the broker mid-command: %s", error)
 
     async def _move(self, duration_s, turn=0.0, drive=0.0):
@@ -109,7 +110,7 @@ class SimRobot:
     def _report(self):
         self.hub.publish("pose", robot=self.robot_id, state=self.state, **self.world.snapshot())
 
-    def _cancel_motion(self):
+    def stop_moving(self):
         if self.motion is not None and not self.motion.done():
             self.motion.cancel()
 
@@ -120,7 +121,6 @@ async def run(settings, robot):
         try:
             await _session(settings, robot)
         except aiomqtt.MqttError as error:
-            robot.publish = None
             log.warning("sim robot: broker unreachable (%s), retry in 2 s", error)
             await asyncio.sleep(2)
 
@@ -146,6 +146,8 @@ async def _session(settings, robot):
                 await _deliver(robot, message.topic.value, message.payload)
         finally:
             telemetry.cancel()
+            robot.stop_moving()   # like the firmware losing MQTT: stop, and nothing left to report through
+            robot.publish = None
 
 
 async def _deliver(robot, topic, payload):

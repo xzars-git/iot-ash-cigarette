@@ -1,6 +1,8 @@
 """mqtt_link.apply_message decodes robot messages into the store, and drops anything malformed (no broker)."""
 import json
+import tempfile
 import unittest
+from pathlib import Path
 
 from ashserver.mqtt_link import apply_message
 from ashserver.store.db import Store
@@ -50,6 +52,19 @@ class ApplyMessageTest(unittest.TestCase):
             send(self.store, "ashbot/r1/telemetry", {"battery_v": now / 10}, now=now)
         self.assertEqual([row["ts"] for row in self.store.telemetry("r1", since=15.0)], [20.0, 30.0])
 
+
+
+class JobsTest(unittest.TestCase):
+    def test_a_job_left_open_by_a_crash_is_aborted_on_the_next_start(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "jobs.db"
+            store = Store(path)
+            store.start_job("r1", 10.0)          # the server dies here: the job never ends
+            store.close()
+            store = Store(path)                   # next start
+            (job,) = store.jobs()
+            self.assertEqual((job["result"], job["reason"]), ("aborted", "server restarted mid-job"))
+            store.close()
 
 if __name__ == "__main__":
     unittest.main()

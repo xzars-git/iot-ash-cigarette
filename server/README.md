@@ -40,7 +40,7 @@ cd server
 python -m unittest discover -s tests -t .
 ```
 
-No broker needed: contract vs YAML, topic parsing, message decoding into the store, API with a temp database.
+No broker, camera or robot needed: contract vs YAML, message decoding, the mission rules, a full simulated job, API and /ws.
 
 ## Modules
 
@@ -48,7 +48,7 @@ No broker needed: contract vs YAML, topic parsing, message decoding into the sto
 |---|---|
 | `ashserver/contracts.py` | topic names + payload models, mirrors `contracts/asyncapi.yaml` (a test checks they match) |
 | `ashserver/mqtt_link.py` | connect / reconnect, decode robot messages into the store, server heartbeat + last will |
-| `ashserver/store/` | SQLite: `robots`, `telemetry` (the rest of the schema arrives with its build step) |
+| `ashserver/store/` | SQLite: `robots`, `telemetry`, `cleaning_jobs`, `job_events`, `alerts`; aborts jobs a crash left open |
 | `ashserver/api/routes.py` | status, telemetry, jobs, alerts, Clean now / Stop, sim map / reset, token check |
 | `ashserver/api/ws.py` | `/ws`: the live event stream for the web app |
 | `ashserver/events.py` | `Hub`: every part reports what it did (`flow`, `state`, ...); each browser gets a copy |

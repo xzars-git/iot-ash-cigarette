@@ -1,6 +1,7 @@
 # Backend blueprint
 
-Status: proposed (2026-12-18). Nothing here is built yet. It refines the "Server: modular monolith" part of
+Status: designed 2026-12-18; build steps 1-4 built by 2026-12-19 (see section 11), plus a simulation mode.
+What exists today, field by field: [backend-api.md](backend-api.md). It refines the "Server: modular monolith" part of
 [architecture.md](architecture.md) and follows the flow in [ash-sweeper-plan.md](ash-sweeper-plan.md).
 
 The backend is the PC "brain". It sees the desk with the webcam, finds ash (YOLO run 5), locates the robot
@@ -54,17 +55,20 @@ server/
 │   │   ├── detect.py      YOLO run 5 → ash patches (pixels, confidence)
 │   │   ├── localize.py    lens calibration + ArUco solvePnP → robot pose, pixel → robot frame (cm)
 │   │   └── service.py     measure() → Observation (robot pose, ash targets, scene still?, marker seen?)
+│   ├── events.py          Hub: every part reports what it did; each /ws browser gets a copy
 │   ├── mission/
 │   │   ├── machine.py     PURE transition function: (state, event) → (state, effects). No I/O.
-│   │   ├── rules.py       safety rules: dirty streak, cool-down, still scene, step limits
+│   │   ├── rules.py       safety numbers and the steering decision (next_command)
 │   │   └── runner.py      async loop: event queue → machine → carry out effects (publish, measure, store)
+│   ├── sim/               simulation (ASH_SIM=1): World, SimRobot (own MQTT client), SimVision
 │   ├── store/
 │   │   ├── schema.sql     tables (section 7)
 │   │   └── db.py          small functions: add_telemetry, start_job, add_event, map_cells...
 │   └── api/
 │       ├── routes.py      REST (section 8)
-│       └── ws.py          WebSocket hub: pushes state, telemetry, map, alerts
-├── tools/fake_robot.py    plays the robot over MQTT: acks goto after a delay, sends telemetry, can fail on cue
+│       └── ws.py          /ws: streams the Hub's events
+├── tools/fake_robot.py    plays the robot over MQTT (telemetry + heartbeat failsafe)
+├── tools/watch.py         prints the /ws events as sentences (the story log in a terminal)
 └── tests/
 ```
 
@@ -179,22 +183,39 @@ Retention: telemetry older than 90 days is averaged per hour; nothing else grows
 | WS | `/ws` | pushes `{"type": "state" \| "telemetry" \| "map" \| "alert" \| "job", ...}` |
 
 LAN only, one API token in `.env` for the dashboard and the phone.
+Built (2026-12-19): status, telemetry, jobs (list), alerts (list), Clean now, Stop, `/ws`, plus the simulation's
+`/api/map` and `/api/sim/reset`. Still to build: `/api/jobs/{id}`, alerts seen, the photo trigger, `/api/frame.jpg`.
+
+### Simulation (ASH_SIM=1)
+Until the robot exists, `sim/` plays it without touching the mission: `SimRobot` is a separate MQTT client on the
+exact contract (acks, state, telemetry, heartbeat failsafe), and `SimVision` wraps the real measurement with two
+sim-only rules: the paper marker is the robot's start pose (the paper never moves, so real targets are desk points),
+and swept ash counts as cleaned virtually. Swapping in the real robot means turning the flag off; nothing else changes.
 
 ## 9. Failure modes
 
 | Failure | Who notices | What happens |
 |---|---|---|
-| PC or server crashes mid-drive | robot: no heartbeat 3 s | robot stops; on restart the server marks the open job `aborted` |
+| PC or server crashes mid-drive | robot: no heartbeat 3 s | robot stops; on restart the server marks the open job `aborted` (built: `Store` start) |
 | Broker down | both sides | robot stops (heartbeat); server retries with backoff, API shows "broker offline" |
 | Robot offline (battery, Wi-Fi) | broker publishes its last will | job aborted, alert |
 | Marker not seen | `measure()` | PAUSED, robot stays still; after 30 s → ABORTED + alert |
-| Hand or moving object in view | scene-still check | PAUSED until still for 5 s |
+| Hand or moving object in view | scene-still check | PAUSED, re-measured every 1 s (each measure checks 0.5 s of stillness) |
 | Goto not acked in 10 s | mission | `cmd/stop`, ABORTED |
 | Edge / lift event | robot stops itself, then tells the server | ABORTED, alert, cell marked no-go |
-| Same target fails twice | mission | target skipped, logged |
+| Same target fails twice | mission | built as: 2 failed steps in a row → ABORTED (skipping needs target identity) |
 | Model crash / camera unplugged | vision thread | mission refuses to start jobs; `/api/status` says why |
 | Duplicate MQTT delivery | robot / server | `cmd_id` dedupe; acks for unknown ids are ignored |
 | SQLite locked | store | WAL + one writer at a time; a failed write is logged, the mission does not stop for it |
+| Stop sent while the broker blips | runner | the stop is kept and resent every 1 s until the broker takes it (built) |
+| Camera read or model call hangs | runner | a measurement over 10 s counts as unusable: PAUSED, then ABORTED after 30 s (built) |
+
+Known limits, accepted for now (review 2026-12-19):
+- The ack timeout and `cmd_id` use the wall clock: a clock jump on the PC (NTP) could delay a timeout or repeat an
+  id. Fix when it matters: `time.monotonic()` for timeouts and a counter for ids.
+- uvicorn logs the `/ws` path with `?token=`: fine on a LAN, move the token to the first message if the API leaves it.
+- On shutdown a running measurement thread may outlive the store and log one error. No stop is sent on shutdown:
+  the robot's 3 s heartbeat failsafe stops it, and the next start marks the job aborted.
 
 ## 10. Testing
 

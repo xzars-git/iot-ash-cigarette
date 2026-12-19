@@ -2,11 +2,13 @@
 import asyncio
 import sqlite3
 import unittest
+from unittest import mock
 
 import aiomqtt
 
 from ashserver import contracts
 from ashserver.events import Hub
+from ashserver.mission import runner as runner_module
 from ashserver.mission.runner import Runner
 from ashserver.mqtt_link import Link
 from ashserver.store.db import Store
@@ -55,6 +57,44 @@ class RunnerSurvivesTest(unittest.IsolatedAsyncioTestCase):
             task.cancel()
             store.close()
 
+
+
+class FlakyLink(RecordingLink):
+    """The broker is gone for the first send, back for the next."""
+
+    async def send(self, robot_id, suffix, message):
+        if not self.sent and not getattr(self, "failed", False):
+            self.failed = True
+            raise ConnectionError("broker not connected")
+        await super().send(robot_id, suffix, message)
+
+
+class RetryAndTimeoutTest(unittest.IsolatedAsyncioTestCase):
+    async def test_a_stop_that_could_not_be_sent_is_sent_again(self):
+        link, store = FlakyLink(), Store(":memory:")
+        runner = Runner(store, Hub(), link, measure=None)
+        with mock.patch.object(runner_module, "TICK_S", 0.01):
+            task = asyncio.create_task(runner.run())
+            try:
+                runner.stop("r1")
+                for _ in range(100):
+                    await asyncio.sleep(0.01)
+                    if link.sent:
+                        break
+                self.assertEqual(link.sent, ["cmd/stop"])
+            finally:
+                task.cancel()
+                store.close()
+
+    async def test_a_stuck_measurement_becomes_an_unusable_observation(self):
+        async def stuck():
+            await asyncio.sleep(60)
+
+        runner = Runner(Store(":memory:"), Hub(), RecordingLink(), stuck)
+        with mock.patch.object(runner_module, "MEASURE_TIMEOUT_S", 0.01):
+            await runner._measure(0)
+        measured = runner.queue.get_nowait()
+        self.assertIn("timed out", measured.observation.reason)
 
 if __name__ == "__main__":
     unittest.main()

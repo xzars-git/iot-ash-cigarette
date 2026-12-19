@@ -431,3 +431,22 @@ this file is the diary of how it really went.
   on REST and /ws, stale measurements after a stop (the machine ignores them).
 - **Next:** the live sim test on the laptop (server/README.md, "Mission and simulation").
 
+## 2026-12-19 · Docs brought up to date + second backend review
+
+- **Plan:** while the owner sets up the laptop live test: update every doc that drifted from the code, check the
+  architecture against the blueprint, and run a bug review (pstack thermo-nuclear-review) of the backend changes.
+- **Actual:**
+  - New `docs/web-app-plan.md` (the approved web app decisions, now in the repo). Updated README (repo map, roadmap),
+    architecture.md (status, `web/` replaces Flutter, real server packages), backend-blueprint.md (status, modules,
+    simulation, built API, failure modes, known limits), ash-sweeper-plan.md (phase 10), CLAUDE.md (project map),
+    server/README.md.
+  - Architecture check found one gap: a job left open by a crash stayed "running". The store now aborts open jobs
+    at start (blueprint section 9).
+  - The review found no critical bugs; fixed: a stop lost to a broker blip is resent each second; a measurement over
+    10 s counts as unusable; late measurements are cancelled when a job ends; `/ws` notices a closed tab without
+    waiting for an event; the sim robot stops moving when its broker drops. Accepted limits are listed in the blueprint.
+- **Result:** 70 server tests pass (failing first: open-job abort, stop resend, measurement timeout).
+- **Drift:** the `/ws` close fix has no unit test: FastAPI's TestClient cancels the handler itself, so a test passed
+  on the old code too and was removed. It is checked in the live run (Ctrl-C with `tools.watch` attached).
+- **Next:** the owner's live sim test on the laptop, then Phase B (web app shell + Dashboard).
+

@@ -31,6 +31,9 @@ class Store:
         with self.lock, self.conn:
             self.conn.execute("PRAGMA journal_mode=WAL")
             self.conn.executescript(SCHEMA.read_text(encoding="utf-8"))
+            # blueprint section 9: a crash mid-job leaves it open; the robot already stopped (no heartbeat)
+            self.conn.execute("UPDATE cleaning_jobs SET ended = started, result = 'aborted', "
+                              "reason = 'server restarted mid-job' WHERE ended IS NULL")
 
     def close(self):
         with self.lock:

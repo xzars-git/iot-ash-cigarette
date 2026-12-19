@@ -25,6 +25,7 @@ from .machine import (Acked, BeginJob, CleanNow, EndJob, Measure, Measured, Miss
 
 log = logging.getLogger(__name__)
 TICK_S = 1.0
+MEASURE_TIMEOUT_S = 10.0   # a normal measurement takes ~1 s; longer means the camera or model is stuck
 
 
 class Runner:
@@ -36,6 +37,7 @@ class Runner:
         self.robot_id = self.job_id = self.last_observation = None
         self.queue = asyncio.Queue()
         self.measuring = set()   # running measurement tasks, kept so they are not garbage-collected mid-run
+        self.unsent_stop = None  # a stop the broker did not take: resent every tick until it goes out
 
     # ---- inputs (called on the event loop) ----
     def clean_now(self, robot_id):
@@ -116,10 +118,18 @@ class Runner:
         try:
             await self.link.send(self.robot_id, effect.suffix, effect.message)
         except ConnectionError as error:
-            # nothing to undo: no ack will come, so the ack timeout aborts the job and retries the stop
+            # a lost goto or sweep needs nothing: no ack comes, so the ack timeout aborts the job and sends a stop.
+            # A lost stop has no such second chance (the machine is already IDLE), so it is kept and resent.
             log.warning("could not send %s: %s", effect.suffix, error)
+            if effect.suffix == "cmd/stop":
+                self.unsent_stop = effect
+            return
+        if effect.suffix == "cmd/stop":
+            self.unsent_stop = None
 
     async def _end_job(self, effect):
+        for task in self.measuring:
+            task.cancel()   # a late result must not walk into the next job
         now = time.time()
         await asyncio.to_thread(self.store.end_job, self.job_id, now, effect.result, effect.reason)
         if effect.result != "done":
@@ -139,7 +149,9 @@ class Runner:
         await asyncio.sleep(delay_s)
         self.hub.flow("mission", "vision", "measure")
         try:
-            seen = await self.measure()
+            seen = await asyncio.wait_for(self.measure(), MEASURE_TIMEOUT_S)
+        except asyncio.TimeoutError:   # a stuck camera read: the job pauses, then aborts after the pause limit
+            seen = Observation(time.time(), False, False, (), (), f"vision timed out after {MEASURE_TIMEOUT_S:.0f} s")
         except Exception as error:   # a model or camera crash must pause the job, not kill the runner
             log.exception("measurement failed")
             seen = Observation(time.time(), False, False, (), (), f"vision error: {error}")
@@ -151,6 +163,8 @@ class Runner:
     async def _tick(self):
         while True:
             await asyncio.sleep(TICK_S)
+            if self.unsent_stop is not None:
+                await self._safely(self._send(self.unsent_stop))
             self.queue.put_nowait(Tick(time.time()))
 
 

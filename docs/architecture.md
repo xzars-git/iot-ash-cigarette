@@ -1,6 +1,7 @@
 # Architecture
 
-Status: proposed (2026-12-16). Nothing below is built yet.
+Status: proposed 2026-12-16; the server, the contract and the ML tools are built since (2026-12-19).
+What exists today: [backend-api.md](backend-api.md); server design: [backend-blueprint.md](backend-blueprint.md).
 Items marked **(judgement)** are design choices without a direct source.
 
 ## Level 1: where the "brain" lives
@@ -29,7 +30,8 @@ iot-ash-cigarette/
 │   ├── tools/       # label tool, burst dedupe, training scripts
 │   ├── data/        # label .txt + data.yaml only (photos are git-ignored)
 │   └── models/      # *.pt git-ignored; README with download link
-├── app/             # Flutter: trigger + dashboard
+├── web/             # web app: Dashboard + 3D Simulation (planned, docs/web-app-plan.md)
+├── shared/          # ashvision: pixel maths shared by server/ and ml/tools/
 ├── contracts/       # asyncapi.yaml: the single source of truth for MQTT topics and payloads
 ├── docs/            # plan, visuals, shopping list, references/
 └── README.md
@@ -63,11 +65,13 @@ Sources:
 | `comms_task` | medium | MQTT in/out |
 | `sensor_task` | low | Telemetry every 5 s |
 
-**Server: modular monolith.** One module per stage (`capture.py`, `detect.py`, `localize.py`, `plan.py`, `mqtt_link.py`)
-with an orchestrator state machine in `main.py`. Each module is testable with dataset photos, no robot needed. No microservices or Docker.
+**Server: modular monolith.** One package per job: `vision/` (camera, detect, localize, measure), `mission/`
+(a pure state machine + its runner), `mqtt_link.py`, `store/`, `api/`, and `sim/` (a virtual robot until the real
+one exists). Each part is testable without the robot. No microservices or Docker.
 Full design: [backend-blueprint.md](backend-blueprint.md).
 
-**App: Flutter** with `mqtt_client`.
+**Web app** (replaces the Flutter idea, 2026-12-19): React + TypeScript, talks only to the server (REST + `/ws`),
+never to the broker, so the mission's safety rules apply to every job. Plan: [web-app-plan.md](web-app-plan.md).
 
 Sources:
 - FreeRTOS priorities: https://FreeRTOS.org/RTOS-task-priority.html · https://docs.espressif.com/projects/esp-idf/en/v5.0.1/esp32s2/api-guides/freertos-smp.html

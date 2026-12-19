@@ -176,7 +176,7 @@ Each phase ends with a check I can demo.
 | 7 | Broom + confirm | Servo PWM, close-up check | Robot camera confirms ash, servo sweeps it into the dustpan |
 | 8 | Full loop | Integration, state machine | Ash detected → robot cleans → status sent, with no human input |
 | 9 | Room sensors + scheduler | I2C, deep sleep, MOSFET switching | AHT20/BMP280, MQ-135, INA219 data on MQTT every wake |
-| 10 | Dashboard | Flutter or web, MQTT client | Desk grid map, history, battery, "Clean now" button work |
+| 10 | Dashboard | Web app via the server (REST + /ws), not an MQTT client: [web-app-plan.md](web-app-plan.md) | Desk grid map, history, battery, "Clean now" button work |
 | 11 | Portfolio | Docs, video, metrics | README + demo video + architecture diagram published on GitHub |
 
 **Stretch goals:** TinyML on ESP32-S3, docking/charging station, ESP-NOW instead of Wi-Fi.
