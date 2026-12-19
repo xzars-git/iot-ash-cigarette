@@ -1,5 +1,6 @@
 fastapi>=0.115
 uvicorn>=0.30
+websockets>=12   # uvicorn needs it to serve /ws; FastAPI's TestClient does not, so the tests cannot catch it missing
 aiomqtt==2.3.0
 pydantic>=2.7
 pyyaml>=6.0

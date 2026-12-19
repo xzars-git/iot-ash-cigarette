@@ -112,8 +112,12 @@ It needs vision on and a robot online. Until the robot exists, the simulation pl
 1. Mosquitto running, the C615 found (`--probe` above), the paper marker on the desk where the robot "starts".
 2. `$env:ASH_SIM = '1'; $env:ASH_CAMERA_INDEX = '<index>'` then `python -m ashserver`.
    This turns vision on and starts a virtual robot `sim-1` that connects to the broker like the firmware will.
-3. Pour ash, then `POST /api/jobs` (the web app's Clean now). Watch `/ws` or the log: real `cmd/goto` steps,
-   acks, the sweep, then "desk clean". `POST /api/sim/reset` puts the robot back on the marker for the next try.
+3. Pour ash, then in a second terminal `python -m tools.watch --clean`: it presses Clean now and prints each
+   step as a sentence (measurements, the real `cmd/goto` messages and acks, the sweep, then "desk clean").
+   `POST /api/sim/reset` (or http://127.0.0.1:8000/docs) puts the robot back on the marker for the next try.
+
+On another PC (the laptop): clone the repo, run the Setup above, and copy the model file
+`ml/ash-webcam/runs/train-yolo11n-seg-live/weights/model-ash-detector.pt` (git-ignored, 6 MB) to the same path.
 
 Two sim-only rules, clearly not real: the paper marker is only the robot's **start** (after that its position
 comes from the simulation), and swept ash counts as **cleaned virtually** (your real ash stays on the desk).
