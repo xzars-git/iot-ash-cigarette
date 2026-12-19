@@ -64,3 +64,11 @@ if __name__ == "__main__":
         asyncio.run(watch(args.url, args.token, args.clean))
     except KeyboardInterrupt:
         pass
+    except OSError:   # connection refused: the usual first-run mistake, so say it in words, not a traceback
+        raise SystemExit(f"No server at {args.url}. Start it first in another terminal (from server/):
+"
+                         "  PowerShell:  $env:ASH_SIM = '1'; python -m ashserver
+"
+                         "  cmd:         set ASH_SIM=1 && python -m ashserver
+"
+                         'then wait for "vision on" and "connected to broker", and run this again.')
