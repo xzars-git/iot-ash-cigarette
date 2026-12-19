@@ -579,3 +579,23 @@ this file is the diary of how it really went.
   was too small to click: it got an invisible hit area like the webcam.
 - **Next:** on the laptop, check the real-size robot on the real desk in the AR view; measure the parts when they
   arrive and correct the sizes.
+
+## 2026-12-19 · A more realistic robot that stays light on a low-end laptop
+
+- **Plan (owner ask):** the robot as realistic as possible, still smooth on an i3 10th gen with 4 GB RAM and
+  Intel UHD graphics. On that GPU the cost is draw calls and pixels, not triangles: add detail, then merge.
+- **Actual:** (HASH) `models/robot/details.py`: SMD resistors and capacitors on the boards, jumper wires that leave
+  black Dupont housings standing on the real header pins, the servo's brown/red/orange cable, red/black motor
+  leads from solder tabs. `merge.py`: one mesh per material (the wheels and broom arm merged only within
+  themselves, so they still move); each part keeps its node with its box in `extras.bbox` for the callouts.
+  Metals back to real metal. Web: `scene/Studio.tsx`, a 64 px studio environment rendered once (reflections,
+  no shadow maps), one key light, pixel ratio capped at 1.5 and dropped to 1 when the frame rate falls; a soft
+  shadow patch under the robot (one textured plane); the swept spots drawn with instancing (one draw call).
+- **Result:** robot 206 → 30 draw calls, 12.5k → 21k triangles, 482 → 686 kB. Whole Live AR frame (demo):
+  40 draw calls, 22k triangles. A budget test now fails above 40 draw calls, 80k triangles or 1.5 MB.
+  19 Vitest tests pass.
+- **Drift:** the LED is found by its material (`led_green`), not a node, because merging removes per-part
+  meshes. The swept spots were one draw call each and grew all job long; found while measuring, fixed the same
+  way. The frame rate could not be measured here (the browser pane was hidden, which throttles it).
+- **Next:** on the laptop, look at the fps caption on Live and the feel of How it works; then the How it works
+  world in the same style.

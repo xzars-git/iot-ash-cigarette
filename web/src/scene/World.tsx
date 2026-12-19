@@ -13,6 +13,7 @@ import { FOCI, type Focus } from "./layout";
 import { Packets } from "./Packets";
 import { Broker, Desk, Screen, ServerCase, Webcam } from "./Props";
 import { Robot } from "./Robot";
+import { MAX_DPR, Studio } from "./Studio";
 
 interface Props {
   state: LiveState;
@@ -23,9 +24,8 @@ interface Props {
 export function World({ state, focus, onFocus }: Props) {
   const robot = useRef<THREE.Group>(null);
   return (
-    <Canvas camera={{ position: FOCI.world.position, fov: 45, near: 0.05 }} dpr={[1, 2]}>
-      <ambientLight intensity={0.7} />
-      <directionalLight position={[5, 12, 8]} intensity={1.4} />
+    <Canvas camera={{ position: FOCI.world.position, fov: 45, near: 0.05 }} dpr={[1, MAX_DPR]}>
+      <Studio />
       <CameraRig focus={focus} robot={robot} />
       <Desk ash={state.ash} swept={state.pose?.swept ?? []} />
       <Webcam last={state.active.webcam} onSelect={() => onFocus("webcam")} />

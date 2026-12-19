@@ -5,7 +5,8 @@ sensors, the status LED and the jumper wires. Sizes are the usual module sizes (
 Where it sits:  build_robot.py ──▶ parts_top.py ──shapes.py──▶ Blender scene ──▶ robot.glb
 """
 import shapes as s
-from parts_frame import LOWER_Z, PLATE_T, UPPER_Z, module
+from details import header_pin, jumper, motor_leads, servo_cable, smd_row
+from parts_frame import LOWER_Z, PLATE_T, UPPER_Z, WHEEL_R, module
 
 LOWER_TOP, UPPER_TOP = LOWER_Z + PLATE_T, UPPER_Z + PLATE_T
 
@@ -36,6 +37,8 @@ def brain(m, root):
         s.box(f"s3_usb_{y}", (7.4, 9, 3.2), (-8, y, board_z + 2.4), m["steel"], group, bevel_mm=0.8)
     for x, y in ((2, -10), (2, 10)):
         s.box(f"s3_button_{y}", (3.5, 3.5, 1.5), (x, y, board_z + 1.5), m["steel"], group)
+    for x in (6.0, 9.0):   # the regulator's caps and resistors between the USB ports and the module
+        smd_row(f"s3_{x}", m, group, x, 0, board_z + 0.8, 5, 3.2)
 
     camera = s.part("camera", parent=root)
     s.box("cam_bracket", (3, 14, 18), (63, 0, UPPER_TOP + 9), m["plastic_black"], camera)
@@ -58,7 +61,7 @@ def modules(m, root):
            chips=[((4, 4), (2, 0))], pins=8)
     module(m, root, "aht20", (12, 16), (74, 42, UPPER_TOP + 0.8),
            chips=[((3, 3), (1.5, 3)), ((2.5, 2), (1.5, -3))], pins=4)
-    mq = module(m, root, "mq135", (32, 22), (-98, 30, UPPER_TOP + 0.8), chips=[((5, 4), (-9, 0))])
+    mq = module(m, root, "mq135", (32, 22), (-98, 30, UPPER_TOP + 0.8), chips=[((5, 4), (-9, 0))], pins=4, smd=0)
     s.cylinder("mq135_base", 10.5, 4, (-94, 30, UPPER_TOP + 3.6), m["plastic_black"], parent=mq)
     s.cylinder("mq135_can", 9.5, 13, (-94, 30, UPPER_TOP + 12), m["steel"], parent=mq, segments=40)
 
@@ -108,18 +111,34 @@ def status_led(m, root):
 
 
 def wires(m, root):
+    """Jumpers from the ESP32 board to each module's header, the servo cable, and both motors' leads.
+
+    Pin positions come from the same sizes modules() uses (header_pin), so a wire always lands on its header.
+    """
     group = s.part("wires", parent=root)
-    z = UPPER_TOP + 11
-    paths = [
-        ("wire_mpu", "wire_yellow", [(10, 12, z), (2, 28, z + 14), (-18, 36, z + 8), (-28, 34, UPPER_TOP + 3)]),
-        ("wire_aht", "wire_blue", [(46, 12, z), (60, 30, z + 12), (70, 40, z + 4), (74, 48, UPPER_TOP + 3)]),
-        ("wire_servo", "wire_red", [(46, -12, z), (52, -26, z + 10), (56, -40, z + 6), (54, -45, UPPER_TOP + 14)]),
-        ("wire_mq", "wire_black", [(-2, 12, z), (-40, 30, z + 18), (-80, 34, z + 10), (-110, 30, UPPER_TOP + 3)]),
-        ("wire_power", "wire_red", [(-60, -30, UPPER_TOP + 9), (-75, -60, UPPER_TOP - 6), (-70, -70, LOWER_TOP + 12), (-40, -25, LOWER_TOP + 8)]),
-        ("wire_drv", "wire_yellow", [(30, 12, z), (40, 60, UPPER_TOP + 4), (34, 66, LOWER_TOP + 12), (20, 40, LOWER_TOP + 3)]),
+    board = UPPER_TOP + 10.1   # top of the S3 board
+    upper, lower = UPPER_TOP + 0.8, LOWER_TOP + 0.8   # module board centres on each plate
+    jumpers = [
+        ("wire_mpu", "wire_yellow", (10, 12, board), [(2, 28, UPPER_TOP + 30), (-20, 32, UPPER_TOP + 26)],
+         header_pin((-28, 30, upper), (16, 21), 8, 2)),
+        ("wire_aht", "wire_blue", (46, 12, board), [(58, 28, UPPER_TOP + 28)],
+         header_pin((74, 42, upper), (12, 16), 4, 1)),
+        ("wire_mq", "wire_black", (-2, 12, board), [(-40, 30, UPPER_TOP + 34), (-90, 30, UPPER_TOP + 30)],
+         header_pin((-98, 30, upper), (32, 22), 4, 1)),
+        # down to the lower plate: out past the upper plate's edge, then in between the plates
+        ("wire_power", "wire_red", (-62, -30, UPPER_TOP + 8.5),
+         [(-75, -70, UPPER_TOP + 20), (-60, -84, UPPER_TOP - 8), (0, -80, LOWER_TOP + 22)],
+         header_pin((25, -36, lower), (25.5, 22.3), 6, 0)),
+        ("wire_drv", "wire_yellow", (30, 12, board), [(36, 60, UPPER_TOP + 24), (40, 82, UPPER_TOP - 4),
+                                                       (24, 60, LOWER_TOP + 22)],
+         header_pin((20, 32, lower), (18.5, 16), 6, 2)),
     ]
-    for name, color, points in paths:
-        s.wire(name, points, m[color], group)
+    for name, color, start, middle, end in jumpers:
+        jumper(name, m, color, group, start, middle, end)
+    servo_cable(m, group, servo_side=(50.6, -45, UPPER_TOP + 4), board_pin=(46, -12, board))
+    for sign in (1, -1):
+        motor_leads(m, group, sign, can_end_x=-42.5, can_y=sign * 62, can_z=WHEEL_R,
+                    board_xy=(27, 32 + sign * 4), board_z=LOWER_TOP + 0.8)
 
 
 def build_top(m, root):

@@ -3,11 +3,13 @@ web/public/models/robot.glb for the web app (the AR view and the How it works x-
 
     blender --background --python models/robot/build_robot.py -- [--preview folder]
 
-Where it sits:  build_robot.py ──▶ parts_frame.py + parts_top.py ──shapes.py──▶ Blender ──glTF──▶ robot.glb
+Where it sits:  build_robot.py ──▶ parts_frame.py + parts_top.py (+ details.py) ──shapes.py──▶ Blender
+                ──merge.py (one mesh per material)──▶ glTF ──▶ robot.glb
 
 Contract with the web app (web/src/scene/Robot.tsx; keep these names): `wheel_L`, `wheel_R` spin about their local
 Y axis (the axle; three.js: local Z), `broom_arm` swings about its local Z axis (the servo shaft; three.js: local Y),
-`led_status` pulses; the part group names are listed in web/src/scene/parts.ts. Units: metres in the file.
+the material `led_green` pulses; the part group names are listed in web/src/scene/parts.ts, each with its box in
+`extras.bbox`. Units: metres in the file.
 """
 import math
 import sys
@@ -19,6 +21,7 @@ from mathutils import Vector
 sys.path.insert(0, str(Path(__file__).parent))
 import shapes as s  # noqa: E402  (Blender's Python only finds these after the path line)
 from parts_frame import caster, chassis, colors, drive_side  # noqa: E402
+from merge import merge_by_material  # noqa: E402
 from parts_top import build_top  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[2] / "web/public/models/robot.glb"
@@ -36,6 +39,7 @@ def build():
         drive_side(m, root, side)
     caster(m, root)
     build_top(m, root)
+    merge_by_material(root)
     s.apply_scale_to_metres(root)
     return root
 

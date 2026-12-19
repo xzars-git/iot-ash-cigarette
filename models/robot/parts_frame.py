@@ -6,6 +6,7 @@ Where it sits:  build_robot.py ──▶ parts_frame.py + parts_top.py ──sha
 import math
 
 import shapes as s
+from details import smd_row
 
 WHEEL_R, WHEEL_W, WHEEL_Y = 32.5, 26.0, 89.0   # TT-kit wheel: 65 mm, its centre plane outside the plate
 LOWER_Z, UPPER_Z, PLATE_T = 44.0, 77.0, 3.0     # plate bottoms: lower clears the motors, 30 mm brass posts
@@ -19,13 +20,14 @@ def colors():
         "acrylic": s.material("acrylic", c("#cfe6ef"), roughness=0.08, alpha=0.35),
         "yellow": s.material("tt_yellow", c("#f2c21b"), roughness=0.45),
         "rubber": s.material("rubber", c("#1b1b1b"), roughness=0.9),
-        # metallic 0.5, not 1: the web scene has no reflections to show, and full metal renders black there
-        "brass": s.material("brass", c("#c9a24a"), metallic=0.5, roughness=0.4),
-        "steel": s.material("steel", c("#b9bcc0"), metallic=0.5, roughness=0.35),
+        # real metal (metallic 1): the web scene lights it with a small studio environment, so it reflects
+        "brass": s.material("brass", c("#c9a24a"), metallic=1.0, roughness=0.35),
+        "steel": s.material("steel", c("#c4c7cb"), metallic=1.0, roughness=0.3),
         "pcb_blue": s.material("pcb_blue", c("#1f4fa3"), roughness=0.55),
         "pcb_black": s.material("pcb_black", c("#141414"), roughness=0.5),
         "chip": s.material("chip", c("#0c0c0c"), roughness=0.4),
-        "gold": s.material("gold", c("#d4a640"), metallic=0.5, roughness=0.35),
+        "gold": s.material("gold", c("#d4a640"), metallic=1.0, roughness=0.3),
+        "smd_cap": s.material("smd_cap", c("#b48a5c"), roughness=0.5),
         "plastic_black": s.material("plastic_black", c("#222222"), roughness=0.6),
         "cell": s.material("cell_wrap", c("#1d8a8a"), roughness=0.35),
         "white": s.material("white_plastic", c("#e8e6e1"), roughness=0.5),
@@ -36,6 +38,8 @@ def colors():
         "wire_black": s.material("wire_black", c("#1e1e1e"), roughness=0.6),
         "wire_yellow": s.material("wire_yellow", c("#e8c22a"), roughness=0.6),
         "wire_blue": s.material("wire_blue", c("#2d6fd6"), roughness=0.6),
+        "wire_brown": s.material("wire_brown", c("#6b3f22"), roughness=0.6),
+        "wire_orange": s.material("wire_orange", c("#e8822a"), roughness=0.6),
     }
 
 
@@ -60,6 +64,8 @@ def drive_side(m, root, side):
     s.cylinder(f"can_{tag}", 10.0, 30, (-27, y_body, WHEEL_R), m["steel"], axis="X", parent=motor)
     s.cylinder(f"shaft_{tag}", 2.7, 24, (0, sign * 80, WHEEL_R), m["white"], axis="Y", parent=motor, segments=12)
     s.box(f"bracket_{tag}", (8, 22, 12), (6.5, y_body, LOWER_Z - 6), m["acrylic"], motor)
+    for dy in (-3.0, 3.0):   # the two solder tabs on the can's back, where the leads go
+        s.box(f"tab_{tag}_{dy}", (0.4, 2.2, 5), (-42.2, y_body + dy, WHEEL_R + 2), m["brass"], motor)
 
     wheel = s.part(f"wheel_{tag}", origin=(0, sign * WHEEL_Y, WHEEL_R), parent=root)
     s.cylinder(f"tire_{tag}", WHEEL_R, WHEEL_W, (0, 0, 0), m["rubber"], axis="Y", parent=wheel, segments=48, bevel_mm=3)
@@ -81,8 +87,8 @@ def caster(m, root):
     s.cylinder("caster_post", 3, LOWER_Z - 24, (-108, 0, (24 + LOWER_Z) / 2), m["brass"], parent=group, segments=6)
 
 
-def module(m, root, name, size, center, color="pcb_blue", chips=(), pins=0):
-    """A breakout module: board, chips on top, a header along its short edge."""
+def module(m, root, name, size, center, color="pcb_blue", chips=(), pins=0, smd=4):
+    """A breakout module: board, chips on top, a header along its short edge, a column of SMD parts beside it."""
     group = s.part(name, parent=root)
     s.box(f"{name}_board", (size[0], size[1], 1.6), center, m[color], group, bevel_mm=0.4)
     top = center[2] + 0.8
@@ -92,4 +98,6 @@ def module(m, root, name, size, center, color="pcb_blue", chips=(), pins=0):
     if pins:
         start = (center[0] - size[0] / 2 + 1.5, center[1] - 1.27 * (pins - 1), top + 1.25)
         s.pin_row(f"{name}_pins", start, 2.54, pins, m["gold"], m["plastic_black"], group, axis="Y")
+    if smd:
+        smd_row(name, m, group, center[0] - size[0] / 2 + 5.5, center[1], top, smd, size[1] / (smd + 1))
     return group

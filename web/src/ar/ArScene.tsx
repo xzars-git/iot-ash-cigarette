@@ -14,8 +14,9 @@ import type { AshPoint, Pose } from "../api/types";
 import { Label } from "../scene/Label";
 import { deskToWorld, type Vec3 } from "../scene/layout";
 import { COLORS } from "../scene/look";
-import { Desk } from "../scene/Props";
+import { Desk, SweptSpots } from "../scene/Props";
 import { Robot } from "../scene/Robot";
+import { Studio } from "../scene/Studio";
 import type { LiveState } from "../state/live";
 
 const GRID_CM: [number, number] = [40, 30]; // half extents around the marker: the part of the desk the robot uses
@@ -27,17 +28,11 @@ export function ArScene({ state, picture }: { state: LiveState; picture: boolean
   const swept = state.pose?.swept ?? [];
   return (
     <>
-      <ambientLight intensity={0.8} />
-      <directionalLight position={[2, 8, 4]} intensity={1.3} />
+      <Studio />
       {picture ? (
         <>
           <DeskGrid />
-          {swept.map(([x, y], index) => (
-            <mesh key={index} position={deskToWorld(x, y, 0.01)} rotation={[-Math.PI / 2, 0, 0]}>
-              <circleGeometry args={[0.5, 32]} />
-              <meshBasicMaterial color={COLORS.accent} transparent opacity={0.22} depthWrite={false} />
-            </mesh>
-          ))}
+          <SweptSpots swept={swept} opacity={0.22} />
           {state.ash.map((point, index) => <AshRing key={index} point={point} />)}
         </>
       ) : <Desk ash={state.ash} swept={swept} />}

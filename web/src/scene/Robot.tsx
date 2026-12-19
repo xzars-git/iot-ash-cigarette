@@ -3,9 +3,11 @@
  * real size), loaded from /models/robot.glb. It glides to each live pose (one every 100 ms); its wheels roll by the
  * distance each one really travels (so turning in place spins them opposite ways), the broom arm swings while it
  * sweeps, and the status LED pulses. Zoomed in ("x-ray"), each part gets a numbered callout (the list: parts.ts).
+ * A soft dark patch under it stands in for a shadow: real-time shadow maps cost a second render a frame.
  *
  * Data flow: LiveState.pose / robotState ──props──▶ Robot ──groupRef──▶ Packets + CameraRig (where the robot is now)
- * Model contract (models/robot/build_robot.py): nodes wheel_L, wheel_R, broom_arm, led_status, and every PARTS node.
+ * Model contract (models/robot/build_robot.py): nodes wheel_L, wheel_R, broom_arm, the material led_green, and every
+ * PARTS node with its box in userData.bbox (the parts are merged into one mesh per material, so a node has no mesh).
  */
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
@@ -42,6 +44,11 @@ export function Robot({ pose, state, xray, groupRef, onSelect }: Props) {
   return (
     <group ref={groupRef} {...(onSelect ? clickable(onSelect) : {})}>
       <primitive object={model} scale={METRES} />
+      <mesh position={[-0.2, 0.003, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={-1}>
+        {/* the plates' footprint (21 x 15 cm, centred 2 cm behind the turning centre) plus a soft edge */}
+        <planeGeometry args={[2.9, 2.3]} />
+        <meshBasicMaterial map={shadowTexture()} color="#000" transparent opacity={0.55} depthWrite={false} />
+      </mesh>
       {onSelect && (
         // the real-size robot is small from the default view: an invisible ball makes it easy to click
         <mesh position={[0, 0.6, 0]}>
@@ -58,16 +65,39 @@ export function Robot({ pose, state, xray, groupRef, onSelect }: Props) {
 
 useGLTF.preload(MODEL_URL);
 
-/** Where each PARTS callout sits: just above the top of its part, in world units (numbers short: no pile-ups). */
+/** Where each PARTS callout sits: just above the top of its part's box, in world units. */
 function calloutsOf(model: THREE.Object3D): Vec3[] {
-  model.updateMatrixWorld(true);
   return PARTS.map(({ node }) => {
-    const part = model.getObjectByName(node);
-    if (!part) return [0, 0, 0];
-    const box = new THREE.Box3().setFromObject(part);
-    const centre = box.getCenter(new THREE.Vector3());
-    return [centre.x * METRES, box.max.y * METRES + 0.08, centre.z * METRES];
+    const box = model.getObjectByName(node)?.userData.bbox as number[] | undefined;
+    if (!box) return [0, 0, 0];
+    const [minX, , minZ, maxX, maxY, maxZ] = box;
+    return [((minX + maxX) / 2) * METRES, maxY * METRES + 0.08, ((minZ + maxZ) / 2) * METRES];
   });
+}
+
+let shadow: THREE.Texture | undefined;
+/** A radial fade, white in the middle to clear at the edge, drawn once on a 64 px canvas and shared. */
+function shadowTexture(): THREE.Texture {
+  if (shadow) return shadow;
+  const canvas = Object.assign(document.createElement("canvas"), { width: 64, height: 64 });
+  const paint = canvas.getContext("2d")!;
+  const fade = paint.createRadialGradient(32, 32, 6, 32, 32, 32);
+  fade.addColorStop(0, "rgba(255,255,255,1)");
+  fade.addColorStop(1, "rgba(255,255,255,0)");
+  paint.fillStyle = fade;
+  paint.fillRect(0, 0, 64, 64);
+  shadow = new THREE.CanvasTexture(canvas);
+  return shadow;
+}
+
+/** The status LED's material: found by name, since merging joins the LED with nothing else of its colour. */
+function ledOf(model: THREE.Object3D): THREE.MeshStandardMaterial | undefined {
+  let led: THREE.MeshStandardMaterial | undefined;
+  model.traverse((child) => {
+    const material = (child as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+    if (material?.name === "led_green") led = material;
+  });
+  return led;
 }
 
 /** Every frame: glide to the newest pose, roll each wheel by its own travel, swing the broom, pulse the LED. */
@@ -76,7 +106,7 @@ function useRobotMotion(groupRef: RefObject<THREE.Group>, model: THREE.Object3D,
     left: model.getObjectByName("wheel_L"),
     right: model.getObjectByName("wheel_R"),
     broom: model.getObjectByName("broom_arm"),
-    led: (model.getObjectByName("led_status") as THREE.Mesh | undefined)?.material as THREE.MeshStandardMaterial | undefined,
+    led: ledOf(model),
   }), [model]);
   const sweepStart = useRef(0);
 

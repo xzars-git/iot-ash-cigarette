@@ -5,7 +5,7 @@
  *
  * Data flow: LiveState (ash, swept, active) ──props──▶ these parts; clicks ──onFocus──▶ pages/Simulation.tsx
  */
-import { Edges, Grid, Line } from "@react-three/drei";
+import { Edges, Grid, Instance, Instances, Line } from "@react-three/drei";
 import type { AshPoint } from "../api/types";
 import { DESK_SIZE, deskToWorld, PLACES, type Focus, type Vec3 } from "./layout";
 import { Label } from "./Label";
@@ -33,14 +33,24 @@ export function Desk({ ash, swept }: { ash: AshPoint[]; swept: [number, number][
         <meshStandardMaterial color="#111" />
       </mesh>
       <Label at={[0, 0.05, 0.75]} small>marker (0, 0)</Label>
-      {swept.map(([x, y], index) => (
-        <mesh key={index} position={deskToWorld(x, y, 0.01)} rotation={[-Math.PI / 2, 0, 0]}>
-          <circleGeometry args={[0.5, 32]} />
-          <meshStandardMaterial color={COLORS.accent} transparent opacity={0.3} />
-        </mesh>
-      ))}
+      <SweptSpots swept={swept} opacity={0.3} />
       {ash.map((point, index) => <Ash key={index} point={point} />)}
     </group>
+  );
+}
+
+/** Every swept spot in ONE draw call (instancing): the list grows all job long, and each draw call costs on a
+ * laptop GPU. Used by the desk here and by the AR view over the webcam picture. */
+export function SweptSpots({ swept, opacity }: { swept: [number, number][]; opacity: number }) {
+  return (
+    // ponytail: room for 1000 spots (64 kB); spots past that are not drawn. Raise it if a job ever sweeps more.
+    <Instances limit={1000}>
+      <circleGeometry args={[0.5, 32]} />
+      <meshBasicMaterial color={COLORS.accent} transparent opacity={opacity} depthWrite={false} />
+      {swept.map(([x, y], index) => (
+        <Instance key={index} position={deskToWorld(x, y, 0.01)} rotation={[-Math.PI / 2, 0, 0]} />
+      ))}
+    </Instances>
   );
 }
 

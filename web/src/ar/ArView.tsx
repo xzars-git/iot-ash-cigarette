@@ -8,6 +8,7 @@
 import { Canvas } from "@react-three/fiber";
 import { useRef, type CSSProperties } from "react";
 import { isDemo } from "../demo/player";
+import { MAX_DPR } from "../scene/Studio";
 import type { LiveState } from "../state/live";
 import { ArCamera } from "./ArCamera";
 import { ArScene } from "./ArScene";
@@ -26,7 +27,7 @@ export function ArView({ state }: { state: LiveState }) {
     <figure className="ar" style={{ "--ratio": width / height } as CSSProperties}>
       <canvas ref={picture} className="ar-picture" hidden={!live} />
       {camera.view && (
-        <Canvas className="ar-layer" gl={{ alpha: true, antialias: true }} dpr={[1, 2]}>
+        <Canvas className="ar-layer" gl={{ alpha: true, antialias: true }} dpr={[1, MAX_DPR]}>
           <ArCamera view={camera.view} />
           <ArScene state={state} picture={live} />
         </Canvas>
