@@ -648,7 +648,7 @@ this file is the diary of how it really went.
 
 - **Plan (owner report, laptop screenshots):** the virtual robot said "Sweeping" with the ash 4.8 cm from its
   centre, under the chassis, not at the brush and dustpan in front.
-- **Actual:** (HASH) root cause in `mission/rules.py`: `STOP_AT_CM = 5` / `REACH_CM = 8` are measured from the
+- **Actual:** (37518e1) root cause in `mission/rules.py`: `STOP_AT_CM = 5` / `REACH_CM = 8` are measured from the
   turning centre, but the 21 cm robot's dustpan lip is 12.5 cm ahead of it. Now `SWEEP_AT_CM = 14` (just past the
   lip) and `REACH_CM = 17`; `sim/world.py` sweeps that spot. The model's broom arm is 86 mm (it reaches the spot
   from the servo shaft) and its stroke swings through it. The demo, the How it works card and the blueprint follow.
