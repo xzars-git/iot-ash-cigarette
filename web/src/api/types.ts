@@ -87,6 +87,15 @@ export interface Pose {
   swept: [number, number][];
 }
 
+/** GET /api/camera: the webcam's lens (pixels) and where the paper marker sits (marker → camera: p = R p + t, mm). */
+export interface CameraView {
+  size: [number, number];
+  k: [number, number, number, number]; // fx, fy, cx, cy
+  rotation: number[]; // 3 × 3, row by row
+  tvec: [number, number, number];
+  roof_mm: number; // marker height above the desk
+}
+
 /** Every /ws message. "ts" is the server clock in unix seconds. */
 export type LiveEvent =
   | { type: "hello"; mission: MissionSnapshot; sim: boolean }

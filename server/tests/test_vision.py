@@ -97,5 +97,18 @@ class MeasureTest(unittest.TestCase):
         self.assertEqual(len(seen.targets), 1)
 
 
+class MarkerPoseTest(unittest.TestCase):
+    def test_newest_picture_first_then_the_last_measured_pose(self):
+        frame, blank = marker_frame(), np.full_like(marker_frame(), 150)
+        newest = [frame]
+        service = service_with([], lambda: (1, newest[0]))
+        self.assertIsNone(service_with([], lambda: (1, blank)).marker_pose())   # never seen: nothing to draw from
+        found = service.marker_pose()
+        self.assertTrue(np.allclose(found.tvec, TRUE_POSE[1].ravel(), atol=15))   # mm, from the newest picture
+        service.observe(frame, frame)                                             # a measurement saw it
+        newest[0] = blank                                                         # a hand now covers the marker
+        self.assertIs(service.marker_pose(), service.last_pose)
+
+
 if __name__ == "__main__":
     unittest.main()

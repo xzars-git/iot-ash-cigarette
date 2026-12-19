@@ -11,6 +11,8 @@ const PHASE_TEXT: Record<string, string> = {
   IDLE: "Waiting", LOCATING: "Measuring", DRIVING: "Driving", SWEEPING: "Sweeping", PAUSED: "Paused",
 };
 
+const STEPS = ["LOCATING", "DRIVING", "SWEEPING"]; // one job repeats these until the desk is clean
+
 export function MissionControl({ state, onCommand }: { state: LiveState; onCommand: () => void }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -38,6 +40,11 @@ export function MissionControl({ state, onCommand }: { state: LiveState; onComma
         {mission?.reason || "No job yet."}
         {mission?.job_id ? ` · job ${mission.job_id}, step ${mission.steps}` : ""}
       </p>
+      <ol className="phases" aria-label="Job steps">
+        {STEPS.map((step) => (
+          <li key={step} className={mission?.phase === step ? "now" : undefined}>{PHASE_TEXT[step]}</li>
+        ))}
+      </ol>
       <div className="actions">
         <button className="button primary" disabled={!idle || busy} onClick={() => send(cleanNow)}>Clean now</button>
         <button className="button danger" disabled={busy} onClick={() => send(stopNow)}>Stop</button>

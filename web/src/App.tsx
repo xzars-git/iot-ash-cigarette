@@ -1,16 +1,23 @@
 /**
- * The app shell: the top bar (name, menu, live indicator) and the current page. It owns the one server connection
- * (useLive) and hands the state to the pages, so switching pages never reconnects. The page is kept in the URL hash
- * (#simulation), so a reload stays on it. The Simulation page is loaded on first visit: it carries three.js.
+ * The app shell: the top bar (name, the three pages, live indicator) and the current page. It owns the one server
+ * connection (useLive) and hands the state to the pages, so switching pages never reconnects. The page is kept
+ * in the URL hash (#live, #system, #records), so a reload stays on it. Live and How it works are loaded on first
+ * visit: they carry three.js.
  */
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useLive } from "./api/useLive";
-import { Dashboard } from "./pages/Dashboard";
+import { Records } from "./pages/Records";
 
-const Simulation = lazy(() => import("./pages/Simulation"));
+const Live = lazy(() => import("./pages/Live"));
+const System = lazy(() => import("./pages/System"));
 
-type Page = "dashboard" | "simulation";
-const pageFromHash = (): Page => (window.location.hash === "#simulation" ? "simulation" : "dashboard");
+const PAGES = { live: "Live", system: "How it works", records: "Records" } as const;
+type Page = keyof typeof PAGES;
+
+const pageFromHash = (): Page => {
+  const name = window.location.hash.slice(1);
+  return name in PAGES ? (name as Page) : "live";
+};
 
 export function App() {
   const { state, refresh } = useLive();
@@ -22,30 +29,25 @@ export function App() {
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
-  const tab = (name: Page, label: string) => (
-    <button aria-current={page === name ? "page" : undefined} onClick={() => { window.location.hash = name; }}>{label}</button>
-  );
-
   return (
     <>
       <header className="topbar">
         <h1>Ash <span>Sweeper</span></h1>
         <nav className="tabs" aria-label="Pages">
-          {tab("dashboard", "Dashboard")}
-          {tab("simulation", "Simulation")}
+          {(Object.keys(PAGES) as Page[]).map((name) => (
+            <a key={name} href={`#${name}`} aria-current={page === name ? "page" : undefined}>{PAGES[name]}</a>
+          ))}
         </nav>
-        <span className="live" aria-live="polite">
-          {state.connected ? "● live" : "○ connecting…"}{state.sim ? " · simulation" : ""}
+        <span className={state.connected ? "live-dot on" : "live-dot"} aria-live="polite">
+          {state.connected ? "live" : "connecting"}{state.sim ? " · simulation" : ""}
         </span>
       </header>
-      <main>
-        {page === "dashboard" ? (
-          <Dashboard state={state} refresh={() => void refresh()} />
-        ) : (
-          <Suspense fallback={<p className="empty">Loading the 3D view…</p>}>
-            <Simulation state={state} refresh={() => void refresh()} />
-          </Suspense>
-        )}
+      <main className={`page-${page}`}>
+        <Suspense fallback={<p className="empty loading">Loading the 3D view…</p>}>
+          {page === "live" && <Live state={state} refresh={() => void refresh()} />}
+          {page === "system" && <System state={state} />}
+          {page === "records" && <Records state={state} />}
+        </Suspense>
       </main>
     </>
   );

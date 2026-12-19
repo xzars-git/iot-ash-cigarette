@@ -66,6 +66,29 @@ class ApiTest(unittest.TestCase):
         self.assertEqual((reply.status_code, reply.headers["content-type"]), (200, "image/jpeg"))
         self.assertTrue(reply.content.startswith(bytes([0xFF, 0xD8])))   # a JPEG
         self.assertFalse(picture.any())   # the outline went on a copy, never on the camera's own frame
+        small = self.client.get("/api/frame.jpg", params={"width": 160}, headers=self.auth)
+        self.assertEqual(small.status_code, 200)   # 160 is wider than the 64 px picture: sent as it is
+        self.assertEqual(self.client.get("/api/frame.jpg", params={"width": 10}, headers=self.auth).status_code, 422)
+
+    def test_camera_gives_the_lens_and_marker_pose_or_why_not(self):
+        self.assertIn("vision not ready", self.client.get("/api/camera", headers=self.auth).json()["detail"])
+        vision = self.app.state.vision
+        vision.problem = ""
+        vision.camera = SimpleNamespace(error="")
+        pose = None
+
+        async def marker_pose_async():
+            return pose
+
+        calibration = SimpleNamespace(camera_matrix=np.array([[1400, 0, 960], [0, 1400, 540], [0, 0, 1.0]]),
+                                      image_size=(1920, 1080))
+        vision.service = SimpleNamespace(marker_pose_async=marker_pose_async, finder=SimpleNamespace(calibration=calibration))
+        self.assertEqual(self.client.get("/api/camera", headers=self.auth).json()["detail"], "marker not seen yet")
+        pose = SimpleNamespace(rvec=np.zeros(3), tvec=np.array([0.0, 0.0, 600.0]))
+        view = self.client.get("/api/camera", headers=self.auth).json()
+        self.assertEqual(view, {"size": [1920, 1080], "k": [1400.0, 1400.0, 960.0, 540.0],
+                                "rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "tvec": [0.0, 0.0, 600.0],
+                                "roof_mm": 0.0})
 
     def test_clean_now_needs_the_broker(self):
         self.app.state.vision.problem = ""   # vision fine: the next check is the broker

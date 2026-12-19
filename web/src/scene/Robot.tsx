@@ -18,7 +18,7 @@ interface Props {
   state: string | null;
   xray: boolean;
   groupRef: RefObject<THREE.Group>;
-  onSelect: () => void;
+  onSelect?: () => void; // none: not clickable (the AR view)
 }
 
 const WHEEL_SPEED = 6; // rad/s: only has to look right, the pose is what is true
@@ -36,7 +36,7 @@ export function Robot({ pose, state, xray, groupRef, onSelect }: Props) {
   const { wheels, brush, led } = useRobotMotion(groupRef, pose, state);
 
   return (
-    <group ref={groupRef} {...clickable(onSelect)}>
+    <group ref={groupRef} {...(onSelect ? clickable(onSelect) : {})}>
       <mesh position={[0, 0.3, 0]}>
         <boxGeometry args={[1.4, 0.45, 1.1]} />
         <meshStandardMaterial color={COLORS.robot} transparent opacity={xray ? 0.18 : 1} depthWrite={!xray} />

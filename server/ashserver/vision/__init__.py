@@ -51,9 +51,10 @@ class Vision:
         """Why measure() cannot be used now, or "" when it can (a camera that died later shows up here too)."""
         return self.problem or (self.camera.error if self.camera else "")
 
-    def frame_jpeg(self):
+    def frame_jpeg(self, width=None):
         """Blocking (copy + JPEG encode, a few ms): the newest camera picture with the last measurement's ash
-        outlines, as JPEG bytes; None when there is no camera or no picture yet. For the web app's Live camera."""
+        outlines, as JPEG bytes, scaled down to `width` pixels when given (the browser polls it several times a
+        second: a 960 px picture is a quarter of a 1080p one). None when there is no camera or no picture yet."""
         camera, service = self.camera, self.service   # stop() may clear them meanwhile: work on what we hold
         if camera is None or service is None:
             return None
@@ -62,9 +63,28 @@ class Vision:
             return None
         frame = frame.copy()   # the reader thread owns the original: never draw on it
         for points, _conf in service.last_patches:
-            cv2.polylines(frame, [np.int32(points)], True, (59, 162, 233), 2)   # BGR of the app's accent
+            cv2.polylines(frame, [np.int32(points)], True, (61, 138, 255), 3)   # BGR of the app's ember accent
+        if width and width < frame.shape[1]:
+            height = round(frame.shape[0] * width / frame.shape[1])
+            frame = cv2.resize(frame, (width, height), interpolation=cv2.INTER_AREA)   # AREA: no aliasing
         ok, jpeg = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 75])
         return jpeg.tobytes() if ok else None
+
+    async def camera_view(self):
+        """What the browser needs to draw 3D onto the webcam picture: the lens (pixels) and the marker's pose
+        (marker frame → camera frame: p_cam = rotation @ p + tvec, mm). None without vision or a seen marker.
+        The lens distortion is left out: the C615's is small, a few pixels at the corners."""
+        service = self.service
+        if service is None:
+            return None
+        pose = await service.marker_pose_async()
+        if pose is None:
+            return None
+        k = service.finder.calibration.camera_matrix
+        rotation, _ = cv2.Rodrigues(np.asarray(pose.rvec, np.float64))
+        return {"size": list(service.finder.calibration.image_size),
+                "k": [float(k[0, 0]), float(k[1, 1]), float(k[0, 2]), float(k[1, 2])],
+                "rotation": [float(v) for v in rotation.ravel()], "tvec": [float(v) for v in pose.tvec]}
 
     def stop(self):
         """Release the camera and the worker (server shutdown, or a failed start)."""

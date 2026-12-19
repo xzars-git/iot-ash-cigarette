@@ -5,7 +5,7 @@
  * Token: the server checks one only when ASH_API_TOKEN is set. The app has no login (a LAN tool), so a token,
  * when needed, is kept in this browser: open the app once with ?token=<token> and it is remembered.
  */
-import type { Alert, Job, Status, TelemetryRow } from "./types";
+import type { Alert, CameraView, Job, Status, TelemetryRow } from "./types";
 
 const TOKEN_KEY = "ashToken";
 
@@ -48,4 +48,5 @@ export const getTelemetry = (robot: string, since: number) =>
 export const cleanNow = () => call<{ accepted: boolean }>("POST", "/api/jobs");
 export const stopNow = () => call<{ accepted: boolean }>("POST", "/api/stop");
 /** The webcam's newest picture (JPEG). Fetched, not an <img src>: an image tag cannot send the token header. */
-export const getFrame = () => send("GET", "/api/frame.jpg").then((reply) => reply.blob());
+export const getFrame = (width: number) => send("GET", `/api/frame.jpg?width=${width}`).then((reply) => reply.blob());
+export const getCamera = () => call<CameraView>("GET", "/api/camera");

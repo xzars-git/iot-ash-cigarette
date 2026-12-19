@@ -1,8 +1,16 @@
-# Web app (Dashboard + 3D Simulation)
+# Web app (Live AR view, How it works, Records)
 
 The browser side of Ash Sweeper: React + TypeScript, built with Vite. It talks only to the server (REST + `/ws`),
 never to the MQTT broker, so the mission's safety rules apply to every button. Plan and decisions:
 [docs/web-app-plan.md](../docs/web-app-plan.md). Server APIs: [docs/backend-api.md](../docs/backend-api.md).
+Look and feel (concept, palette, type, layout): [DESIGN.md](DESIGN.md).
+
+Three pages:
+- **Live** (home): the webcam picture with the virtual robot drawn on the real desk (AR), the 5 cm grid, a
+  dimension line to the ash, a ring at every measurement; beside it the mission (Clean now, Stop), the robot and
+  the story of each step; the sensors along the bottom.
+- **How it works**: the whole system as a 3D world; click a part to zoom in and read what it does, live.
+- **Records**: health of each part, jobs, alerts, the desk at the last measurement.
 
 ## Setup and run
 
@@ -27,9 +35,10 @@ The server must run for live data (`python -m ashserver`, see [server/README.md]
 ## How it is built
 
 ```
-server ──REST──▶ api/client.ts ─┐                                          ┌▶ pages/Dashboard.tsx ──▶ components/*
-       ──/ws───▶ api/useLive.ts ┴─▶ state/live.ts reduce() ──LiveState──┤
-(?demo: demo/player.ts replays demo/script.ts)  + state/scene.ts        └▶ pages/Simulation.tsx ──▶ scene/* (3D) + panels
+server ──REST──▶ api/client.ts ─┐                                          ┌▶ pages/Live.tsx ──▶ ar/* (AR) + components/*
+       ──/ws───▶ api/useLive.ts ┴─▶ state/live.ts reduce() ──LiveState──┼▶ pages/System.tsx ──▶ scene/* (3D world)
+(?demo: demo/player.ts replays demo/script.ts)  + state/scene.ts        └▶ pages/Records.tsx ──▶ components/*
+server ──/api/frame.jpg + /api/camera──▶ ar/useWebcam.ts ──▶ ar/ArView.tsx (picture + 3D in the webcam's perspective)
 ```
 
 | File | Job |
@@ -47,8 +56,16 @@ server ──REST──▶ api/client.ts ─┐                                 
 | `src/scene/World.tsx` | the three.js canvas (React Three Fiber) and the camera glide |
 | `src/scene/Props.tsx`, `Robot.tsx`, `Packets.tsx` | desk + webcam + PC blocks + broker + screen; the robot (x-ray when zoomed); flying packets |
 | `src/scene/Cards.tsx`, `MissionRing.tsx` | the zoom card: breadcrumb, numbered explanation, live numbers; the state machine ring |
-| `src/components/SimPanels.tsx` | Live camera (polls `/api/frame.jpg`), Robot, Desk map |
-| `src/pages/Dashboard.tsx`, `src/pages/Simulation.tsx`, `src/App.tsx` | the two pages and the top bar (page kept in the URL hash) |
+| `src/ar/projection.ts` | PURE: the webcam's lens + marker pose → a three.js camera, so 3D lands on the real desk (tested against the OpenCV pinhole) |
+| `src/ar/useWebcam.ts` | pictures drawn onto a canvas as they come (≤ 15 a second, 960 px wide); the camera view every 5 s |
+| `src/ar/ArView.tsx`, `ArCamera.tsx`, `ArScene.tsx` | the Live view: picture + transparent 3D layer; the webcam camera; grid, ash rings, robot, dimension line |
+| `src/components/RobotCard.tsx` | the robot block of the Live rail |
+| `src/pages/Live.tsx`, `System.tsx`, `Records.tsx`, `src/App.tsx` | the three pages and the top bar (page kept in the URL hash) |
+
+**How the AR lines up:** the server sends the webcam's lens (from the calibration file) and where the paper marker
+sits (found in the newest picture). The browser builds a three.js camera from exactly those numbers, so a point
+on the desk lands on the same pixel the server measures. The lens distortion is left out: a few pixels at the
+picture's corners. The marker must be in view once; after that the last pose is kept.
 
 The 3D shapes are built in code (boxes, cylinders): no Blender, no model files. three.js is big (~240 kB gzipped),
 so the Simulation page is its own chunk, downloaded only when that tab opens.

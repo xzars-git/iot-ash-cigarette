@@ -65,16 +65,29 @@ async def alerts(request: Request, limit: int = Query(20, ge=1, le=500)):
 
 
 @router.get("/frame.jpg")
-async def frame(request: Request):
-    """The webcam's newest picture with the last measurement's ash outlines (JPEG), for the Live camera panel.
-    503 with the reason when vision is off. Encoded off the event loop; not cached, it changes every frame."""
+async def frame(request: Request, width: int | None = Query(None, ge=160, le=3840)):
+    """The webcam's newest picture with the last measurement's ash outlines (JPEG), `width` px wide when given,
+    for the Live view. 503 with the reason when vision is off. Encoded off the event loop; never cached."""
     vision = request.app.state.vision
     if vision.reason:
         raise HTTPException(status_code=503, detail=f"vision not ready: {vision.reason}")
-    jpeg = await asyncio.to_thread(vision.frame_jpeg)
+    jpeg = await asyncio.to_thread(vision.frame_jpeg, width)
     if jpeg is None:
         raise HTTPException(status_code=503, detail="no camera picture yet")
     return Response(jpeg, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+
+@router.get("/camera")
+async def camera(request: Request):
+    """The lens and the paper marker's pose, so the web app can draw the 3D robot onto the webcam picture.
+    503 with the reason when vision is not ready or the marker was never seen."""
+    state = request.app.state
+    if state.vision.reason:
+        raise HTTPException(status_code=503, detail=f"vision not ready: {state.vision.reason}")
+    view = await state.vision.camera_view()
+    if view is None:
+        raise HTTPException(status_code=503, detail="marker not seen yet")
+    return {**view, "roof_mm": state.settings.roof_height_mm}
 
 
 @router.post("/jobs", status_code=202)

@@ -83,7 +83,8 @@ To poll for new data, send the `ts` of the last row you have as the next `since`
 | GET | `/api/alerts?limit=20` | `{"alerts": [{"id", "ts", "text"}]}` newest first (every job that did not end `done`) |
 | GET | `/api/map` | simulation only: `{"sim": true, "x", "y", "heading", "swept": [[x, y]], "ash": [{"x", "y", "conf", "cleaned"}]}` (desk cm); `{"sim": false}` otherwise |
 | POST | `/api/sim/reset` | simulation only, between jobs: robot back on the marker, nothing swept |
-| GET | `/api/frame.jpg` | the webcam's newest picture with the last measurement's ash outlines (JPEG, not cached), for the Live camera panel. `503` with the reason when vision is not ready or no picture came yet |
+| GET | `/api/frame.jpg?width=960` | the webcam's newest picture with the last measurement's ash outlines (JPEG, not cached), scaled to `width` (160 to 3840) when given. `503` with the reason when vision is not ready or no picture came yet |
+| GET | `/api/camera` | for the AR view: `{"size": [w, h], "k": [fx, fy, cx, cy], "rotation": [9 numbers, row by row], "tvec": [x, y, z], "roof_mm"}`: the lens in pixels and the marker's pose (marker → webcam, mm), from the newest picture or else the last measurement. `503` "vision not ready: …" or "marker not seen yet" |
 
 Commands go to the mission, never straight to MQTT, so its safety rules always apply.
 

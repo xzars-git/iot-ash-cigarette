@@ -1,7 +1,8 @@
 # Web app plan: Dashboard + Simulation "control room"
 
 Status (2026-12-19): **Phases A, B and C built** (backend: [backend-api.md](backend-api.md); web:
-[web/README.md](../web/README.md)). Phase C is checked in demo mode (`?demo`); a live check on the laptop is next. Decisions made with the owner on 2026-12-19. Backend design: [backend-blueprint.md](backend-blueprint.md).
+[web/README.md](../web/README.md)). Phase C passed live on the laptop; then a redesign (owner feedback): the Live page puts the webcam first with the
+virtual robot drawn on it (AR), see [web/DESIGN.md](../web/DESIGN.md). Decisions made with the owner on 2026-12-19. Backend design: [backend-blueprint.md](backend-blueprint.md).
 
 ## Why
 The robot is not built yet. The web app proves the foundation works today, with only the C615 webcam over the desk:

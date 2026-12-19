@@ -56,6 +56,7 @@ class VisionService:
         self.roof_height_mm, self.marker_offset_mm = roof_height_mm, marker_offset_mm
         self.worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="vision")   # threads start on first use
         self.last_patches = ()   # the last measurement's ash outlines, drawn on the web app's camera picture
+        self.last_pose = None    # the last marker pose a measurement saw: the AR view's fallback
 
     @classmethod
     def from_settings(cls, settings, calibration, newest=None):
@@ -83,8 +84,20 @@ class VisionService:
         patches = tuple(self.detector.predict(frame_b))
         self.last_patches = patches
         pose = self.finder.find(frame_b)
+        self.last_pose = pose or self.last_pose
         reason = "scene moving" if not still else "marker not seen" if pose is None else ""
         return Observation(time.time(), still, pose is not None, self._targets(patches, pose), patches, reason)
+
+    def marker_pose(self):
+        """Blocking (one marker search): the marker in the newest picture, else the last one a measurement saw,
+        else None. For the web app's AR view, which draws the desk from the marker."""
+        _, frame = self.newest() if self.newest else (0, None)
+        pose = self.finder.find(frame) if frame is not None else None
+        return pose or self.last_pose
+
+    async def marker_pose_async(self):
+        """marker_pose() on the vision worker: one thread owns the marker detector, never two at once."""
+        return await asyncio.get_running_loop().run_in_executor(self.worker, self.marker_pose)
 
     def _targets(self, patches, pose):
         """Every patch that lands on the desk, as a Target, nearest first; none without the marker (no robot)."""

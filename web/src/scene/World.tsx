@@ -56,7 +56,7 @@ function CameraRig({ focus, robot }: { focus: Focus; robot: RefObject<THREE.Grou
       goalTarget.add(robot.current.position);
     }
     // a narrow view (phone, side pane) would cut the server off: stand further back, along the same line of sight
-    if (focus === "world") goalPosition.sub(goalTarget).multiplyScalar(Math.max(1, 1.7 / aspectOf(camera))).add(goalTarget);
+    if (focus === "world") goalPosition.sub(goalTarget).multiplyScalar(Math.max(1, 1.35 / aspectOf(camera))).add(goalTarget);
     const ease = 1 - Math.exp(-dt * 2.5); // frame-rate independent: the same glide at 30 or 144 fps
     camera.position.lerp(goalPosition, ease);
     look.current.lerp(goalTarget, ease);

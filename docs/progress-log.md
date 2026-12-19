@@ -543,3 +543,22 @@ this file is the diary of how it really went.
   - The camera panel fetches the picture instead of `<img src>`: an image tag cannot send the token header.
 - **Next:** on the laptop, `git pull`, then `npm ci` and `npm run build` in `web\`, run a simulated job and watch it
   on the Simulation tab (the live camera picture is the one part demo mode cannot show).
+
+## 2026-12-19 · Web app redesign: the robot on the live webcam (AR)
+
+- **Plan (owner feedback after the live test):** the webcam picture must be the biggest thing; the virtual robot
+  must clean the ash *inside* the webcam picture; the many-small-cards layout felt uncomfortable. Redesign with
+  the `/awwwards` method.
+- **Actual:** `web/DESIGN.md` (concept: the desk is a measured drawing, everything in cm from the paper marker;
+  ember accent; Supreme + Martian Mono, self-hosted). Server: `GET /api/camera` (lens + marker pose, found on the
+  vision worker thread) and `frame.jpg?width=`. Web: a three.js camera built from the webcam's own lens and pose
+  (`ar/projection.ts`, tested against the OpenCV pinhole formula), pictures drawn onto a canvas at up to 15 a
+  second with the 3D layer on top (grid, ash rings, robot, dimension line, a ring per measurement). Three pages:
+  Live (home: video + rail, one screen tall, buttons pinned at the bottom on a phone), How it works (the 3D world
+  with its explanation column), Records.
+- **Result:** 16 Vitest tests, 83 server tests. Demo-mode browser check at 1024 and 375 px: no page scroll on
+  desktop, no sideways scroll on a phone, AR robot drives to the ash with the dimension line.
+- **Drift:** demo mode has no webcam, so it draws the desk under a made-up camera; the AR alignment on the real
+  picture is not checked yet (needs the laptop). Lens distortion is ignored (a few pixels at the corners).
+- **Next:** on the laptop, check that the virtual robot sits on the paper marker in the real picture and that the
+  ash rings land on the real ash.
