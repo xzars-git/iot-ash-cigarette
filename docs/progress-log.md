@@ -549,7 +549,7 @@ this file is the diary of how it really went.
 - **Plan (owner feedback after the live test):** the webcam picture must be the biggest thing; the virtual robot
   must clean the ash *inside* the webcam picture; the many-small-cards layout felt uncomfortable. Redesign with
   the `/awwwards` method.
-- **Actual:** `web/DESIGN.md` (concept: the desk is a measured drawing, everything in cm from the paper marker;
+- **Actual:** (a98ff68) `web/DESIGN.md` (concept: the desk is a measured drawing, everything in cm from the paper marker;
   ember accent; Supreme + Martian Mono, self-hosted). Server: `GET /api/camera` (lens + marker pose, found on the
   vision worker thread) and `frame.jpg?width=`. Web: a three.js camera built from the webcam's own lens and pose
   (`ar/projection.ts`, tested against the OpenCV pinhole formula), pictures drawn onto a canvas at up to 15 a
