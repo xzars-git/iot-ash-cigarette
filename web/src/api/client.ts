@@ -27,15 +27,17 @@ export class ApiError extends Error {
   }
 }
 
-async function call<T>(method: "GET" | "POST", path: string): Promise<T> {
+async function send(method: "GET" | "POST", path: string): Promise<Response> {
   const token = apiToken();
   const reply = await fetch(path, { method, headers: token ? { Authorization: `Bearer ${token}` } : {} });
   if (!reply.ok) {
     const body = await reply.json().catch(() => ({}));
     throw new ApiError(reply.status, body.detail ?? `${reply.status} ${reply.statusText}`);
   }
-  return reply.json();
+  return reply;
 }
+
+const call = <T>(method: "GET" | "POST", path: string): Promise<T> => send(method, path).then((reply) => reply.json());
 
 export const getStatus = () => call<Status>("GET", "/api/status");
 export const getJobs = () => call<{ jobs: Job[] }>("GET", "/api/jobs?limit=10").then((r) => r.jobs);
@@ -45,3 +47,5 @@ export const getTelemetry = (robot: string, since: number) =>
     .then((r) => r.rows);
 export const cleanNow = () => call<{ accepted: boolean }>("POST", "/api/jobs");
 export const stopNow = () => call<{ accepted: boolean }>("POST", "/api/stop");
+/** The webcam's newest picture (JPEG). Fetched, not an <img src>: an image tag cannot send the token header. */
+export const getFrame = () => send("GET", "/api/frame.jpg").then((reply) => reply.blob());

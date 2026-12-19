@@ -1,7 +1,7 @@
 # Web app plan: Dashboard + Simulation "control room"
 
-Status (2026-12-19): **Phase A built** (the backend it needs, see [backend-api.md](backend-api.md)); Phases B and C
-not started. Decisions made with the owner on 2026-12-19. Backend design: [backend-blueprint.md](backend-blueprint.md).
+Status (2026-12-19): **Phases A, B and C built** (backend: [backend-api.md](backend-api.md); web:
+[web/README.md](../web/README.md)). Phase C is checked in demo mode (`?demo`); a live check on the laptop is next. Decisions made with the owner on 2026-12-19. Backend design: [backend-blueprint.md](backend-blueprint.md).
 
 ## Why
 The robot is not built yet. The web app proves the foundation works today, with only the C615 webcam over the desk:
@@ -49,7 +49,7 @@ Story log (the last 20 steps in plain words) · Clean now / Stop.
 |---|---|---|
 | A | Mission core, runner, `/ws` event hub, Clean now / Stop, simulation mode (`ASH_SIM=1`) | **built**; live job passed 2026-12-19 |
 | B | `web/` (Vite + React + TypeScript) served by FastAPI at `/`; Dashboard: health cards, mission, desk, jobs, alerts, Clean now / Stop; inline SVG sparklines | **built** 2026-12-19 ([web/README.md](../web/README.md)) |
-| C | Simulation page: React Three Fiber + drei world, robot, packets, drill-down views, the six panels; a pure `events → page state` reducer tested with Vitest; `GET /api/frame.jpg` for the camera panel | not started |
+| C | Simulation page: React Three Fiber + drei world, robot, packets, drill-down views, the six panels; a pure `events → page state` reducer tested with Vitest; `GET /api/frame.jpg` for the camera panel | **built** 2026-12-19; `?demo` replays a real job without a server |
 
 ## Not in v1
 History + Replay, Model Lab, Setup & Health pages; the phone photo trigger; the robot camera check (CONFIRMING);

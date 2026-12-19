@@ -2,11 +2,12 @@
  * useLive: the page's one connection to the server. Opens /ws and feeds every event into the reducer; on every
  * (re)connect it reloads the REST data (status, jobs, alerts, the recent telemetry), so a page opened mid-job, or
  * back after the server restarted, catches up. Status is also polled every 5 s: the broker and vision health are
- * not /ws events.
+ * not /ws events. With ?demo in the URL it plays demo/script.ts instead (no server needed).
  *
  * Data flow: server ──/ws + REST──▶ useLive ──dispatch──▶ state/live.ts reduce() ──▶ the page
  */
 import { useCallback, useEffect, useReducer } from "react";
+import { isDemo, playDemo } from "../demo/player";
 import { initialState, reduce } from "../state/live";
 import { apiToken, getAlerts, getJobs, getStatus, getTelemetry } from "./client";
 import type { LiveEvent } from "./types";
@@ -36,6 +37,7 @@ export function useLive() {
   }, []);
 
   useEffect(() => {
+    if (isDemo()) return playDemo(dispatch); // ?demo: a scripted job, no server (demo/script.ts)
     let socket: WebSocket | null = null;
     let attempt = 0;
     let retry: number | undefined;
@@ -50,7 +52,8 @@ export function useLive() {
         dispatch({ kind: "connection", connected: true });
         void refresh();
       };
-      socket.onmessage = (message) => dispatch({ kind: "event", event: JSON.parse(message.data) as LiveEvent });
+      socket.onmessage = (message) =>
+        dispatch({ kind: "event", event: JSON.parse(message.data) as LiveEvent, at: performance.now() });
       socket.onclose = () => {
         dispatch({ kind: "connection", connected: false });
         if (closed) return;

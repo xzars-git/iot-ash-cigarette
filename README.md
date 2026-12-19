@@ -59,7 +59,7 @@ iot-ash-cigarette/
 ├── contracts/asyncapi.yaml   the MQTT contract between server and robot (source of truth)
 ├── server/                   PC server: FastAPI + MQTT + SQLite, vision, mission, simulation (server/README.md)
 ├── shared/                   ashvision: pixel maths shared by the server and the ML tools
-├── web/                      the web app: Dashboard (3D Simulation next), served by the server (web/README.md)
+├── web/                      the web app: Dashboard + 3D Simulation, served by the server (web/README.md)
 └── ml/                       one folder per AI model + shared tools
     ├── ash-webcam/           model 1: find ash on the whole desk (webcam)
     ├── ash-robotcam/         model 2: confirm the spot is clean (robot camera)

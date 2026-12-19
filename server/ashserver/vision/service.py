@@ -55,6 +55,7 @@ class VisionService:
         self.newest, self.detector, self.finder = newest, detector, finder
         self.roof_height_mm, self.marker_offset_mm = roof_height_mm, marker_offset_mm
         self.worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="vision")   # threads start on first use
+        self.last_patches = ()   # the last measurement's ash outlines, drawn on the web app's camera picture
 
     @classmethod
     def from_settings(cls, settings, calibration, newest=None):
@@ -80,6 +81,7 @@ class VisionService:
         """Two frames STILL_GAP_S apart → Observation, from frame_b. A saved photo passes itself twice (still)."""
         still = change_fraction(small_gray(frame_a), small_gray(frame_b)) <= MOTION
         patches = tuple(self.detector.predict(frame_b))
+        self.last_patches = patches
         pose = self.finder.find(frame_b)
         reason = "scene moving" if not still else "marker not seen" if pose is None else ""
         return Observation(time.time(), still, pose is not None, self._targets(patches, pose), patches, reason)

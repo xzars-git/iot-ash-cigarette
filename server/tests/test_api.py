@@ -3,6 +3,9 @@ inside `with`, the runner runs and the MQTT link keeps retrying a broker that is
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
 
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
@@ -51,6 +54,18 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(self.client.post("/api/stop", headers=self.auth).json()["detail"], "no robot online")
         self.assertEqual(self.client.get("/api/map", headers=self.auth).json(), {"sim": False})
         self.assertEqual(self.client.post("/api/sim/reset", headers=self.auth).status_code, 409)
+
+    def test_frame_is_the_newest_picture_or_why_not(self):
+        self.assertIn("vision not ready", self.client.get("/api/frame.jpg", headers=self.auth).json()["detail"])
+        vision = self.app.state.vision
+        vision.problem = ""
+        picture = np.zeros((48, 64, 3), np.uint8)
+        vision.camera = SimpleNamespace(error="", newest=lambda: (1, picture))
+        vision.service = SimpleNamespace(last_patches=[([(5, 5), (20, 5), (20, 20)], 0.9)])
+        reply = self.client.get("/api/frame.jpg", headers=self.auth)
+        self.assertEqual((reply.status_code, reply.headers["content-type"]), (200, "image/jpeg"))
+        self.assertTrue(reply.content.startswith(bytes([0xFF, 0xD8])))   # a JPEG
+        self.assertFalse(picture.any())   # the outline went on a copy, never on the camera's own frame
 
     def test_clean_now_needs_the_broker(self):
         self.app.state.vision.problem = ""   # vision fine: the next check is the broker

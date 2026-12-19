@@ -13,7 +13,7 @@ import asyncio
 import secrets
 import time
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 
 
 def token_ok(app, sent):
@@ -62,6 +62,19 @@ async def jobs(request: Request, limit: int = Query(20, ge=1, le=500)):
 async def alerts(request: Request, limit: int = Query(20, ge=1, le=500)):
     """The newest alerts first."""
     return {"alerts": await asyncio.to_thread(request.app.state.store.alerts, limit)}
+
+
+@router.get("/frame.jpg")
+async def frame(request: Request):
+    """The webcam's newest picture with the last measurement's ash outlines (JPEG), for the Live camera panel.
+    503 with the reason when vision is off. Encoded off the event loop; not cached, it changes every frame."""
+    vision = request.app.state.vision
+    if vision.reason:
+        raise HTTPException(status_code=503, detail=f"vision not ready: {vision.reason}")
+    jpeg = await asyncio.to_thread(vision.frame_jpeg)
+    if jpeg is None:
+        raise HTTPException(status_code=503, detail="no camera picture yet")
+    return Response(jpeg, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
 
 
 @router.post("/jobs", status_code=202)

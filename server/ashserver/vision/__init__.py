@@ -11,6 +11,9 @@ This file holds Vision, what the server keeps in app.state: the running parts, o
 """
 import logging
 
+import cv2
+import numpy as np
+
 from .camera import Camera, CameraError, camera_names, pick_index
 from .localize import Calibration
 from .service import VisionService
@@ -47,6 +50,21 @@ class Vision:
     def reason(self):
         """Why measure() cannot be used now, or "" when it can (a camera that died later shows up here too)."""
         return self.problem or (self.camera.error if self.camera else "")
+
+    def frame_jpeg(self):
+        """Blocking (copy + JPEG encode, a few ms): the newest camera picture with the last measurement's ash
+        outlines, as JPEG bytes; None when there is no camera or no picture yet. For the web app's Live camera."""
+        camera, service = self.camera, self.service   # stop() may clear them meanwhile: work on what we hold
+        if camera is None or service is None:
+            return None
+        _, frame = camera.newest()
+        if frame is None:
+            return None
+        frame = frame.copy()   # the reader thread owns the original: never draw on it
+        for points, _conf in service.last_patches:
+            cv2.polylines(frame, [np.int32(points)], True, (59, 162, 233), 2)   # BGR of the app's accent
+        ok, jpeg = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 75])
+        return jpeg.tobytes() if ok else None
 
     def stop(self):
         """Release the camera and the worker (server shutdown, or a failed start)."""

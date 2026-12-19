@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LiveEvent, Status } from "../api/types";
-import { initialState, reduce, STORY_SIZE, TELEMETRY_SIZE } from "./live";
+import { initialState, PACKET_SIZE, reduce, STORY_SIZE, TELEMETRY_SIZE } from "./live";
 
 const event = (e: LiveEvent) => ({ kind: "event" as const, event: e });
 
@@ -47,5 +47,31 @@ describe("live state", () => {
     expect(state.mission?.phase).toBe("IDLE");
     expect(state.robotState).toBe("IDLE");
     expect(state.sim).toBe(true);
+  });
+});
+
+describe("what the 3D view needs", () => {
+  const goto: LiveEvent = { type: "flow", ts: 5, source: "mqtt", target: "robot", label: "cmd/goto", robot: "sim-1",
+    payload: { cmd_id: 1, turn_deg: -19, dist_cm: 15 } };
+
+  it("turns each flow into a packet stamped with the browser's arrival time, keeping the newest few", () => {
+    let state = initialState;
+    for (let i = 0; i < PACKET_SIZE + 3; i++) state = reduce(state, { kind: "event", event: goto, at: 1000 + i });
+    expect(state.packets).toHaveLength(PACKET_SIZE);
+    expect(state.packets.at(-1)).toMatchObject({ source: "mqtt", target: "robot", label: "cmd/goto", born: 1000 + PACKET_SIZE + 2 });
+    expect(new Set(state.packets.map((p) => p.id)).size).toBe(PACKET_SIZE); // unique keys for React
+  });
+
+  it("marks both ends of a flow as just active", () => {
+    const state = reduce(initialState, { kind: "event", event: goto, at: 42 });
+    expect(state.active).toMatchObject({ mqtt: 42, robot: 42, broker: 42 }); // robot messages pass the broker
+  });
+
+  it("logs the MQTT messages for the broker view and the mission changes for the state ring", () => {
+    let state = reduce(initialState, { kind: "event", event: goto, at: 1 });
+    state = reduce(state, { kind: "event", at: 2, event: { type: "state", ts: 6, previous: "LOCATING", phase: "DRIVING",
+      reason: "turn -19°, drive 15 cm", job_id: 1, robot_id: "sim-1", steps: 1 } });
+    expect(state.messages[0]).toMatchObject({ topic: "ashbot/sim-1/cmd/goto", direction: "down" });
+    expect(state.transitions[0]).toMatchObject({ from: "LOCATING", to: "DRIVING" });
   });
 });

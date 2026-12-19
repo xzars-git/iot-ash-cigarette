@@ -521,3 +521,25 @@ this file is the diary of how it really went.
   The owner's wide screen showed a layout gap (4 grid columns, stretched cards, Alerts alone on a row): now at most
   3 columns, cards keep their height, Jobs and Alerts stack beside the story log, health stays on one row at 820 px.
 
+
+## 2026-12-19 · Web app Phase C: the 3D Simulation page
+
+- **Plan:** one 3D world (desk, robot, ash, webcam, PC with the server's blocks, broker, browser screen), packets
+  with real labels, click to zoom in (Webcam, Server, Mission, Store, Broker, Robot x-ray), side panels, lazy-loaded;
+  plus `GET /api/frame.jpg` for the camera panel.
+- **Actual:** React Three Fiber + drei, shapes built in code. `state/scene.ts` (pure, tested) turns events into
+  packets, glows, MQTT messages and transitions. `?demo` replays the first live job by the mission's own rules, so
+  the page runs with no server. Zoom = the same world with the camera gliding to a part, plus a card with a
+  breadcrumb, numbered sentences and live numbers. `/api/frame.jpg` encodes off the event loop and draws on a copy.
+- **Result:** 13 Vitest tests, 81 server tests. Build: Dashboard 53 kB gzipped; the Simulation chunk 237 kB, loaded
+  only on that tab. Browser check in demo mode: every zoom opens and Esc closes it, packets fly via the broker,
+  the robot drives the real job's path, no console errors, 375 px wide with no sideways scroll.
+- **Drift:**
+  - The browser check found three click bugs: labels caught clicks, the glass PC case caught clicks meant for the
+    blocks inside, and the webcam head was too small to hit. Labels and the case are now click-through; the webcam
+    has an invisible hit ball.
+  - A narrow view cut the server off: the default camera now stands further back when the view is narrow, and the
+    card goes under the 3D view below 1100 px.
+  - The camera panel fetches the picture instead of `<img src>`: an image tag cannot send the token header.
+- **Next:** on the laptop, `git pull`, then `npm install` and `npm run build` in `web\`, run a simulated job and watch it
+  on the Simulation tab (the live camera picture is the one part demo mode cannot show).

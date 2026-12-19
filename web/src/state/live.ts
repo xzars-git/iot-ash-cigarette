@@ -6,7 +6,10 @@
  * Data flow: useLive.ts ──actions──▶ reduce() ──LiveState──▶ pages/Dashboard.tsx ──▶ components
  */
 import type { Alert, AshPoint, Job, LiveEvent, MissionSnapshot, Pose, Status, Target, TelemetryRow } from "../api/types";
+import { applyScene, initialScene, type SceneState } from "./scene";
 import { storyOf } from "./story";
+
+export { PACKET_SIZE } from "./scene";
 
 export const TELEMETRY_SIZE = 300; // 10 minutes of points at one every 2 s: enough for the dashboard charts
 export const STORY_SIZE = 20;
@@ -16,7 +19,7 @@ export interface StoryLine {
   text: string;
 }
 
-export interface LiveState {
+export interface LiveState extends SceneState {
   connected: boolean; // the /ws stream is open
   status: Status | null; // the last /api/status reply (broker, vision, robots)
   mission: MissionSnapshot | null;
@@ -33,7 +36,7 @@ export interface LiveState {
 
 export const initialState: LiveState = {
   connected: false, status: null, mission: null, sim: false, robotState: null, telemetry: [], observation: null,
-  ash: [], pose: null, jobs: [], alerts: [], story: [],
+  ash: [], pose: null, jobs: [], alerts: [], story: [], ...initialScene,
 };
 
 export type Action =
@@ -42,7 +45,7 @@ export type Action =
   | { kind: "jobs"; jobs: Job[] }
   | { kind: "alerts"; alerts: Alert[] }
   | { kind: "telemetry"; rows: TelemetryRow[] }
-  | { kind: "event"; event: LiveEvent };
+  | { kind: "event"; event: LiveEvent; at?: number }; // at: browser arrival time in ms (default: the event's ts)
 
 export function reduce(state: LiveState, action: Action): LiveState {
   switch (action.kind) {
@@ -60,10 +63,10 @@ export function reduce(state: LiveState, action: Action): LiveState {
     case "telemetry":
       return { ...state, telemetry: action.rows.slice(-TELEMETRY_SIZE) };
     case "event": {
-      const next = applyEvent(state, action.event);
+      const ts = "ts" in action.event ? action.event.ts : 0;
+      const next = applyScene(applyEvent(state, action.event), action.event, action.at ?? ts * 1000);
       const text = storyOf(action.event);
       if (!text) return next;
-      const ts = "ts" in action.event ? action.event.ts : Date.now() / 1000;
       return { ...next, story: [{ ts, text }, ...next.story].slice(0, STORY_SIZE) };
     }
   }

@@ -18,5 +18,7 @@ export default defineConfig({
       "/ws": { target: server.replace("http", "ws"), ws: true },
     },
   },
+  // the Simulation chunk is three.js (~240 kB gzipped); it loads only when that page opens, so its size is expected
+  build: { chunkSizeWarningLimit: 1000 },
   test: { environment: "node" },
 });
