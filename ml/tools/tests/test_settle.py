@@ -3,7 +3,7 @@ import unittest
 
 import numpy as np
 
-from live_demo.settle import SettleDetector, change_fraction
+from live_demo.settle import SettleDetector
 
 W, H = 80, 60
 
@@ -26,10 +26,6 @@ def feed(detector, frame, start, end):
 
 
 class SettleTest(unittest.TestCase):
-    def test_change_fraction_counts_changed_pixels(self):
-        self.assertEqual(change_fraction(desk(), desk()), 0)
-        self.assertEqual(change_fraction(desk(), with_specks(desk(), 1)), 4 / (W * H))
-
     def test_saves_once_when_still(self):
         d = SettleDetector()
         self.assertEqual(feed(d, desk(), 0, 0.75), 0)

@@ -3,7 +3,8 @@
 Where it sits
 -------------
     dashboard ──HTTP──▶ routes ──(asyncio.to_thread)──▶ Store
-                               └──▶ LinkStatus (is the broker connected?)
+                               ├──▶ LinkStatus (is the broker connected?)
+                               └──▶ Vision.reason (camera and model running, or why not)
 
 Commands ("Clean now", stop) arrive with the mission in build step 4 and go to the mission runner, never
 straight to MQTT (docs/backend-blueprint.md, section 1). The token check is the trust boundary for the LAN.
@@ -30,12 +31,13 @@ router = APIRouter(prefix="/api", dependencies=[Depends(require_token)])
 
 @router.get("/status")
 async def status(request: Request):
-    """Broker link, and every robot with online / state / newest telemetry."""
+    """Broker link, vision (ok, or why not), and every robot with online / state / newest telemetry."""
     app = request.app
     robots = await asyncio.to_thread(app.state.store.robots)
     link = app.state.link
     return {"server_time": time.time(),
             "broker": {"connected": link.connected, "error": link.last_error},
+            "vision": {"ok": not app.state.vision.reason, "reason": app.state.vision.reason},
             "robots": robots}
 
 

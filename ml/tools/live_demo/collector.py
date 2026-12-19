@@ -16,12 +16,14 @@ from concurrent.futures import ThreadPoolExecutor
 import cv2
 from PySide6.QtCore import QObject, Signal
 
+from ashvision.scene import small_gray
+
 from annotator import theme
 from annotator.store import ROOT
 
 from .collect import (base_folder, count_photos, is_valid_session, is_valid_spot, list_sessions, next_day_name,
                       photo_target, split_of, stamp, with_split)
-from .settle import SettleDetector, small_gray
+from .settle import SettleDetector
 
 
 class Collector(QObject):

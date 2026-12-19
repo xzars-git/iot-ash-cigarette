@@ -28,6 +28,7 @@ class ApiTest(unittest.TestCase):
         self.app.state.store.add_telemetry("r1", 50.0, {"battery_v": 3.8})
         status = self.client.get("/api/status", headers=self.auth).json()
         self.assertFalse(status["broker"]["connected"])
+        self.assertEqual(status["vision"], {"ok": False, "reason": "off (start the server with ASH_VISION=1)"})
         self.assertEqual(status["robots"][0]["telemetry"]["battery_v"], 3.8)
         rows = self.client.get("/api/telemetry", params={"robot": "r1", "since": 0}, headers=self.auth).json()["rows"]
         self.assertEqual([r["ts"] for r in rows], [50.0])

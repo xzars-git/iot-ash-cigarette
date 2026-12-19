@@ -357,3 +357,35 @@ this file is the diary of how it really went.
 - **Drift:** a relative check, not an absolute one. It catches depth and tilt error, which is the main risk, but not a
   uniform scale error (that would need the measured spots or a second marker).
 - **Next:** build step 3, the vision service (YOLO ash + marker on the same frame → desk points).
+
+## 2026-12-19 · Build step 3: vision service
+
+- **Plan:**
+  - `camera.py` + `detect.py` + `service.py`: `measure()` returns ash targets in cm from a live frame;
+  - the shared pixel maths moved (not copied) into a package;
+  - vision is optional in the server, and `/api/status` says why it is off.
+- **Actual:**
+  - `shared/ashvision` (`scene.py`: small_gray, change_fraction; `patches.py`: YOLO outlines, is_almost_black), moved out
+    of `ml/tools/live_demo`, installed with `pip install -e shared`.
+  - `server/ashserver/vision/`:
+    - `Camera`: reader thread plus start checks: size, new-frame fps, black, frozen;
+    - `Detector`: run 5, torch loaded lazily;
+    - `VisionService`: two frames 0.5 s apart → still?, then ash and marker → targets via `desk_point` / `steer`;
+    - `Vision`: what the server holds, or why not;
+    - the CLI: `--probe`, `--photo`.
+  - Settings via a typed `ASH_<FIELD>` loop. The lifespan starts vision off the event loop.
+  - Reviewed with pstack thermo-nuclear: the service is built once (`VisionService.from_settings`), the targets are a
+    plain loop, and the `measure()` refusals are tested.
+- **Result:**
+  - 41 server tests, 7 shared, 60 ml/tools: all pass;
+  - synthetic: the ash target comes back within 1 cm of the known desk point;
+  - real photos through the real model: an ArUco photo gives "marker: True, ash 0"; a live ash photo gives "2 patches,
+    marker not seen" (no targets without the robot, as designed).
+- **Drift:**
+  - The probe found that camera index 0 is the **OBS Virtual Camera**. Its placeholder passed the first fps check
+    (60 reads/s of one picture). Fixed: fps now counts only frames that change, and a still picture is refused
+    by name.
+  - The C615 was not visible during the session (unplugged or busy), so the live "done" check waits for the user.
+  - A CLI module `python -m ashserver.vision` instead of a `service.py` main (keeps service.py on one job).
+- **Next:** the user plugs in the C615, then runs `--probe` and one live measure with the paper marker and ash, and measures
+  one target with a ruler. Then step 4: the mission core.

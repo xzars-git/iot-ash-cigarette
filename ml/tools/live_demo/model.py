@@ -14,6 +14,7 @@ import time
 
 import cv2
 import numpy as np
+from ashvision.patches import patches_from_result
 
 ACCENT = (59, 162, 233)   # BGR of the annotator's filter-tip orange #e9a23b, so both tools look alike
 
@@ -41,9 +42,7 @@ class ModelThread(threading.Thread):
             start = time.perf_counter()
             result = self.yolo.predict(frame, imgsz=imgsz, conf=conf, verbose=False)[0]
             seconds = time.perf_counter() - start
-            outlines = []
-            if result.masks is not None:   # masks.xy is already in frame pixels
-                outlines = list(zip(result.masks.xy, result.boxes.conf.tolist()))
+            outlines = patches_from_result(result)
             report.log_prediction([c for _, c in outlines], seconds, conf, imgsz)
             with self.lock:
                 self.outlines, self.fps = outlines, 1 / seconds
@@ -85,12 +84,6 @@ def outlined_text(image, text, origin, size, color):
     thickness = max(round(size * 2), 1)
     cv2.putText(image, text, origin, cv2.FONT_HERSHEY_SIMPLEX, size, (0, 0, 0), thickness + 3, cv2.LINE_AA)
     cv2.putText(image, text, origin, cv2.FONT_HERSHEY_SIMPLEX, size, color, thickness, cv2.LINE_AA)
-
-
-def is_almost_black(frame, limit=12):
-    """True when the picture is nearly black (lens cover, IR camera, dark room). Samples every 16th pixel:
-    the answer is the same and it costs ~0.1 ms instead of ~5 ms on a 1080p frame."""
-    return float(frame[::16, ::16].mean()) < limit
 
 
 def device_name():

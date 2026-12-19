@@ -13,6 +13,7 @@ camera delivered a new one, so the window never waits on the camera, the model o
 import time
 
 import numpy as np
+from ashvision.patches import is_almost_black
 from PySide6.QtCore import QTimer, QUrl
 from PySide6.QtGui import QDesktopServices, QKeySequence, QShortcut
 from PySide6.QtWidgets import QHBoxLayout, QMainWindow, QVBoxLayout, QWidget
@@ -21,7 +22,7 @@ from . import panels
 from .camera import mode_options, pick_mode
 from .collect import BY_ID, PURPOSES, TEST, raw_dirs
 from .collector import Collector
-from .model import draw, is_almost_black
+from .model import draw
 from .report import Report, new_report_folder, save_raw
 from .widgets import set_state
 

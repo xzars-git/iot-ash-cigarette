@@ -22,12 +22,13 @@ When the token is empty there is no check: use that only on your own PC.
 
 ### GET /api/status
 
-The broker link and every robot the server has heard from, each with its newest telemetry row.
+The broker link, the vision service, and every robot the server has heard from, each with its newest telemetry row.
 
 ```json
 {
   "server_time": 1797560131.42,
   "broker": {"connected": true, "error": ""},
+  "vision": {"ok": true, "reason": ""},
   "robots": [
     {
       "id": "fake-1",
@@ -44,6 +45,9 @@ The broker link and every robot the server has heard from, each with its newest 
 ```
 
 - `broker.error` is the last connection error text, empty while connected.
+- `vision.reason` says why vision cannot measure, empty when it can: `off (start the server with ASH_VISION=1)`,
+  a camera start check ("the picture never changes: a virtual camera (OBS?)...", "camera runs at 8 fps..."),
+  a missing model file, or "the camera stopped giving pictures" if it dies later.
 - `telemetry` is `null` for a robot that has sent no telemetry yet.
 - All times are unix seconds on the **server** clock (the robot has no synced clock).
 

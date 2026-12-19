@@ -1,0 +1,113 @@
+"""The webcam: one thread reads it and keeps only the newest frame. The vision service is its only user.
+
+Where it sits
+-------------
+    cv2.VideoCapture (DirectShow, MJPEG, 1920x1080) ─▶ Camera thread ─▶ newest() ─▶ service.measure()
+
+Why the start checks: the live demo's first laptop run showed a black picture at 5 fps (wrong camera index, slow
+raw mode), and nothing said so. start() refuses, with the reason, a frame size other than the calibration's, a
+rate under MIN_FPS, or an almost black picture, so the same mistake cannot hide behind "no ash found".
+"""
+import threading
+import time
+
+import cv2
+import numpy as np
+from ashvision.patches import is_almost_black
+
+MIN_FPS = 15        # below this the still check and the robot's 1 s steps get stale pictures
+WARMUP_FRAMES = 5   # DirectShow delivers the first frames slowly while the exposure settles; not counted
+TIMED_FRAMES = 30   # ~1 s at 30 fps: enough to tell 30 from 5
+
+
+class CameraError(RuntimeError):
+    """The camera cannot be used; the message says why (shown in /api/status)."""
+
+
+def open_capture(index, size):
+    """OpenCV capture of camera `index`, asking for MJPEG at `size` (width, height). DirectShow on Windows: it
+    honours the MJPEG request, where the default backend picks a raw mode that drops to ~5 fps at 1080p."""
+    capture = cv2.VideoCapture(index, cv2.CAP_DSHOW)
+    capture.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
+    capture.set(cv2.CAP_PROP_FRAME_WIDTH, size[0])
+    capture.set(cv2.CAP_PROP_FRAME_HEIGHT, size[1])
+    return capture
+
+
+def check(capture, size):
+    """Read warm-up and timed frames → (measured fps, last frame); raise CameraError when they are unusable.
+    fps counts only frames that differ from the one before: a virtual camera (OBS) or a camera held by another
+    app hands back the same picture at 60 reads/s, and counting reads let it pass as a fast webcam."""
+    frame = previous = start = None
+    new_frames = 0
+    for count in range(WARMUP_FRAMES + TIMED_FRAMES):
+        if count == WARMUP_FRAMES:
+            start = time.perf_counter()
+        ok, frame = capture.read()
+        if not ok:
+            raise CameraError("the camera gives no picture (unplugged, or in use by another app?)")
+        if count >= WARMUP_FRAMES and (previous is None or not np.array_equal(frame, previous)):
+            new_frames += 1   # real sensors add noise, so a real new frame never equals the last one
+        previous = frame
+    fps = new_frames / (time.perf_counter() - start)
+    got = (frame.shape[1], frame.shape[0])
+    if got != tuple(size):
+        raise CameraError(f"camera gives {got[0]}x{got[1]}, the lens calibration is for {size[0]}x{size[1]}")
+    if new_frames <= 1:
+        raise CameraError("the picture never changes: a virtual camera (OBS?) or a webcam held by another app; "
+                          "pick another index (python -m ashserver.vision --probe)")
+    if fps < MIN_FPS:
+        raise CameraError(f"camera runs at {fps:.0f} fps, needs {MIN_FPS}+ (another camera index, or a USB 3 port?)")
+    if is_almost_black(frame):
+        raise CameraError("the picture is almost black (lens cover, IR camera, dark room?)")
+    return fps, frame
+
+
+class Camera:
+    """start() checks the camera and starts the reader thread; newest() is safe from any thread."""
+
+    def __init__(self, index, size, opener=open_capture):
+        self.index, self.size, self.opener = index, tuple(size), opener
+        self.lock = threading.Lock()
+        self.frame, self.frame_id, self.fps, self.error = None, 0, 0.0, "not started"
+        self.capture = self.thread = None
+        self.running = False
+
+    def start(self):
+        """Open, check (raises CameraError), then keep reading on a daemon thread."""
+        self.capture = self.opener(self.index, self.size)
+        try:
+            self.fps, frame = check(self.capture, self.size)
+        except CameraError as error:
+            self.capture.release()
+            self.error = str(error)
+            raise
+        self._keep(frame)
+        self.error, self.running = "", True
+        self.thread = threading.Thread(target=self._read_loop, name="camera", daemon=True)
+        self.thread.start()
+
+    def _read_loop(self):
+        while self.running:
+            ok, frame = self.capture.read()
+            if not ok:
+                self.error = "the camera stopped giving pictures (unplugged?)"
+                break
+            self._keep(frame)
+
+    def _keep(self, frame):
+        with self.lock:
+            self.frame, self.frame_id = frame, self.frame_id + 1
+
+    def newest(self):
+        """→ (frame id, BGR frame), or (0, None) before the first picture."""
+        with self.lock:
+            return self.frame_id, self.frame
+
+    def stop(self):
+        """Stop the reader and release the camera, so another app (the live demo) can open it."""
+        self.running = False
+        if self.thread is not None:
+            self.thread.join(timeout=2)
+        if self.capture is not None:
+            self.capture.release()

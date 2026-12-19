@@ -1,32 +1,16 @@
-"""Decides when auto save takes a photo: the scene must be still, and new. Pure numpy, unit-tested.
+"""Decides when auto save takes a photo: the scene must be still, and new. Pure, unit-tested.
+The pixel maths (small_gray, change_fraction) lives in ashvision.scene, shared with the server.
 
 Where it sits
 -------------
-    collector.py frame ─▶ small_gray (160 px, blurred) ─▶ SettleDetector.update(gray, seconds) ─▶ True = save
+    collector.py frame ─▶ ashvision.scene.small_gray (160 px, blurred) ─▶ SettleDetector.update(gray, seconds)
+                                                                         ─▶ True = save
 
 Why "settled": you drop ash (or move the board) and pull your hand away; once the picture has been still for
 still_s seconds and differs from the last saved photo, it is saved once. Each new setup gives exactly one sharp
 photo with no hand in it.
 """
-import cv2
-import numpy as np
-
-PIXEL_DELTA = 25    # grey levels: sensor noise after the blur stays below this, a dark speck on wood does not
-SMALL_WIDTH = 160   # compare tiny copies: under 1 ms per frame, and the blur hides sensor noise
-
-
-def small_gray(frame):
-    """BGR frame → small blurred grey copy, the only thing the detector looks at."""
-    h, w = frame.shape[:2]
-    small = cv2.resize(frame, (SMALL_WIDTH, max(1, round(h * SMALL_WIDTH / w))), interpolation=cv2.INTER_AREA)
-    return cv2.GaussianBlur(cv2.cvtColor(small, cv2.COLOR_BGR2GRAY), (3, 3), 0)
-
-
-def change_fraction(a, b):
-    """Share of pixels (0..1) that differ by more than PIXEL_DELTA.
-    A share, not a mean difference: a few dark specks barely move the mean but do flip pixels."""
-    diff = np.abs(a.astype(np.int16) - b.astype(np.int16))
-    return float(np.count_nonzero(diff > PIXEL_DELTA)) / a.size
+from ashvision.scene import change_fraction
 
 
 class SettleDetector:

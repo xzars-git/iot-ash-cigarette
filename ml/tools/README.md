@@ -6,6 +6,7 @@ Requirements: Python 3.10+ on Windows/macOS/Linux.
 
 ```bash
 cd "ml/tools"
+python -m pip install -e ../../shared              # ashvision: pixel maths shared with the server (live demo)
 python -m pip install -r requirements.txt         # annotator + dedupe: PySide6 only
 python -m pip install -r requirements-train.txt   # prelabel, train, synth: ultralytics (brings torch, opencv, numpy)
 python -m unittest discover -s tests -t .         # should print OK

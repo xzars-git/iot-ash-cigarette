@@ -1,13 +1,16 @@
-# server: the PC brain (build step 1: MQTT link + telemetry store + API)
+# server: the PC brain (build steps 1-3: MQTT link, telemetry store, API, localization, vision)
 
 Design: [docs/backend-blueprint.md](../docs/backend-blueprint.md). Every API, topic and table: [docs/backend-api.md](../docs/backend-api.md). MQTT contract:
-[contracts/asyncapi.yaml](../contracts/asyncapi.yaml). This step is build-order step 1: the server talks to the
-robot (or the fake robot), stores its telemetry and shows it on a REST API. No vision or mission yet.
+[contracts/asyncapi.yaml](../contracts/asyncapi.yaml). The server talks to the robot (or the fake robot), stores its
+telemetry, shows it on a REST API, and (with vision on) measures the desk: ash targets in cm from the robot.
+No mission yet (step 4).
 
 ## Setup (once)
 
 ```
+python -m pip install -e shared                          # ashvision: pixel maths shared with ml/tools
 python -m pip install -r server/requirements.txt
+python -m pip install -r server/requirements-vision.txt  # only for vision: ultralytics (brings torch)
 ```
 
 You also need an MQTT broker on this PC: **Mosquitto**. Install it from https://mosquitto.org/download/
@@ -49,6 +52,10 @@ No broker needed: contract vs YAML, topic parsing, message decoding into the sto
 | `ashserver/api/routes.py` | `GET /api/status`, `GET /api/telemetry?robot=&since=`, token check |
 | `ashserver/main.py`, `__main__.py` | wiring and start-up (selector event loop on Windows, needed by the MQTT client) |
 | `tools/fake_robot.py` | plays the robot per the contract, prints `FAILSAFE` like the firmware's heartbeat check |
+| `ashserver/vision/camera.py` | webcam reader thread (newest frame only) + start checks: calibration size, 15+ new fps, not black, not frozen |
+| `ashserver/vision/detect.py` | YOLO run 5 → ash outlines (torch loads only when vision is on) |
+| `ashserver/vision/service.py` | `VisionService.measure()` → `Observation`: still?, marker seen?, ash targets in cm (nearest first) |
+| `ashserver/vision/__init__.py`, `__main__.py` | `Vision` (what the server holds, or why it is off) and the CLI |
 | `ashserver/vision/localize.py` | marker pose (ArUco ID 7, solvePnP), pixel → desk point from the robot (mm), `steer` → turn / distance |
 | `tools/calibrate.py` | lens calibration from chessboard photos → `calibration/<name>.json` + coverage picture |
 | `tools/check_markers.py` | marker pose accuracy from ArUco photos: desk-plane fit, tilt error, the desk error it causes |
@@ -76,6 +83,20 @@ No tape measure needed: the marker always lies on the same desk, so every pose s
 error against that plane is what moves a desk point (about d · tan(tilt) at d mm from the robot).
 Result on the C615 (2026-12-19): 135 photos at 51-100 cm, 2.6 mm rms off the plane, tilt 95% under 1.74°,
 so 95% of desk points 50 cm from the robot are within 15 mm.
+
+## Vision (build step 3)
+
+1. Close the live demo and any app that uses the webcam (OBS too), plug in the C615.
+2. `python -m ashserver.vision --probe`: the start check on indexes 0-4. Pick the one that says `OK ... 30 fps`
+   (index 0 on this PC is the OBS Virtual Camera, refused as "the picture never changes").
+3. `$env:ASH_CAMERA_INDEX = '<that index>'`, then `python -m ashserver.vision`: measures once and prints each ash
+   patch as `forward / left cm` from the marker. Put the paper marker and some ash on the desk, then check one with a ruler
+   (the marker check predicts about 1.5 cm). `--photo X.jpg` does the same on a saved 1920x1080 photo.
+4. In the server: `$env:ASH_VISION = '1'` before `python -m ashserver`. `/api/status` shows `vision.ok` or the reason.
+
+Settings (`ASH_*`, see config.py): `CAMERA_INDEX`, `WEIGHTS` (run 5 by default), `CALIBRATION`, `CONF` 0.25, `IMGSZ` 1280,
+`ROOF_HEIGHT_MM` (0 while the marker lies on the desk; the roof height once it is on the robot),
+`MARKER_OFFSET_FORWARD_MM` / `_LEFT_MM` (marker centre from the robot's turning centre).
 
 Tested on synthetic photos: focal length within 0.5 %, error 0.19 px. Marker pose within 3.4 mm at 0.9 m,
 desk point within 2 mm.

@@ -216,7 +216,9 @@ LAN only, one API token in `.env` for the dashboard and the phone.
    found within 3 cm. **Code done 2026-12-18** (`tools/calibrate.py`, `vision/localize.py`, tested on synthetic
    frames); still needs the real calibration photos and the hand-moved marker check.
 3. **Vision service.** `camera.py` + `detect.py` + `service.py`. Done when `measure()` returns targets in cm
-   from a live frame.
+   from a live frame. **Code done 2026-12-19**: tested on synthetic frames (target within 1 cm) and real photos
+   (run 5 finds ash; the marker gives the robot); the live-webcam run waits for the C615 to be plugged in.
+   Shared pixel maths moved to `shared/ashvision` (installed with `pip install -e shared`).
 4. **Mission core.** `machine.py` + `rules.py` with all unit tests, then the runner against `fake_robot.py`.
 5. **Real robot (Phases 6-8).** Swap the fake robot for firmware that speaks the same contract.
 6. **Sensors (Phase 9)** and **API/WebSocket for the dashboard (Phase 10).**
