@@ -52,11 +52,8 @@ def servo_cable(m, group, servo_side, board_pin):
           m["plastic_black"], group, bevel_mm=0.3)
 
 
-def motor_leads(m, group, sign, can_end_x, can_y, can_z, board_xy, board_z):
-    """Red and black leads soldered to a TT motor's tabs, up through the plate slot, to the motor driver board."""
-    bx, by = board_xy
+def motor_leads(m, group, tag, path):
+    """A TT motor's red and black leads, side by side along `path` (from its solder tabs to the driver board)."""
     for offset, color in ((-1.6, "wire_black"), (1.6, "wire_red")):
-        points = [(can_end_x, can_y + offset, can_z + 3), (can_end_x - 5, can_y + offset, can_z + 12),
-                  (can_end_x - 4, sign * 55 + offset, 52), (-10, by + sign * 10 + offset, board_z + 10),
-                  (bx, by + offset, board_z + 1)]
-        s.wire(f"motor_lead_{color}_{sign}", points, m[color], group, thickness_mm=0.5)
+        points = [(x, y + offset, z) for x, y, z in path]
+        s.wire(f"motor_lead_{color}_{tag}", points, m[color], group, thickness_mm=0.5)

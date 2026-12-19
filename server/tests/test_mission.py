@@ -58,9 +58,9 @@ class SteeringTest(unittest.TestCase):
         self.assertEqual(goto.cmd_id, 1000)   # the server clock in ms: unique after a restart
 
     def test_closer_ash_stops_with_it_just_past_the_dustpan(self):
-        # distances are from the turning centre; the dustpan lip is 12.5 cm ahead of it (models/robot)
+        # distances are from the turning centre; the dustpan lip is 11.2 cm ahead of it (models/robot)
         _, effects = step(locating(), Measured(observation(1.0, target(dist_cm=20))))
-        self.assertAlmostEqual(sent(effects)[1].dist_cm, 20 - 14)
+        self.assertAlmostEqual(sent(effects)[1].dist_cm, 20 - rules.SWEEP_AT_CM)
 
     def test_ash_at_the_dustpan_and_facing_sweeps(self):
         mission, effects = step(locating(), Measured(observation(1.0, target(turn_deg=5, dist_cm=15))))

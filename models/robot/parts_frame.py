@@ -1,17 +1,25 @@
-"""The robot's frame: the shared sizes, the materials, the two acrylic plates with brass posts, the TT motors with
-their wheels, and the caster. Used by build_robot.py; sizes in mm (shapes.py), frame: X forward, Y left, Z up.
+"""The robot's frame: the shared sizes, the materials, the two round acrylic plates on brass posts, the TT motors
+with their wheels, and the two nylon casters. Used by build_robot.py; sizes in mm (shapes.py), frame: X forward,
+Y left, Z up, origin = the turning centre (the middle of the round kit, between the wheels) on the desk.
 
-Where it sits:  build_robot.py ──▶ parts_frame.py + parts_top.py ──shapes.py──▶ Blender scene ──▶ robot.glb
+Where it sits:  build_robot.py ──▶ parts_frame.py + parts_top.py + sweeper.py ──shapes.py──▶ Blender ──▶ robot.glb
+
+The kit: "2WD smart car chassis, round, 2 layers" (docs/shopping-list.md, CNC Store KIT-0007). Its sizes below are
+the seller's usual figures, not measured yet: measure the real plates and change them here, everything follows.
 """
 import math
 
 import shapes as s
 from details import smd_row
 
-WHEEL_R, WHEEL_W, WHEEL_Y = 32.5, 26.0, 89.0   # TT-kit wheel: 65 mm, its centre plane outside the plate
-LOWER_Z, UPPER_Z, PLATE_T = 44.0, 77.0, 3.0     # plate bottoms: lower clears the motors, 30 mm brass posts
-PLATE_X = (-125.0, 85.0)                         # 21 cm long, the turning centre 4 cm ahead of the middle
-PLATE_W = 150.0
+PLATE_R = 67.5                                   # knob: plate diameter ~135 mm (seller figure, measure it)
+PLATE_T = 3.0
+LOWER_Z, UPPER_Z = 44.0, 77.0                    # plate bottoms: lower clears the motors, 30 mm brass posts
+WHEEL_R, WHEEL_W, WHEEL_Y = 32.5, 26.0, 58.0     # 65 mm wheels; centre plane 58 mm out, in notches of the lower plate
+SLOT_X, SLOT_Y = 36.0, 43.0                      # the notch: wheel radius + 3.5 mm play, from the wheel's inner face
+MOTOR_Y = 33.0                                   # TT motor body centre, inboard of the wheel
+POSTS = [(41.0 * sx, 41.0 * sy) for sx in (1, -1) for sy in (1, -1)]   # 4 posts at 45° on a 58 mm radius
+CASTER_X = 50.0                                  # the kit's two nylon casters, front and back
 
 
 def colors():
@@ -43,26 +51,43 @@ def colors():
     }
 
 
+def _arc(start, end, step=math.radians(5)):
+    """Points on the plate's circle from angle start to end (radians, counter-clockwise), both ends included."""
+    count = max(2, math.ceil((end - start) / step) + 1)
+    return [(PLATE_R * math.cos(a), PLATE_R * math.sin(a))
+            for a in (start + (end - start) * i / (count - 1) for i in range(count))]
+
+
+def notched_disc():
+    """The lower plate's outline: the circle with a rectangular notch each side where a wheel passes through it."""
+    edge_y = math.sqrt(PLATE_R ** 2 - SLOT_X ** 2)   # where a notch's side meets the circle
+    turn = math.atan2(edge_y, SLOT_X)
+    return [*_arc(-turn, turn), (SLOT_X, edge_y), (SLOT_X, SLOT_Y), (-SLOT_X, SLOT_Y), (-SLOT_X, edge_y),
+            *_arc(math.pi - turn, math.pi + turn), (-SLOT_X, -edge_y), (-SLOT_X, -SLOT_Y), (SLOT_X, -SLOT_Y),
+            (SLOT_X, -edge_y)]
+
+
 def chassis(m, root):
     group = s.part("chassis", parent=root)
-    length, middle_x = PLATE_X[1] - PLATE_X[0], sum(PLATE_X) / 2
-    for name, z in (("plate_lower", LOWER_Z), ("plate_upper", UPPER_Z)):
-        s.box(name, (length, PLATE_W, PLATE_T), (middle_x, 0, z + PLATE_T / 2), m["acrylic"], group, bevel_mm=4)
-    for x in (-110.0, 70.0):
-        for y in (-62.0, 62.0):
-            s.cylinder(f"post_{x}_{y}", 2.8, UPPER_Z - LOWER_Z - PLATE_T, (x, y, (LOWER_Z + PLATE_T + UPPER_Z) / 2),
-                       m["brass"], parent=group, segments=6)   # hex posts
-            for z in (LOWER_Z - 1, UPPER_Z + PLATE_T + 1):
-                s.cylinder(f"screw_{x}_{y}_{z}", 2.6, 2, (x, y, z), m["steel"], parent=group, segments=16)
+    s.plate("plate_lower", notched_disc(), LOWER_Z, PLATE_T, m["acrylic"], group, bevel_mm=1)
+    s.plate("plate_upper", _arc(0, 2 * math.pi)[:-1], UPPER_Z, PLATE_T, m["acrylic"], group, bevel_mm=1)
+    for x, y in POSTS:
+        s.cylinder(f"post_{x}_{y}", 2.8, UPPER_Z - LOWER_Z - PLATE_T, (x, y, (LOWER_Z + PLATE_T + UPPER_Z) / 2),
+                   m["brass"], parent=group, segments=6)   # hex posts
+        for z in (LOWER_Z - 1, UPPER_Z + PLATE_T + 1):
+            s.cylinder(f"screw_{x}_{y}_{z}", 2.6, 2, (x, y, z), m["steel"], parent=group, segments=16)
 
 
 def drive_side(m, root, side):
+    """One TT motor under the lower plate and its wheel, which turns about its axle (node wheel_L / wheel_R)."""
     sign, tag = (1, "L") if side == "left" else (-1, "R")
     motor = s.part(f"motor_{tag}", parent=root)
-    y_body = sign * 62.0
+    y_body = sign * MOTOR_Y
     s.box(f"gearbox_{tag}", (37, 22.5, 18.8), (6.5, y_body, WHEEL_R), m["yellow"], motor, bevel_mm=1.5)
     s.cylinder(f"can_{tag}", 10.0, 30, (-27, y_body, WHEEL_R), m["steel"], axis="X", parent=motor)
-    s.cylinder(f"shaft_{tag}", 2.7, 24, (0, sign * 80, WHEEL_R), m["white"], axis="Y", parent=motor, segments=12)
+    shaft_y = (MOTOR_Y + 11.25 + WHEEL_Y) / 2   # from the gearbox side into the wheel hub
+    s.cylinder(f"shaft_{tag}", 2.7, WHEEL_Y - MOTOR_Y, (0, sign * shaft_y, WHEEL_R), m["white"], axis="Y",
+               parent=motor, segments=12)
     s.box(f"bracket_{tag}", (8, 22, 12), (6.5, y_body, LOWER_Z - 6), m["acrylic"], motor)
     for dy in (-3.0, 3.0):   # the two solder tabs on the can's back, where the leads go
         s.box(f"tab_{tag}_{dy}", (0.4, 2.2, 5), (-42.2, y_body + dy, WHEEL_R + 2), m["brass"], motor)
@@ -80,11 +105,15 @@ def drive_side(m, root, side):
     s.cylinder(f"hub_{tag}", 5, WHEEL_W + 3, (0, 0, 0), m["white"], axis="Y", parent=wheel, segments=16)
 
 
-def caster(m, root):
+def casters(m, root):
+    """The kit's two nylon swivel casters, front and back: mount plate, swivel, fork, wheel (44 mm tall)."""
     group = s.part("caster", parent=root)
-    s.sphere("caster_ball", 7.5, (-108, 0, 7.5), m["steel"], group)
-    s.cylinder("caster_cup", 11, 14, (-108, 0, 17), m["steel"], parent=group, radius2=9)
-    s.cylinder("caster_post", 3, LOWER_Z - 24, (-108, 0, (24 + LOWER_Z) / 2), m["brass"], parent=group, segments=6)
+    for x in (CASTER_X, -CASTER_X):
+        s.box(f"caster_plate_{x}", (16, 16, 2), (x, 0, LOWER_Z - 1), m["steel"], group, bevel_mm=0.5)
+        s.cylinder(f"caster_swivel_{x}", 7, 8, (x, 0, LOWER_Z - 6), m["steel"], parent=group, segments=20)
+        for y in (-5.5, 5.5):
+            s.box(f"caster_fork_{x}_{y}", (12, 1.5, 24), (x - 3, y, 22), m["steel"], group)
+        s.cylinder(f"caster_wheel_{x}", 9, 8, (x - 3, 0, 9), m["white"], axis="Y", parent=group, segments=24)
 
 
 def module(m, root, name, size, center, color="pcb_blue", chips=(), pins=0, smd=4):

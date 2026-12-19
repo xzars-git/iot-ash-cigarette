@@ -13,7 +13,7 @@ import bmesh
 import bpy
 from mathutils import Vector
 
-MOVING = ("wheel_L", "wheel_R", "broom_arm")
+MOVING = ("wheel_L", "wheel_R", "broom_arm", "broom_flap")
 MM_TO_M = 0.001
 
 
@@ -29,15 +29,24 @@ def merge_by_material(root, apart=MOVING, unit=MM_TO_M):
     for group in root.children:
         meshes = [obj for obj in group.children_recursive if obj.type == "MESH"]
         group["bbox"] = _bbox_three(meshes, root, unit)
-        owner = group if group.name in apart else root
         for obj in meshes:
-            buckets[(owner, obj.active_material)].append(obj)
+            buckets[(_owner(obj, apart, root), obj.active_material)].append(obj)
 
     for (owner, mat), objects in buckets.items():
         _join(owner, mat, objects, depsgraph)
     for objects in buckets.values():
         for obj in objects:
             bpy.data.objects.remove(obj)
+
+
+def _owner(obj, apart, root):
+    """The nearest group above obj that stays apart (the flap inside the arm moves on its own), else the root."""
+    parent = obj.parent
+    while parent is not None and parent is not root:
+        if parent.name in apart:
+            return parent
+        parent = parent.parent
+    return root
 
 
 def _join(owner, mat, objects, depsgraph):

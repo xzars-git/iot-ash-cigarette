@@ -86,7 +86,7 @@ const BODIES: Record<Focus, (state: LiveState) => ReactNode> = {
       <MissionRing phase={state.mission?.phase ?? "IDLE"} />
       <Steps lines={[
         "Steps are at most 15 cm, then it measures again.",
-        "It stops with the ash just past the dustpan (14 cm ahead of the wheels' centre), then sweeps.",
+        "It stops with the ash just past the dustpan (12 cm ahead of the wheels' centre), then sweeps.",
         "No answer from the robot in 10 s: stop, and the job ends.",
         "At most 40 steps per job.",
       ]} />
@@ -131,7 +131,7 @@ const BODIES: Record<Focus, (state: LiveState) => ReactNode> = {
       <>
         <Steps lines={[
           "It only does what a command says: turn, drive, sweep, stop. No heartbeat from the server for 3 s: it stops.",
-          "Built from the shopping list, at real size (21 × 15 cm). The numbers on the model match this list:",
+          "Built from the shopping list, at real size (13.5 cm round). The numbers on the model match this list:",
         ]} />
         <ol className="parts">
           {PARTS.map((part) => <li key={part.node}><strong>{part.name}</strong> <span className="muted">{part.job}</span></li>)}

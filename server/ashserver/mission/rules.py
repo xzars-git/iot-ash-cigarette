@@ -4,10 +4,10 @@ Where it sits: machine.py (pure) calls next_command(); these constants are the k
 The firmware keeps its own 15 cm cap and 3 s heartbeat failsafe: these limits are a convenience, not the safety.
 """
 STEP_CM = 15.0        # one stop-and-go step, then re-measure: the webcam corrects the robot's drift each time
-# Distances are from the turning centre (between the wheels), where the pose is measured. The robot is 21 cm long
-# and its dustpan lip is 12.5 cm ahead of that centre (models/robot), so the ash must end up just past the lip.
-SWEEP_AT_CM = 14.0    # where the brush clears ash: the robot stops with the ash this far ahead (knob: the real build)
-REACH_CM = 17.0       # the ash counts as reached within this distance; closer ash is swept too, as the robot
+# Distances are from the turning centre (between the wheels), where the pose is measured. The round robot's
+# dustpan lip is 11.2 cm ahead of that centre (models/robot/sweeper.py): the ash must end up just past the lip.
+SWEEP_AT_CM = 12.0    # where the brush clears ash: the robot stops with the ash this far ahead (knob: the real build)
+REACH_CM = 15.0       # the ash counts as reached within this distance; closer ash is swept too, as the robot
                       # cannot reverse (ponytail: ash under the chassis is missed; a reverse command if that matters)
 FACE_DEG = 15.0       # ...and within this angle of straight ahead; otherwise turn in place first
 MAX_STEPS = 40        # commands per job: a job that needs more is lost, not cleaning

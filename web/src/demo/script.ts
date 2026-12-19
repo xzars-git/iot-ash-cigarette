@@ -19,8 +19,8 @@ const TURN_DEG_S = 60;
 const DRIVE_CM_S = 5;
 const FRAME_MS = 100;
 // server/ashserver/mission/rules.py, from the turning centre: the ash is swept just past the dustpan lip
-const SWEEP_AT_CM = 14;
-const REACH_CM = 17;
+const SWEEP_AT_CM = 12;
+const REACH_CM = 15;
 
 /** Builds the timeline step by step; `t` only moves forward, so items come out sorted. */
 class Timeline {

@@ -28,7 +28,7 @@ describe("robot.glb (models/robot/build_robot.py)", () => {
   const names = json.nodes.map((node) => node.name);
 
   it("has the nodes and the LED material Robot.tsx animates", () => {
-    for (const name of ["wheel_L", "wheel_R", "broom_arm"]) expect(names).toContain(name);
+    for (const name of ["wheel_L", "wheel_R", "broom_arm", "broom_flap"]) expect(names).toContain(name);
     expect(json.materials.map((material) => material.name)).toContain("led_green");
   });
 

@@ -1,12 +1,12 @@
 /**
  * The virtual robot: the Blender model of the real build (models/robot, every part from docs/shopping-list.md at
  * real size), loaded from /models/robot.glb. It glides to each live pose (one every 100 ms); its wheels roll by the
- * distance each one really travels (so turning in place spins them opposite ways), the broom arm swings while it
- * sweeps, and the status LED pulses. Zoomed in ("x-ray"), each part gets a numbered callout (the list: parts.ts).
+ * distance each one really travels (so turning in place spins them opposite ways), the front arm sweeps like an
+ * excavator (its brush flap lifts on the way back, so it never pushes ash out), and the status LED pulses. Zoomed in ("x-ray"), each part gets a numbered callout (the list: parts.ts).
  * A soft dark patch under it stands in for a shadow: real-time shadow maps cost a second render a frame.
  *
  * Data flow: LiveState.pose / robotState ──props──▶ Robot ──groupRef──▶ Packets + CameraRig (where the robot is now)
- * Model contract (models/robot/build_robot.py): nodes wheel_L, wheel_R, broom_arm, the material led_green, and every
+ * Model contract (models/robot/build_robot.py): nodes wheel_L, wheel_R, broom_arm, broom_flap, the material led_green, and every
  * PARTS node with its box in userData.bbox (the parts are merged into one mesh per material, so a node has no mesh).
  */
 import { useGLTF } from "@react-three/drei";
@@ -22,11 +22,13 @@ import { PARTS } from "./parts";
 const MODEL_URL = "/models/robot.glb";
 const METRES = 10; // the model is in metres; the scene's unit is 10 cm
 const WHEEL_RADIUS = 0.325; // world units (32.5 mm)
-const HALF_TRACK = 0.89; // wheel centre from the turning centre (89 mm)
-const BROOM_REST = -0.9; // rad: the arm waits beside the dustpan, out of the brush's way
-// rad: one stroke goes from rest to +0.9, through +0.55 where the brush crosses the sweep spot just past the
-// dustpan lip (14 cm ahead: rules.py SWEEP_AT_CM; the arm length in models/robot/parts_top.py is set for it)
-const BROOM_SWING = 1.8;
+const HALF_TRACK = 0.58; // wheel centre from the turning centre (58 mm)
+// rad, about the servo shaft (three.js z; positive lifts the arm forward-up). The arm hangs straight down at 0.
+// Rest: 135° forward-up, clear of the camera's view. A stroke pulls it down to -13°: the bristles touch the desk
+// 129 mm ahead and drag the ash back over the dustpan lip at 112 mm (models/robot/sweeper.py; rules.py SWEEP_AT_CM)
+const ARM_REST = 2.36;
+const ARM_SWING = -2.59;
+const FLAP_LIFT = -1.0; // rad: on the way back the brush trails up over the ash instead of pushing it out
 
 interface Props {
   pose: Pose | null;
@@ -46,20 +48,20 @@ export function Robot({ pose, state, xray, groupRef, onSelect }: Props) {
   return (
     <group ref={groupRef} {...(onSelect ? clickable(onSelect) : {})}>
       <primitive object={model} scale={METRES} />
-      <mesh position={[-0.2, 0.003, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={-1}>
-        {/* the plates' footprint (21 x 15 cm, centred 2 cm behind the turning centre) plus a soft edge */}
-        <planeGeometry args={[2.9, 2.3]} />
+      <mesh position={[0.22, 0.003, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={-1}>
+        {/* the footprint (round plate 13.5 cm, wheels 14 cm wide, dustpan to 11 cm ahead) plus a soft edge */}
+        <planeGeometry args={[2.3, 1.9]} />
         <meshBasicMaterial map={shadowTexture()} color="#000" transparent opacity={0.55} depthWrite={false} />
       </mesh>
       {onSelect && (
         // the real-size robot is small from the default view: an invisible ball makes it easy to click
-        <mesh position={[0, 0.6, 0]}>
-          <sphereGeometry args={[1.6, 12, 8]} />
+        <mesh position={[0.2, 0.45, 0]}>
+          <sphereGeometry args={[1.1, 12, 8]} />
           <meshBasicMaterial transparent opacity={0} depthWrite={false} />
         </mesh>
       )}
       {xray ? callouts.map((at, index) => <Label key={index} at={at} small>{index + 1}</Label>) : (
-        <Label at={[0, 1.7, 0]}>Robot{state ? ` · ${state.toLowerCase()}` : ""}</Label>
+        <Label at={[0, 1.3, 0]}>Robot{state ? ` · ${state.toLowerCase()}` : ""}</Label>
       )}
     </group>
   );
@@ -102,12 +104,13 @@ function ledOf(model: THREE.Object3D): THREE.MeshStandardMaterial | undefined {
   return led;
 }
 
-/** Every frame: glide to the newest pose, roll each wheel by its own travel, swing the broom, pulse the LED. */
+/** Every frame: glide to the newest pose, roll each wheel by its own travel, swing the arm, pulse the LED. */
 function useRobotMotion(groupRef: RefObject<THREE.Group>, model: THREE.Object3D, pose: Pose | null, state: string | null) {
   const parts = useMemo(() => ({
     left: model.getObjectByName("wheel_L"),
     right: model.getObjectByName("wheel_R"),
-    broom: model.getObjectByName("broom_arm"),
+    arm: model.getObjectByName("broom_arm"),
+    flap: model.getObjectByName("broom_flap"),
     led: ledOf(model),
   }), [model]);
   const sweepStart = useRef(0);
@@ -131,8 +134,11 @@ function useRobotMotion(groupRef: RefObject<THREE.Group>, model: THREE.Object3D,
 
     const time = frame.clock.elapsedTime;
     if (state !== "SWEEPING") sweepStart.current = time;
-    const stroke = state === "SWEEPING" ? 0.5 - 0.5 * Math.cos((time - sweepStart.current) * 4) : 0;
-    if (parts.broom) parts.broom.rotation.y += (BROOM_REST + stroke * BROOM_SWING - parts.broom.rotation.y) * ease;
+    const phase = (time - sweepStart.current) * 4;
+    const stroke = state === "SWEEPING" ? 0.5 - 0.5 * Math.cos(phase) : 0;
+    const returning = state === "SWEEPING" && Math.sin(phase) < 0; // stroke shrinking: the arm goes back up
+    if (parts.arm) parts.arm.rotation.z += (ARM_REST + stroke * ARM_SWING - parts.arm.rotation.z) * ease;
+    if (parts.flap) parts.flap.rotation.z += ((returning ? FLAP_LIFT : 0) - parts.flap.rotation.z) * ease;
     if (parts.led) parts.led.emissiveIntensity = 0.6 + 0.4 * Math.sin(time * 4);
   });
 }

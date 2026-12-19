@@ -93,7 +93,7 @@ webcam ─▶ camera thread ─▶ newest frame
  phone photo          ─REST─▶    │
                                  ├─ LOCATING: measure() → robot pose + targets → nearest target
                                  ├─ DRIVING:  publish goto step (≤15 cm) → wait ack → measure() → correct → repeat
-                                 │            until the ash is 14 cm ahead (just past the dustpan lip)
+                                 │            until the ash is 12 cm ahead (just past the dustpan lip)
                                  ├─ CONFIRMING: fetch robot camera JPEG → model → ash here?
                                  │            no → mark "false alarm", save image for training
                                  ├─ SWEEPING: publish sweep → wait ack → re-measure the patch

@@ -91,6 +91,21 @@ def cylinder(name, radius, length, center, mat, axis="Z", parent=None, segments=
     return obj
 
 
+def plate(name, outline, z, thickness, mat, parent=None, bevel_mm=0.0):
+    """A flat plate: the 2D `outline` [(x, y), ...] (counter-clockwise) extruded up from height z. For shapes a box
+    or cylinder cannot make, like a round acrylic plate with notches for the wheels."""
+    mesh = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    face = bm.faces.new([bm.verts.new((x, y, z)) for x, y in outline])
+    extruded = bmesh.ops.extrude_face_region(bm, geom=[face])
+    top = [element for element in extruded["geom"] if isinstance(element, bmesh.types.BMVert)]
+    bmesh.ops.translate(bm, vec=Vector((0, 0, thickness)), verts=top)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(mesh)
+    bm.free()
+    return _object(name, mesh, mat, parent, bevel_mm)
+
+
 def sphere(name, radius, center, mat, parent=None, squash=1.0):
     mesh = bpy.data.meshes.new(name)
     bm = bmesh.new()
