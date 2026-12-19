@@ -658,3 +658,22 @@ this file is the diary of how it really went.
 - **Drift:** the demo job is now one drive and one sweep (10.8 s), not the old recorded Job 1. The robot cannot
   reverse, so ash already under the chassis is swept "from there" (a known limit, noted in rules.py).
 - **Next:** on the laptop, run a job and check that the swept ring sits in front of the dustpan on the real picture.
+
+## 2026-12-20 · The robot at the real kit's size, with a front excavator arm
+
+- **Plan (owner report + sketch):** the AR robot looked far bigger than the real round plate, and a broom
+  swinging in from the side made no mechanical sense. Wanted: the true round kit, and an arm in front, like an
+  excavator.
+- **Actual:** (dcae912) `parts_frame.py` is now the round 2WD kit (CNC Store KIT-0007): 135 mm plates, lower one
+  notched for the 65 mm wheels, 30 mm posts, two nylon casters; every size is a knob at the top. New
+  `sweeper.py`: a dustpan with a servo tower, the MG90S with its shaft across the robot, an arm, and a hinged
+  brush flap (one servo, no second joint: the flap is held upright while pulling and trails up on the way back,
+  so the return never pushes ash out). `merge.py` keeps a nested moving group (`broom_flap` inside
+  `broom_arm`) apart. Web: the arm swings about the shaft, the flap lifts on the return; shadow, click area and
+  label fit the smaller robot. `SWEEP_AT_CM` 14 → 12, `REACH_CM` 17 → 15 (the lip is now 11.2 cm ahead).
+- **Result:** robot.glb 31 draw calls, 22.6k triangles, 789 kB (budget 40 / 80k / 1.5 MB). 88 server tests, 25
+  Vitest tests, tsc clean. Browser check: the arm rests forward-up, clear of the camera; the demo ash is swept.
+- **Drift:** sizes are the seller's figures, not measured. The stroke was only seen at rest and mid-swing (the
+  hidden browser pane throttles frames), not frame by frame.
+- **Next:** measure the real kit (plate diameter, plate gap, wheel track, caster places) and set the knobs;
+  then print or cut the arm and dustpan.
