@@ -3,7 +3,7 @@
 - Burst copies (MVIMG_..._HHMMSS_1.jpg next to MVIMG_..._HHMMSS.jpg) get keep=0.
 - Photos taken less than GAP_S seconds apart share a group, so a later
   train/val split can keep near-identical shots on the same side.
-- A subfolder of a raw folder is one capture session (capture-web) and one group: auto mode
+- A subfolder of a raw folder is one capture session (live demo, Ash photos) and one group: auto save
   saves a frame per settled scene, often > GAP_S apart, yet the scenes of a session differ
   by a few specks, so splitting them by time would leak near-copies between train and val.
 

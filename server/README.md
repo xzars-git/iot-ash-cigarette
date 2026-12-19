@@ -56,8 +56,8 @@ No broker needed: contract vs YAML, topic parsing, message decoding into the sto
 ## Lens calibration (Phase 5, once per webcam and resolution)
 
 1. Print `localization/print/chessboard_A4.pdf` at 100 %, check the 100 mm line, tape it flat on cardboard.
-2. Take ~20 webcam photos with the capture page in **Chessboard** mode ([ml/tools/capture-web](../ml/tools/capture-web/README.md),
-   key 2). It shoots at exactly 1080p, the resolution the server uses. Keep the whole board in every photo:
+2. Take ~20 webcam photos with the live demo, purpose **Chessboard** (`cd ml/tools`, `python -m live_demo ash-webcam`,
+   F3; [ml/tools/README.md](../ml/tools/README.md)). It locks the camera to exactly 1080p, the resolution the server uses. Keep the whole board in every photo:
    near and far, in the centre and in every corner of the picture, tilted left, right, forward and back.
    Photos from a phone calibrate the phone, not the webcam.
 3. `python tools/calibrate.py "../Dataset Cigarattes Ash/Layouting Chessboard/<session>" --name c615-1080p`

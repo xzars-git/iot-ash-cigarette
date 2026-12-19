@@ -1,16 +1,24 @@
 """Layout builders for the live demo window: top bar, picture stage, side panel. No behaviour here.
 
+The side panel: Purpose (Test model / Ash photos / Chessboard / ArUco), the shared Camera section, then a
+stack with the Test page (built here) or the Collect page (collect_panel.py).
+
 window.py connects these widgets to the camera, the model and the report. Same split as the annotator's
 ui/panels.py: restyle here without touching the flow. Layout and the three-step flow: DESIGN.md.
 """
 from pathlib import Path
 from types import SimpleNamespace
 
+import numpy as np
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QComboBox, QDoubleSpinBox, QGridLayout, QHBoxLayout, QLabel, QPushButton,
-                               QSizePolicy, QVBoxLayout, QWidget)
+from PySide6.QtGui import QImage, QPixmap
+from PySide6.QtWidgets import (QButtonGroup, QComboBox, QDoubleSpinBox, QGridLayout, QHBoxLayout, QLabel,
+                               QPushButton, QSizePolicy, QStackedWidget, QVBoxLayout, QWidget)
 
 from annotator import theme
+
+from .collect import PURPOSES
+from .collect_panel import build_collect_page, segment
 
 SIDE_W = 300
 TOP_H = 52
@@ -42,6 +50,13 @@ QLabel#stat {{ font-family: "{theme.MONO_FAMILY}", Consolas; font-size: 20px; co
 QLabel#statAccent {{ font-family: "{theme.MONO_FAMILY}", Consolas; font-size: 20px; color: {theme.ACCENT}; }}
 QLabel#statName {{ color: {theme.MUTED}; font-size: 11px; }}
 QLabel#body {{ color: {theme.INK}; padding: 0 14px; }}
+QLabel#bodyMuted {{ color: {theme.MUTED}; padding: 0 14px; }}
+QLineEdit {{ background: {theme.RAISED}; border: 1px solid {theme.LINE_SOLID}; border-radius: 6px;
+              padding: 5px 10px; font-family: "{theme.MONO_FAMILY}", Consolas; font-size: 12px; }}
+QLineEdit:focus {{ border-color: {theme.ACCENT}; }}
+QProgressBar#still {{ background: {theme.RAISED}; border: none; border-radius: 3px; }}
+QProgressBar#still::chunk {{ background: {theme.ACCENT}; border-radius: 3px; }}
+QToolButton#segment:disabled {{ color: {theme.MUTED}; border-color: {theme.LINE_SOLID}; }}
 QStatusBar {{ background: {theme.PANEL}; color: {theme.MUTED}; border-top: 1px solid {theme.LINE_SOLID};
               font-family: "{theme.MONO_FAMILY}", Consolas; font-size: 11px; }}
 """
@@ -84,21 +99,56 @@ def build_stage():
 
 
 def build_side_panel():
-    """Camera, Detection, Live numbers, Start/Stop and Save, Report. → (widget, ui namespace)."""
+    """Purpose switch, the shared Camera section, then a stack: the Test page or the Collect page.
+    → (widget, ui namespace); the Collect page's widgets are in ui.collect."""
     side = QWidget(objectName="side")
     side.setFixedWidth(SIDE_W)
     col = QVBoxLayout(side)
     col.setContentsMargins(0, 0, 0, 14)
     col.setSpacing(6)
-    ui = SimpleNamespace(camera_box=QComboBox(), mode_box=QComboBox(), conf=QDoubleSpinBox(), imgsz_box=QComboBox(),
-                         patches=QLabel(objectName="statAccent"), model_fps=QLabel(objectName="stat"),
-                         video_fps=QLabel(objectName="stat"),
-                         record_button=QPushButton(objectName="primary"), save_button=QPushButton("Save frame     S"),
-                         report_text=QLabel(objectName="body"), open_button=QPushButton("Open folder"))
+    ui = SimpleNamespace(purpose_group=QButtonGroup(side), camera_box=QComboBox(), mode_box=QComboBox(),
+                         stack=QStackedWidget(), keys=QLabel(objectName="monoMuted"))
+    col.addWidget(QLabel("Purpose", objectName="heading"))
+    col.addLayout(padded(purpose_grid(ui)))
     ui.camera_box.setPlaceholderText("Choose a camera")
     ui.camera_box.setToolTip("Camera, by the name Windows gives it")
     ui.mode_box.setPlaceholderText("Mode")
     ui.mode_box.setToolTip("Size, frames per second and format. MJPEG modes stay fast at full size")
+    col.addWidget(QLabel("Camera", objectName="heading"))
+    col.addLayout(padded(ui.camera_box))
+    col.addLayout(padded(ui.mode_box))
+    test_page = QWidget()
+    build_test_page(test_page, ui)
+    collect_page, ui.collect = build_collect_page(padded)
+    ui.stack.addWidget(test_page)
+    ui.stack.addWidget(collect_page)
+    col.addWidget(ui.stack, 1)
+    col.addWidget(ui.keys, 0, Qt.AlignmentFlag.AlignHCenter)
+    return side, ui
+
+
+def purpose_grid(ui):
+    """Four purposes in a 2x2 grid of segment buttons (F1-F4); exactly one is on."""
+    grid = QGridLayout()
+    grid.setSpacing(6)
+    for index, purpose in enumerate(PURPOSES):
+        button = segment(f"{purpose.label}  F{index + 1}")
+        button.setProperty("purpose", purpose.id)
+        ui.purpose_group.addButton(button, index)
+        grid.addWidget(button, index // 2, index % 2)
+    return grid
+
+
+def build_test_page(page, ui):
+    """Detection, Live numbers, Start/Stop and Save, Report: the model test, as before."""
+    col = QVBoxLayout(page)
+    col.setContentsMargins(0, 0, 0, 0)
+    col.setSpacing(6)
+    ui.conf, ui.imgsz_box = QDoubleSpinBox(), QComboBox()
+    ui.patches, ui.model_fps, ui.video_fps = (QLabel(objectName="statAccent"), QLabel(objectName="stat"),
+                                              QLabel(objectName="stat"))
+    ui.record_button, ui.save_button = QPushButton(objectName="primary"), QPushButton("Save frame     S")
+    ui.report_text, ui.open_button = QLabel(objectName="body"), QPushButton("Open folder")
     ui.conf.setRange(*CONF_RANGE)
     ui.conf.setSingleStep(0.05)   # arrow keys and the wheel step by 0.05; typing takes any 2-decimal value
     ui.conf.setDecimals(2)
@@ -109,9 +159,6 @@ def build_side_panel():
     ui.imgsz_box.setToolTip("1280 = the size the model learned at. 640 is ~4x faster but can miss small specks")
     ui.report_text.setWordWrap(True)
     ui.save_button.setToolTip("Save this frame to label later (misses-<date> folder) and snapshot it in the report")
-    col.addWidget(QLabel("Camera", objectName="heading"))
-    col.addLayout(padded(ui.camera_box))
-    col.addLayout(padded(ui.mode_box))
     col.addWidget(QLabel("Detection", objectName="heading"))
     col.addLayout(padded(labeled("Confidence", ui.conf)))
     col.addLayout(padded(labeled("Model size", ui.imgsz_box)))
@@ -124,8 +171,6 @@ def build_side_panel():
     col.addWidget(ui.report_text)
     col.addLayout(padded(ui.open_button))
     col.addStretch(1)
-    col.addWidget(QLabel("R record · S save · Q quit", objectName="monoMuted"), 0, Qt.AlignmentFlag.AlignHCenter)
-    return side, ui
 
 
 def stats_grid(ui):
@@ -166,3 +211,19 @@ def set_state(widget, name, value):
     widget.setProperty(name, value)
     widget.style().unpolish(widget)
     widget.style().polish(widget)
+
+
+def show_frame(stage, frame):
+    """Draw a BGR frame on the stage label, scaled to fit with its aspect ratio kept."""
+    frame = np.ascontiguousarray(frame)
+    image = QImage(frame.data, frame.shape[1], frame.shape[0], frame.strides[0], QImage.Format.Format_BGR888)
+    stage.setPixmap(QPixmap.fromImage(image).scaled(stage.size(), Qt.AspectRatioMode.KeepAspectRatio,
+                                                    Qt.TransformationMode.SmoothTransformation))
+
+
+def show_note(note, black):
+    """The bar under the picture, shown only while the picture is almost black."""
+    if black:
+        note.setText("The picture is almost black: the lens cover may be closed, this may be an IR camera, "
+                     "or the room is dark. Try another camera or mode on the right.")
+    note.setVisible(black)

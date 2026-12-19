@@ -11,7 +11,6 @@ Why a zip: the demo runs on the webcam laptop, so its numbers and pictures must 
 holds every prediction, so misses and false alarms can be found later without the video.
 """
 import csv
-import json
 import platform
 import shutil
 import threading
@@ -22,6 +21,8 @@ from pathlib import Path
 import cv2
 
 from annotator.store import ROOT
+
+from .collect import raw_dirs, stamp
 
 SNAP_EVERY_S = 10   # one annotated picture per 10 s: ~360 per hour, ~50 MB; enough to see what happened
 SNAP_WIDTH = 1280   # snapshots are for looking at, not for training, so smaller files are fine
@@ -116,11 +117,10 @@ def new_report_folder(model_dir):
 
 
 def save_raw(model, frame):
-    """Write the frame as live/misses-<date>/CAP_<time>.jpg (the capture page's naming, so dedupe groups it).
+    """Write the frame as live/misses-<date>/CAP_<time>.jpg (the Ash photos naming, so dedupe groups it).
     → path, or None when a photo with this second's name already exists (never overwrite)."""
-    live = json.loads((model.dir / "model.json").read_text(encoding="utf-8"))["raw_dirs"]["live"]
     now = datetime.now()
-    path = ROOT / live / f"misses-{now:%Y%m%d}" / f"CAP_{now:%Y%m%d_%H%M%S}.jpg"
+    path = ROOT / raw_dirs(model.dir)["live"] / f"misses-{now:%Y%m%d}" / f"CAP_{stamp(now)}.jpg"
     if path.exists():
         return None
     path.parent.mkdir(parents=True, exist_ok=True)

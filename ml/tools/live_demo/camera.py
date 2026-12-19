@@ -57,6 +57,12 @@ def default_mode(modes):
     return (smooth or small_enough or [0])[0]
 
 
+def mode_index(modes, size):
+    """Index of the fastest mode with exactly this (width, height), or None. modes are sorted fastest first
+    within a size, so the first match wins. Why exact: a lens calibration fits one resolution only."""
+    return next((i for i, m in enumerate(modes) if (m.width, m.height) == tuple(size)), None)
+
+
 def to_bgr(image):
     """QImage → HxWx3 uint8 BGR numpy array (a copy, so it outlives the Qt frame)."""
     image = image.convertToFormat(QImage.Format.Format_BGR888)

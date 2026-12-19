@@ -276,3 +276,23 @@ this file is the diary of how it really went.
   - `npm test` now runs every `tests/*.test.mjs`; `node --test tests/` does not work on Windows with Node 22.
 - **Next:** shoot ~20 chessboard photos with the webcam in Chessboard mode, run `calibrate.py`; then ArUco photos on
   measured spots and a tool that compares them with `localize.py`.
+
+## 2026-12-19 · One webcam app: collecting moves into the live demo
+
+- **Plan:** the live demo window handles every data-collection job (Ash photos, Chessboard, ArUco) next to Test
+  model, and the browser capture page is deleted.
+- **Actual:** a Purpose switch (F1-F4) at the top of the side panel; the Camera section is shared; the panel swaps
+  between the Test page and a new Collect page. New modules in `ml/tools/live_demo`: `collect.py` (purposes, folders,
+  names, sessions; port of modes.js + storage.js), `settle.py` (port of settle.js), `collect_panel.py` (layout),
+  `collector.py` (settle check, JPEG writes on one worker thread). Chessboard and ArUco lock the camera mode to
+  1920 × 1080 (`camera.mode_index`). `--run` / `--weights` are optional: without them the window opens without
+  torch, for collecting only. `ml/tools/capture-web/` deleted; READMEs, DESIGN.md and the server calibration steps
+  point to the live demo.
+- **Result:** 59 unit tests pass (13 new for collect + settle, 1 for the mode lock). An offscreen run of the real
+  window with fake frames: each purpose shows the right controls and threshold, ArUco `Save now` wrote
+  `ARUCO_<stamp>_x30-y20.jpg`, Chessboard auto save fired once after the board settled, Ash clean wrote `LIVE_*.jpg`
+  into the clean folder; a bad spot is refused.
+- **Drift:**
+  - Not yet run on the real webcam here: the 1080p lock and the real save speed need a check on the PC.
+  - A bad spot blocked saves in every purpose at first (the hidden box was still checked); fixed to ArUco only.
+- **Next:** on the PC, `python -m live_demo ash-webcam`, F3 Chessboard, ~20 photos, then `calibrate.py`.

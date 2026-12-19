@@ -5,7 +5,7 @@ import numpy as np
 from PySide6.QtGui import QImage
 from PySide6.QtMultimedia import QVideoFrameFormat
 
-from live_demo.camera import default_mode, mode_options, to_bgr
+from live_demo.camera import default_mode, mode_index, mode_options, to_bgr
 
 Pixel = QVideoFrameFormat.PixelFormat
 
@@ -52,6 +52,12 @@ class ModeTest(unittest.TestCase):
     def test_default_falls_back_when_nothing_is_smooth(self):
         modes = mode_options([FakeFormat(1920, 1080, 5, Pixel.Format_YUYV), FakeFormat(640, 480, 15, Pixel.Format_YUYV)])
         self.assertEqual(modes[default_mode(modes)].width, 1920)
+
+    def test_mode_index_finds_the_fastest_exact_size(self):
+        modes = mode_options([FakeFormat(1920, 1080, 5, Pixel.Format_YUYV), FakeFormat(1920, 1080, 30, Pixel.Format_Jpeg),
+                              FakeFormat(1280, 720, 30, Pixel.Format_Jpeg)])
+        self.assertEqual(modes[mode_index(modes, (1920, 1080))].fps, 30)
+        self.assertIsNone(mode_index(modes, (3840, 2160)))
 
 
 class ToBgrTest(unittest.TestCase):

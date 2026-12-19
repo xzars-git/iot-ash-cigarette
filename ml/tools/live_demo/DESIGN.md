@@ -1,7 +1,8 @@
 # Live demo design
 
 Status: rebuilt 2026-12-18 after the first laptop run showed a black picture at 5 fps with no way to fix it
-from the window.
+from the window. 2026-12-19: became the one webcam app; it took over every photo collection job from the
+browser capture page (deleted), see Purposes.
 
 ## Brief
 
@@ -37,7 +38,30 @@ a report with black frames before anything could be chosen. Confidence is a type
 not a slider: exact values like 0.25 are what the tuning table talks about. Each log row records the conf and
 model size in use, so a change mid-recording stays visible in the report.
 
-## Layout
+## Purposes (v4)
+
+One app for everything the webcam does. The Purpose switch sits at the top of the side panel (F1-F4); the Camera
+section under it is shared; the rest of the panel is the Test page or the Collect page.
+
+| Purpose | Needs a model | Saves | Camera mode |
+|---|---|---|---|
+| Test model | yes (`--run` / `--weights`) | report zip, `misses-<date>/CAP_*` on S | user picks |
+| Ash photos | no | `raw_dirs.live/<session>/CAP_*`; Clean desk (C): `raw_dirs.clean/LIVE_*` (Training sessions only) | user picks |
+| Chessboard | no | `Layouting Chessboard/<session>/CHESS_*` | locked to 1920×1080 |
+| ArUco | no | `ArUco Webcam/<session>/ARUCO_*_<spot>` | locked to 1920×1080 |
+
+- Why one app: the browser page could not use the webcam while the demo had it, and it could not see the
+  camera's real modes. Qt lists them by name, so the 1080p MJPEG mode is picked, not guessed.
+- Without weights the window opens at once (no torch import); Test model is greyed out.
+- Auto save (A) saves one photo each time the picture has been still for `still s` and differs from the last
+  photo by `new from` (settle.py). Turning auto on never saves the scene already in front; Space saves now.
+  Auto goes off on every camera, mode or purpose switch, so nothing is saved by surprise.
+- Chessboard and ArUco lock the mode to 1920×1080, the server's resolution: a lens calibration fits one
+  resolution. A camera without that mode saves nothing and says why.
+- Those two folders are not in `model.json`, so `dedupe.py` never turns board or marker photos into ash data.
+- Photos are written on one worker thread (collector.py), so a 1080p JPEG never stalls the preview.
+
+## Layout (Test model page)
 
 ```
 ┌ Ash Sweeper  live demo · best.pt · CPU ····························· ● recording 03:12 ┐
@@ -57,6 +81,11 @@ model size in use, so a change mid-recording stays visible in the report.
 │                                                      │ [ Open folder ]                │
 └──────────────────────────────────────────────────────┴ R record · S save · Q quit ─────┘
 ```
+
+Collect page (under Purpose and Camera): Session name and its note (warns when the folder already has photos),
+the existing sessions with photo counts, Training / Validation / Test (Ash), Spot (ArUco), Auto save and Clean
+desk, the Stillness bar with the live motion / new-vs-last numbers over their three knobs, Save now, Saved, Open
+folder.
 
 - The picture gets all the space; the panel is 300 px, the annotator's side width plus room for the stats.
 - Numbers use the mono font (Martian Mono) so they do not jump as they change.
