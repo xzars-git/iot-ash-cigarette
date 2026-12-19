@@ -107,6 +107,22 @@ def check(capture, size):
     return fps, frame
 
 
+def try_camera(index, size):
+    """The server's start check on one camera, for --probe and preflight → (ok, verdict with the video mode,
+    [(recipe, mode)] for each MJPEG request tried). Opens and releases the camera."""
+    tried = []
+    capture = open_capture(index, size, tried)
+    try:
+        fps, _ = check(capture, size)
+        ok, verdict = True, f"OK, {size[0]}x{size[1]} at {fps:.0f} fps"
+    except CameraError as error:
+        ok, verdict = False, str(error)
+    finally:
+        mode = mode_of(capture)
+        capture.release()
+    return ok, f"{verdict} [video mode {mode}]", tried
+
+
 class Camera:
     """start() checks the camera and starts the reader thread; newest() is safe from any thread."""
 

@@ -56,6 +56,7 @@ No broker, camera or robot needed: contract vs YAML, message decoding, the missi
 | `ashserver/mission/rules.py` | safety numbers (15 cm steps, 10 s ack, 30 s pause, 2 failures) + `next_command` |
 | `ashserver/mission/runner.py` | the only owner of mission state and sender of commands: queue → machine → effects |
 | `ashserver/sim/` | simulation (`ASH_SIM=1`): `World` (pose, swept spots), `SimRobot` (own MQTT client), `SimVision` |
+| `ashserver/preflight.py` | `python -m ashserver.preflight`: the before-you-start checklist (packages, model, calibration, broker, webcam) |
 | `ashserver/main.py`, `__main__.py` | wiring and start-up (selector event loop on Windows, needed by the MQTT client) |
 | `tools/fake_robot.py` | plays the robot per the contract (telemetry only), prints `FAILSAFE` like the firmware's heartbeat check |
 | `ashserver/vision/camera.py` | webcam reader thread (newest frame only) + start checks: calibration size, 15+ new fps, not black, not frozen |
@@ -110,12 +111,23 @@ Settings (`ASH_*`, see config.py): `CAMERA_NAME` (`C615`; empty = use `CAMERA_IN
 The mission (`ashserver/mission/`) runs inside the server: `POST /api/jobs` starts a job, `POST /api/stop` stops it.
 It needs vision on and a robot online. Until the robot exists, the simulation plays the robot:
 
-1. Mosquitto running, the C615 found (`--probe` above), the paper marker on the desk where the robot "starts".
-2. `$env:ASH_SIM = '1'` then `python -m ashserver` (the C615 is found by name).
-   This turns vision on and starts a virtual robot `sim-1` that connects to the broker like the firmware will.
-3. Pour ash, then in a second terminal `python -m tools.watch --clean`: it presses Clean now and prints each
-   step as a sentence (measurements, the real `cmd/goto` messages and acks, the sweep, then "desk clean").
-   `POST /api/sim/reset` (or http://127.0.0.1:8000/docs) puts the robot back on the marker for the next try.
+**Before you start: run the checklist** (from `server/`, on any PC):
+
+```
+python -m ashserver.preflight
+```
+
+It checks, in order: Python packages, the model file, the lens calibration, Mosquitto, and the webcam (found by
+name, MJPEG, 15+ fps). Each line says OK, or FIX with the exact command. Fix the FIX lines and run it again.
+When all five are OK it prints the start steps:
+
+1. Terminal 1: `$env:ASH_SIM = '1'; python -m ashserver`. This turns vision on and starts a virtual robot `sim-1`
+   that connects to the broker like the firmware will. Wait for "vision on" and "connected to broker".
+2. The paper marker flat on the desk where the robot "starts", some ash in view, hands out of the picture.
+3. Terminal 2: `python -m tools.watch --clean`: it presses Clean now and prints each step as a sentence
+   (measurements, the real `cmd/goto` messages and acks, the sweep, then "desk clean").
+4. Ctrl-C in terminal 1 stops the server. `POST /api/sim/reset` (http://127.0.0.1:8000/docs) puts the robot
+   back on the marker for the next try.
 
 On another PC (the laptop): clone or pull the repo and run the Setup above. The model comes with it
 (`ml/ash-webcam/model/model-ash-detector.pt`, [why that folder](../ml/ash-webcam/model/README.md)).

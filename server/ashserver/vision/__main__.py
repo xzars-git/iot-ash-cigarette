@@ -12,7 +12,7 @@ import cv2
 
 from ..config import Settings
 from . import Vision
-from .camera import CameraError, camera_names, check, mode_of, open_capture
+from .camera import CameraError, camera_names, try_camera
 from .localize import Calibration
 from .service import VisionService
 
@@ -29,7 +29,10 @@ def probe(size, ask=input):
     for index, name in enumerate(names):
         print(f"  {index}: {name}")
     index = pick_number(len(names), ask)
-    print(f"{names[index]}: {try_camera(index, size)}")
+    ok, verdict, tried = try_camera(index, size)
+    for recipe, mode in tried:
+        print(f"  asked {recipe}: camera gives {mode}")
+    print(f"{names[index]}: {verdict}")
     print(f"To use it, before starting the server:  $env:ASH_CAMERA_NAME = '{names[index]}'")
 
 
@@ -39,23 +42,6 @@ def pick_number(count, ask=input):
         answer = ask(f"Which camera? [0-{count - 1}] ").strip()
         if answer.isdigit() and int(answer) < count:
             return int(answer)
-
-
-def try_camera(index, size):
-    """The server's start check on one camera → "OK, ... fps [MJPG]" or why not, with its video mode."""
-    tried = []
-    capture = open_capture(index, size, tried)
-    for recipe, mode in tried:
-        print(f"  asked {recipe}: camera gives {mode}")
-    try:
-        fps, _ = check(capture, size)
-        verdict = f"OK, {size[0]}x{size[1]} at {fps:.0f} fps"
-    except CameraError as error:
-        verdict = str(error)
-    finally:
-        mode = mode_of(capture)
-        capture.release()
-    return f"{verdict} [video mode {mode}]"
 
 
 def describe(observation):

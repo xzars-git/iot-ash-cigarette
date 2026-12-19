@@ -468,3 +468,14 @@ this file is the diary of how it really went.
   30 fps, then MJPEG) on fresh opens and keeps the first the camera reports as MJPG; `--probe` prints each attempt.
   73 tests pass. Still to verify on the laptop.
 
+## 2026-12-19 · Preflight checklist for the live test
+
+- **Plan:** the owner had to guess the next step after each command. One command should check everything the
+  simulation needs and say what to fix, then how to start.
+- **Actual:** `python -m ashserver.preflight` (server/): packages, model file, lens calibration, Mosquitto, webcam
+  (by name, MJPEG, fps, with each MJPEG request tried). Each line OK or FIX with the exact command; all OK prints
+  the start steps. `try_camera` moved into `vision/camera.py`, shared by `--probe` and preflight. README's simulation
+  section now starts with it.
+- **Result:** 77 server tests pass. On this PC it correctly flags the missing websockets / pygrabber and Mosquitto.
+- **Next:** the owner runs it on the laptop.
+
