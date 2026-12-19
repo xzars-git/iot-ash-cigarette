@@ -48,11 +48,14 @@ def export(path):
     path.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", export_apply=True, export_extras=True,
                               export_yup=True, export_cameras=False, export_lights=False)
-    print(f"robot.glb: {path.stat().st_size / 1024:.0f} kB")
+    print(f"{path.name}: {path.stat().st_size / 1024:.0f} kB")
 
 
-def preview(folder):
-    """Two stills for checking the model by eye: three-quarter front, and top-down like the webcam."""
+ROBOT_SHOTS = {"front": ((0.38, -0.30, 0.26), (0.0, 0.0, 0.05)), "top": ((0.0, 0.0, 0.55), (0.0, 0.0, 0.0))}
+
+
+def preview(folder, shots=ROBOT_SHOTS, prefix="robot"):
+    """Stills for checking a model by eye; `shots` maps a name to (eye, target) in the scene's units."""
     scene = bpy.context.scene
     engines = {item.identifier for item in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items}
     scene.render.engine = "BLENDER_EEVEE" if "BLENDER_EEVEE" in engines else "BLENDER_WORKBENCH"
@@ -66,12 +69,11 @@ def preview(folder):
     camera = bpy.data.objects.new("camera", bpy.data.cameras.new("camera"))
     scene.collection.objects.link(camera)
     scene.camera = camera
-    shots = {"front": ((0.38, -0.30, 0.26), (0.0, 0.0, 0.05)), "top": ((0.0, 0.0, 0.55), (0.0, 0.0, 0.0))}
     for name, (eye, target) in shots.items():
         camera.location = eye
         direction = camera.location - Vector(target)
         camera.rotation_euler = direction.to_track_quat("Z", "Y").to_euler()
-        scene.render.filepath = str(Path(folder) / f"robot-{name}.png")
+        scene.render.filepath = str(Path(folder) / f"{prefix}-{name}.png")
         bpy.ops.render.render(write_still=True)
 
 

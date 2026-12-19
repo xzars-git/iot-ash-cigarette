@@ -17,15 +17,19 @@ MOVING = ("wheel_L", "wheel_R", "broom_arm")
 MM_TO_M = 0.001
 
 
-def merge_by_material(root):
-    """Call before the root is scaled to metres (bounding boxes are measured in mm here)."""
+def merge_by_material(root, apart=MOVING, unit=MM_TO_M):
+    """Call before the root is scaled (boxes are measured in build units, then times `unit`).
+
+    Groups named in `apart` are merged only within themselves (they move, or the app picks them by name);
+    every other group's meshes join the root's, one mesh per material.
+    """
     bpy.context.view_layer.update()
     depsgraph = bpy.context.evaluated_depsgraph_get()
     buckets = defaultdict(list)
     for group in root.children:
         meshes = [obj for obj in group.children_recursive if obj.type == "MESH"]
-        group["bbox"] = _bbox_three(meshes, root)
-        owner = group if group.name in MOVING else root
+        group["bbox"] = _bbox_three(meshes, root, unit)
+        owner = group if group.name in apart else root
         for obj in meshes:
             buckets[(owner, obj.active_material)].append(obj)
 
@@ -54,12 +58,12 @@ def _join(owner, mat, objects, depsgraph):
     obj.parent = owner
 
 
-def _bbox_three(meshes, root):
-    """The meshes' box in the root's frame, converted to three.js: metres, Y up (Blender Z), Z = -Blender Y."""
+def _bbox_three(meshes, root, unit):
+    """The meshes' box in the root's frame, converted to three.js: Y up (Blender Z), Z = -Blender Y, times `unit`."""
     to_root = root.matrix_world.inverted()
     corners = [to_root @ obj.matrix_world @ Vector(corner) for obj in meshes for corner in obj.bound_box]
     low = [min(c[i] for c in corners) for i in range(3)]
     high = [max(c[i] for c in corners) for i in range(3)]
     three_low = (low[0], low[2], -high[1])
     three_high = (high[0], high[2], -low[1])
-    return [round(v * MM_TO_M, 5) for v in (*three_low, *three_high)]
+    return [round(v * unit, 5) for v in (*three_low, *three_high)]

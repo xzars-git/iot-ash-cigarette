@@ -9,10 +9,13 @@
  */
 import { Environment, Lightformer, PerformanceMonitor } from "@react-three/drei";
 import { useThree } from "@react-three/fiber";
+import { memo } from "react";
 
 export const MAX_DPR = 1.5; // above this, a 4K-ish laptop screen costs 2-4x the pixels for little visible gain
 
-export function Studio() {
+// memo: drei redraws the environment whenever its children change, and fresh JSX counts as a change. The pages
+// re-render on every live event (~10 a second), so without memo the "rendered once" map was redrawn each time.
+export const Studio = memo(function Studio() {
   const setDpr = useThree((state) => state.setDpr);
   return (
     <>
@@ -29,4 +32,4 @@ export function Studio() {
       </Environment>
     </>
   );
-}
+});

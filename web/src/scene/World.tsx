@@ -11,7 +11,7 @@ import * as THREE from "three";
 import type { LiveState } from "../state/live";
 import { FOCI, type Focus } from "./layout";
 import { Packets } from "./Packets";
-import { Broker, Desk, Screen, ServerCase, Webcam } from "./Props";
+import { Broker, Desk, Screen, ServerCase, Table, Webcam } from "./Props";
 import { Robot } from "./Robot";
 import { MAX_DPR, Studio } from "./Studio";
 
@@ -27,11 +27,14 @@ export function World({ state, focus, onFocus }: Props) {
     <Canvas camera={{ position: FOCI.world.position, fov: 45, near: 0.05 }} dpr={[1, MAX_DPR]}>
       <Studio />
       <CameraRig focus={focus} robot={robot} />
-      <Desk ash={state.ash} swept={state.pose?.swept ?? []} />
-      <Webcam last={state.active.webcam} onSelect={() => onFocus("webcam")} />
-      <ServerCase active={state.active} onFocus={onFocus} />
-      <Broker last={state.active.broker} onSelect={() => onFocus("broker")} />
-      <Screen last={state.packets.at(-1)?.born} /> {/* every live event reaches this page */}
+      <Desk ash={state.ash} swept={state.pose?.swept ?? []} slab={false} />
+      <Suspense fallback={null}>{/* the props come from world.glb (~200 kB): the desk area shows meanwhile */}
+        <Table />
+        <Webcam last={state.active.webcam} onSelect={() => onFocus("webcam")} />
+        <ServerCase active={state.active} onFocus={onFocus} />
+        <Broker last={state.active.broker} onSelect={() => onFocus("broker")} />
+        <Screen last={state.packets.at(-1)?.born} /> {/* every live event reaches this page */}
+      </Suspense>
       <Suspense fallback={null}>{/* the robot model loads on its own: the rest of the world shows meanwhile */}
         <Robot pose={state.pose} state={state.robotState} xray={focus === "robot"} groupRef={robot}
           onSelect={() => onFocus("robot")} />

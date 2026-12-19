@@ -599,3 +599,20 @@ this file is the diary of how it really went.
   way. The frame rate could not be measured here (the browser pane was hidden, which throttles it).
 - **Next:** on the laptop, look at the fps caption on Live and the feel of How it works; then the How it works
   world in the same style.
+
+## 2026-12-19 · How it works: real-looking props, still light
+
+- **Plan (owner ask):** the How it works world as realistic as the robot, still smooth on the i3 / 4 GB laptop.
+- **Actual:** (HASH) `models/world/` builds the props by script in Blender, reusing the robot's shapes, merge and
+  export: an oak desk on steel legs, the C615 on a clamp arm, the PC tower with a glass side (fans, board, cooler,
+  RAM, PSU; the server's blocks still drawn inside by the app), the monitor, and a Wi-Fi router for the broker
+  spot (the broker card now says Mosquitto runs on the PC and the robot reaches it over Wi-Fi). The lens ring,
+  the router LEDs and the screen glow ember when their part works. `merge.py` takes the groups to keep apart and
+  the unit as arguments.
+- **Result:** `world.glb` 199 kB, 21 draw calls, 4.4k triangles. Whole How it works frame (demo): 74 draw calls,
+  27k triangles. 21 Vitest tests (2 new: world props and budget).
+- **Drift:** a prop taken out of the file lost its parent's cm → scene scale and showed 10x too big; each prop now
+  gets that scale back around it. Measuring found the studio light map, meant to render once, redrawn on every
+  live event (~10 a second): drei redraws it when its children change, and new JSX counts as a change. `Studio`
+  is now memoised; this also helps the Live view.
+- **Next:** the fps on the laptop for both pages.

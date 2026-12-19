@@ -112,6 +112,7 @@ const BODIES: Record<Focus, (state: LiveState) => ReactNode> = {
     <>
       <Steps lines={[
         "Mosquitto passes messages; it never decides anything.",
+        "It runs on your PC; the robot reaches it over Wi-Fi, through the router drawn here.",
         "▼ server → robot: commands. ▲ robot → server: acks, state, telemetry.",
       ]} />
       <ul className="list topics">

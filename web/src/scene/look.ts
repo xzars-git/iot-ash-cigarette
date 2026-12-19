@@ -4,7 +4,7 @@
  */
 import type { ThreeEvent } from "@react-three/fiber";
 import { useFrame } from "@react-three/fiber";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import type * as THREE from "three";
 
 export const COLORS = {
@@ -12,7 +12,6 @@ export const COLORS = {
   desk: "#6b5440",
   block: "#3a332d",
   ash: "#55504b",
-  glass: "#9fb4c7",
 };
 
 const GLOW_MS = 900;
@@ -29,6 +28,15 @@ export function useGlow(last: number | undefined) {
     if (material.current) material.current.emissiveIntensity = glowOf(last, performance.now()) * 1.6;
   });
   return material;
+}
+
+/** The same glow on a material loaded from a model (world.glb): it turns ember while the part is active. */
+export function useModelGlow(material: THREE.Material | undefined, last: number | undefined) {
+  const standard = material as THREE.MeshStandardMaterial | undefined;
+  useEffect(() => void standard?.emissive.set(COLORS.accent), [standard]);
+  useFrame(() => {
+    if (standard) standard.emissiveIntensity = glowOf(last, performance.now()) * 1.6;
+  });
 }
 
 /** Click to select (the nearest part wins, not everything behind it), with a pointer cursor on hover. */
