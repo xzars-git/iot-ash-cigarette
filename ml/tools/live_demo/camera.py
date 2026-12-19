@@ -63,6 +63,15 @@ def mode_index(modes, size):
     return next((i for i, m in enumerate(modes) if (m.width, m.height) == tuple(size)), None)
 
 
+def pick_mode(modes, size=None):
+    """Mode to open for a purpose → (index, missing). With a size (calibration): that exact mode; if the camera
+    has none, the default mode for the preview and missing=True, so nothing gets saved at a wrong resolution."""
+    if not modes:
+        return -1, False
+    exact = mode_index(modes, size) if size else None
+    return (exact, False) if exact is not None else (default_mode(modes), size is not None)
+
+
 def to_bgr(image):
     """QImage → HxWx3 uint8 BGR numpy array (a copy, so it outlives the Qt frame)."""
     image = image.convertToFormat(QImage.Format.Format_BGR888)

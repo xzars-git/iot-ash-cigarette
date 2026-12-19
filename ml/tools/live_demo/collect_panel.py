@@ -6,7 +6,9 @@ the side panel's stack, under the shared Camera section. Flow and layout: DESIGN
 from types import SimpleNamespace
 
 from PySide6.QtWidgets import (QButtonGroup, QDoubleSpinBox, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
-                               QProgressBar, QPushButton, QSizePolicy, QToolButton, QVBoxLayout, QWidget)
+                               QProgressBar, QPushButton, QVBoxLayout, QWidget)
+
+from .widgets import padded, padded_widget, segment
 
 SPLITS = (("train", "Training"), ("val", "Validation"), ("test", "Test"))
 # settle knobs: (name, attribute, low, high, step, decimals, tooltip). Real light flickers and sensors add
@@ -16,50 +18,24 @@ KNOBS = (("still s", "still_s", 0.2, 10.0, 0.1, 1, "Seconds the picture must sta
          ("new from", "min_change", 0.0, 1.0, 0.0005, 4, "How different from the last photo a scene must be"))
 
 
-def segment(text, checkable=True):
-    """A toggle button in the annotator's segment style (accent outline when on)."""
-    button = QToolButton(objectName="segment", text=text, checkable=checkable)
-    button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)   # equal widths in a row
-    return button
-
-
-def build_collect_page(padded):
-    """→ (widget, ui namespace). `padded` is panels.padded (passed in to avoid a circular import)."""
+def build_collect_page():
+    """→ (widget, ui namespace): Session, Stillness, Saved."""
     page = QWidget()
     col = QVBoxLayout(page)
     col.setContentsMargins(0, 0, 0, 0)
     col.setSpacing(6)
-    ui = SimpleNamespace(session=QLineEdit(), session_note=QLabel(objectName="body"), sessions=QLabel(objectName="bodyMuted"),
-                         split_group=QButtonGroup(page), split_row=QWidget(), spot=QLineEdit(), spot_row=QWidget(),
+    ui = SimpleNamespace(session=QLineEdit(), session_note=QLabel(objectName="body"),
+                         sessions=QLabel(objectName="bodyMuted"), split_group=QButtonGroup(page), spot=QLineEdit(),
                          auto=segment("Auto save     A"), clean=segment("Clean desk     C"),
                          still=QProgressBar(objectName="still"), motion_now=QLabel("–", objectName="mono"),
                          change_now=QLabel("–", objectName="mono"), knobs={},
                          save=QPushButton("Save now     Space", objectName="primary"),
                          hint=QLabel(objectName="body"), saved_text=QLabel(objectName="body"),
                          open_button=QPushButton("Open folder"))
-    ui.session.setPlaceholderText("Session name, e.g. day-04")
-    ui.session.setToolTip("Becomes the folder name: letters, digits, - and _")
     for widget in (ui.session_note, ui.sessions, ui.hint, ui.saved_text):
         widget.setWordWrap(True)
-    col.addWidget(QLabel("Session", objectName="heading"))
-    col.addLayout(padded(ui.session))
-    col.addWidget(ui.session_note)
-    col.addWidget(ui.sessions)
-    col.addWidget(_split_row(ui, padded))
-    col.addWidget(_spot_row(ui, padded))
-    toggles = QHBoxLayout()
-    toggles.addWidget(ui.auto)
-    toggles.addWidget(ui.clean)
-    col.addLayout(padded(toggles))
-    col.addWidget(QLabel("Stillness", objectName="heading"))
-    ui.still.setRange(0, 100)
-    ui.still.setTextVisible(False)
-    ui.still.setFixedHeight(6)
-    col.addLayout(padded(ui.still))
-    col.addLayout(padded(_readings_grid(ui)))
-    col.addSpacing(6)
-    col.addLayout(padded(ui.save))
-    col.addWidget(ui.hint)
+    _session_rows(col, ui)
+    _stillness_rows(col, ui)
     col.addWidget(QLabel("Saved", objectName="heading"))
     col.addWidget(ui.saved_text)
     col.addLayout(padded(ui.open_button))
@@ -67,30 +43,41 @@ def build_collect_page(padded):
     return page, ui
 
 
-def _split_row(ui, padded):
-    """Training / Validation / Test: the val- and test- prefixes on the session name lock its split."""
-    row = QHBoxLayout()
-    for split, text in SPLITS:
+def _session_rows(col, ui):
+    """Name, its note, existing sessions, split (Ash), spot (ArUco), Auto save and Clean desk."""
+    ui.session.setPlaceholderText("Session name, e.g. day-04")
+    ui.session.setToolTip("Becomes the folder name: letters, digits, - and _")
+    ui.spot.setPlaceholderText("Spot, e.g. x30-y20 (cm)")
+    ui.spot.setToolTip("Where the marker lies: x30-y20 = 30 cm right, 20 cm forward of your zero mark")
+    splits = QHBoxLayout()
+    for split, text in SPLITS:   # val- and test- prefixes on the session name lock its split
         button = segment(text)
         button.setProperty("split", split)
         ui.split_group.addButton(button)
-        row.addWidget(button)
-    ui.split_group.buttons()[0].setChecked(True)
+        splits.addWidget(button)
+    ui.split_row, ui.spot_row = padded_widget(splits), padded_widget(ui.spot)
     ui.split_row.setToolTip("Validation and Test lock the whole session there, so the model never trains on it")
-    box = QVBoxLayout(ui.split_row)
-    box.setContentsMargins(0, 0, 0, 0)
-    box.addLayout(padded(row))
-    return ui.split_row
+    toggles = QHBoxLayout()
+    toggles.addWidget(ui.auto)
+    toggles.addWidget(ui.clean)
+    col.addWidget(QLabel("Session", objectName="heading"))
+    col.addLayout(padded(ui.session))
+    for widget in (ui.session_note, ui.sessions, ui.split_row, ui.spot_row):
+        col.addWidget(widget)
+    col.addLayout(padded(toggles))
 
 
-def _spot_row(ui, padded):
-    """ArUco only: where the marker lies, in cm from the zero mark on the desk; it goes into the file name."""
-    ui.spot.setPlaceholderText("Spot, e.g. x30-y20 (cm)")
-    ui.spot.setToolTip("x30-y20 = 30 cm right, 20 cm forward of your zero mark. Letters, digits, - and _")
-    box = QVBoxLayout(ui.spot_row)
-    box.setContentsMargins(0, 0, 0, 0)
-    box.addLayout(padded(ui.spot))
-    return ui.spot_row
+def _stillness_rows(col, ui):
+    """The stillness bar, the live readings over their knobs, Save now and the purpose's hint."""
+    ui.still.setRange(0, 100)
+    ui.still.setTextVisible(False)
+    ui.still.setFixedHeight(6)
+    col.addWidget(QLabel("Stillness", objectName="heading"))
+    col.addLayout(padded(ui.still))
+    col.addLayout(padded(_readings_grid(ui)))
+    col.addSpacing(6)
+    col.addLayout(padded(ui.save))
+    col.addWidget(ui.hint)
 
 
 def _readings_grid(ui):
@@ -107,4 +94,3 @@ def _readings_grid(ui):
         grid.addWidget(QLabel(name, objectName="statName"), 2, column)
         grid.setColumnStretch(column, 1)
     return grid
-

@@ -18,7 +18,8 @@ from PySide6.QtWidgets import (QButtonGroup, QComboBox, QDoubleSpinBox, QGridLay
 from annotator import theme
 
 from .collect import PURPOSES
-from .collect_panel import build_collect_page, segment
+from .collect_panel import build_collect_page
+from .widgets import labeled, padded, segment
 
 SIDE_W = 300
 TOP_H = 52
@@ -119,7 +120,7 @@ def build_side_panel():
     col.addLayout(padded(ui.mode_box))
     test_page = QWidget()
     build_test_page(test_page, ui)
-    collect_page, ui.collect = build_collect_page(padded)
+    collect_page, ui.collect = build_collect_page()
     ui.stack.addWidget(test_page)
     ui.stack.addWidget(collect_page)
     col.addWidget(ui.stack, 1)
@@ -183,34 +184,6 @@ def stats_grid(ui):
         grid.addWidget(QLabel(name, objectName="statName"), 1, column)
         grid.setColumnStretch(column, 1)   # equal columns: a 3-digit fps cannot run into its neighbour
     return grid
-
-
-def labeled(name, widget):
-    """A row: muted name on the left, then the widget filling the rest."""
-    row = QHBoxLayout()
-    label = QLabel(name, objectName="muted")
-    label.setFixedWidth(84)
-    row.addWidget(label)
-    row.addWidget(widget, 1)
-    return row
-
-
-def padded(item):
-    """Wrap a widget or layout with the panel's 14 px side margins."""
-    row = QHBoxLayout()
-    row.setContentsMargins(14, 0, 14, 0)
-    if isinstance(item, QWidget):
-        row.addWidget(item)
-    else:
-        row.addLayout(item)
-    return row
-
-
-def set_state(widget, name, value):
-    """Set a stylesheet property (like recording="true") and re-apply the style, so the look follows the state."""
-    widget.setProperty(name, value)
-    widget.style().unpolish(widget)
-    widget.style().polish(widget)
 
 
 def show_frame(stage, frame):

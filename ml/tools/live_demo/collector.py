@@ -16,6 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 import cv2
 from PySide6.QtCore import QObject, Signal
 
+from annotator import theme
 from annotator.store import ROOT
 
 from .collect import (base_folder, count_photos, is_valid_session, is_valid_spot, list_sessions, next_day_name,
@@ -38,8 +39,7 @@ class Collector(QObject):
         ui.session.textChanged.connect(self._session_changed)
         ui.split_group.buttonClicked.connect(lambda b: ui.session.setText(with_split(ui.session.text(),
                                                                                       b.property("split"))))
-        # turning auto on never saves the scene already in front of the camera; use Save now for that
-        ui.auto.toggled.connect(lambda on: self.detector.mark_saved(self.detector.previous) if on else None)
+        ui.auto.toggled.connect(self._auto_toggled)
         for attr, knob in ui.knobs.items():
             knob.setValue(getattr(self.detector, attr))
             knob.valueChanged.connect(lambda value, a=attr: setattr(self.detector, a, value))
@@ -56,6 +56,17 @@ class Collector(QObject):
         self.ui.spot_row.setVisible(purpose.id == "aruco")
         self.ui.hint.setText(purpose.hint)
         self.refresh_sessions()
+
+    def block(self, reason):
+        """Refuse every save with `reason` (the window's camera lacks the needed mode); "" lifts the block."""
+        self.blocked = reason
+        if reason:
+            self.ui.saved_text.setText(reason)
+
+    def _auto_toggled(self, on):
+        """Turning auto on never saves the scene already in front of the camera; Save now is for that."""
+        if on:
+            self.detector.mark_saved(self.detector.previous)
 
     def stop_auto(self):
         """Auto off and the detector forgotten: after a camera or purpose switch, the scene must settle anew."""
@@ -86,7 +97,7 @@ class Collector(QObject):
 
     def _note(self, text, warn=False):
         self.ui.session_note.setText(text)
-        self.ui.session_note.setStyleSheet("color: #e9a23b;" if warn else "")
+        self.ui.session_note.setStyleSheet(f"color: {theme.ACCENT};" if warn else "")
 
     # ---- frames -------------------------------------------------------------------------------------------
     def feed(self, frame):
@@ -104,10 +115,7 @@ class Collector(QObject):
         """Queue `frame` for writing under this purpose's name. → the status text (also on failure)."""
         session = self.ui.session.text()
         spot = self.ui.spot.text() if self.purpose.id == "aruco" else ""   # the box is hidden elsewhere
-        problem = (self.blocked or ("Type a session name first." if not session else "") or
-                   ("The session name has a character that cannot be in a folder name." if not
-                    is_valid_session(session) else "") or
-                   ("The spot can only have letters, digits, - and _." if not is_valid_spot(spot) else ""))
+        problem = self._refusal(session, spot)
         if problem:
             self.stop_auto()
             return problem
@@ -122,6 +130,18 @@ class Collector(QObject):
         self.ui.saved_text.setText(text)
         self.saved.emit(text)
         return text
+
+    def _refusal(self, session, spot):
+        """Why this save must not happen, or "" when it may."""
+        if self.blocked:
+            return self.blocked
+        if not session:
+            return "Type a session name first."
+        if not is_valid_session(session):
+            return "The session name has a character that cannot be in a folder name."
+        if not is_valid_spot(spot):
+            return "The spot can only have letters, digits, - and _."
+        return ""
 
     def _write(self, path, frame):
         """Writer thread. The camera hands out a new array per frame, so `frame` is never changed under us."""

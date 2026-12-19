@@ -5,7 +5,7 @@ import numpy as np
 from PySide6.QtGui import QImage
 from PySide6.QtMultimedia import QVideoFrameFormat
 
-from live_demo.camera import default_mode, mode_index, mode_options, to_bgr
+from live_demo.camera import default_mode, mode_index, mode_options, pick_mode, to_bgr
 
 Pixel = QVideoFrameFormat.PixelFormat
 
@@ -58,6 +58,13 @@ class ModeTest(unittest.TestCase):
                               FakeFormat(1280, 720, 30, Pixel.Format_Jpeg)])
         self.assertEqual(modes[mode_index(modes, (1920, 1080))].fps, 30)
         self.assertIsNone(mode_index(modes, (3840, 2160)))
+
+    def test_pick_mode_locks_the_size_or_says_it_is_missing(self):
+        modes = mode_options([FakeFormat(1920, 1080, 30, Pixel.Format_Jpeg), FakeFormat(1280, 720, 30, Pixel.Format_Jpeg)])
+        self.assertEqual(pick_mode(modes, (1280, 720)), (1, False))
+        self.assertEqual(pick_mode(modes, (3840, 2160)), (default_mode(modes), True))   # preview still opens
+        self.assertEqual(pick_mode(modes), (default_mode(modes), False))
+        self.assertEqual(pick_mode([], (1920, 1080)), (-1, False))
 
 
 class ToBgrTest(unittest.TestCase):

@@ -7,8 +7,9 @@ Modules (each imports only the ones below it):
     window.py    DemoWindow: purpose switch; wires camera, model thread, report and collector to the panels
     panels.py    layout only (top bar, picture stage, side panel with the Test page), annotator theme
     collect_panel.py  layout of the Collect page (session, split, spot, auto, stillness, save)
+    widgets.py   layout helpers both pages share (padded rows, segment buttons, style state)
     collector.py Collector: settle check, save on a writer thread, session notes
-    camera.py    Qt Multimedia camera: names, modes (size, fps, format), newest frame as BGR numpy
+    camera.py    Qt Multimedia camera: names, modes (size, fps, format), pick_mode, newest frame as BGR numpy
     model.py     ModelThread (predict on the newest frame) and draw() (outlines on a frame)
     report.py    test report (log.csv, snapshots, summary, zip) and save_raw (frames to label)
     settle.py    SettleDetector: when a scene is still and new (pure)

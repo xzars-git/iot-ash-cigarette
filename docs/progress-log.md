@@ -296,3 +296,22 @@ this file is the diary of how it really went.
   - Not yet run on the real webcam here: the 1080p lock and the real save speed need a check on the PC.
   - A bad spot blocked saves in every purpose at first (the hidden box was still checked); fixed to ArUco only.
 - **Next:** on the PC, `python -m live_demo ash-webcam`, F3 Chessboard, ~20 photos, then `calibrate.py`.
+
+## 2026-12-19 · Live demo: code quality pass (pstack thermo-nuclear review)
+
+- **Plan:** a strict review of bfccc63 for structure, lightness and the repo rules, then fix what holds up.
+- **Actual:**
+  - The page shortcuts (R/S, Space/A/C) are switched on with their page, so 3 actions lost their "which page?" check.
+  - Shared layout helpers moved to `widgets.py`, which ends the panels ↔ collect_panel import cycle and the
+    `padded` parameter that worked around it.
+  - The mode choice became the pure `camera.pick_mode` (tested), replacing two window methods.
+  - `Collector.block()` replaces the window writing the collector's fields.
+  - `save()` refusals are a plain `_refusal()`.
+  - `build_collect_page` (42 lines) was split.
+  - The settle tests moved to `tests/test_settle.py`.
+- **Result:**
+  - 60 unit tests pass.
+  - Every live_demo file is ≤ 300 lines (window.py 300) and every function ≤ 40 lines; no unused imports.
+  - Offscreen window runs: all three purposes save the right files; on a 720p-only camera Chessboard refuses with the reason; collect-page keys are off on the Test page.
+- **Drift:** none in behaviour. The review report is in the session scratchpad, not the repo.
+- **Next:** check on the real webcam (Chessboard locks to 1920 × 1080).

@@ -18,11 +18,12 @@ from PySide6.QtGui import QDesktopServices, QKeySequence, QShortcut
 from PySide6.QtWidgets import QHBoxLayout, QMainWindow, QVBoxLayout, QWidget
 
 from . import panels
-from .camera import default_mode, mode_index, mode_options
+from .camera import mode_options, pick_mode
 from .collect import BY_ID, PURPOSES, TEST, raw_dirs
 from .collector import Collector
 from .model import draw, is_almost_black
 from .report import Report, new_report_folder, save_raw
+from .widgets import set_state
 
 FLASH_MS = 180   # shutter flash on save: long enough to see, short enough not to cover the picture
 STEPS = ("<table align='center' cellspacing='10'>"
@@ -91,12 +92,17 @@ class DemoWindow(QMainWindow):
         c.open_button.clicked.connect(lambda: self._open(self.collector.folder()))
         self.collector.saved.connect(self._flash)
         self.camera.error.connect(lambda message: self._show_message(f"Camera error: {message}"))
-        # shortcuts, not keyPressEvent: they work even while a dropdown has focus (text boxes still get letters)
-        keys = [("R", self.toggle_recording), ("S", self.save_frame), ("Q", self.close), ("Esc", self.close),
-                ("Space", self.save_now), ("A", c.auto.toggle), ("C", c.clean.toggle)]
-        keys += [(f"F{i + 1}", lambda i=i: self.choose_purpose(i)) for i in range(len(PURPOSES))]
-        for key, action in keys:
-            QShortcut(QKeySequence(key), self, activated=action)
+        # shortcuts, not keyPressEvent: they work even while a dropdown has focus (text boxes still get letters).
+        # Page keys are switched on with their page, so no action has to check which page is showing.
+        def shortcut(key, action):
+            return QShortcut(QKeySequence(key), self, activated=action)
+        self.page_keys = {"test": [shortcut("R", self.toggle_recording), shortcut("S", self.save_frame)],
+                          "collect": [shortcut("Space", self.save_now), shortcut("A", c.auto.toggle),
+                                      shortcut("C", c.clean.toggle)]}
+        shortcut("Q", self.close)
+        shortcut("Esc", self.close)
+        for i in range(len(PURPOSES)):
+            shortcut(f"F{i + 1}", lambda i=i: self.choose_purpose(i))
 
     # ---- purpose ------------------------------------------------------------------------------------------
     def choose_purpose(self, index):
@@ -107,26 +113,25 @@ class DemoWindow(QMainWindow):
             return
         self.purpose = purpose
         self.side.purpose_group.button(index).setChecked(True)
-        collecting = purpose is not TEST
-        self.side.stack.setCurrentIndex(int(collecting))
-        self.side.keys.setText(KEYS["collect" if collecting else "test"])
-        if collecting:
+        page = "test" if purpose is TEST else "collect"
+        self.side.stack.setCurrentIndex(int(page == "collect"))
+        self.side.keys.setText(KEYS[page])
+        for name, shortcuts in self.page_keys.items():
+            for key in shortcuts:
+                key.setEnabled(name == page)
+        if page == "collect":
             self.collector.set_purpose(purpose)
         self._lock_mode()
         self._refresh()
 
     def _lock_mode(self):
-        """Chessboard and ArUco need exactly the calibration size: pick it and lock the mode box."""
-        self.collector.blocked = ""
+        """Chessboard and ArUco need exactly the calibration size: pick it (the mode box stays locked), or tell
+        the collector why it must not save."""
         size = self.purpose.size
-        if size is None or not self.modes:
-            return
-        index = mode_index(self.modes, size)
-        if index is None:
-            self.collector.blocked = (f"This camera has no {size[0]}×{size[1]} mode, so nothing is saved. "
-                                      "Pick the webcam the server will use.")
-            self.side.collect.saved_text.setText(self.collector.blocked)
-        elif index != self.side.mode_box.currentIndex():
+        index, missing = pick_mode(self.modes, size)
+        self.collector.block(f"This camera has no {size[0]}×{size[1]} mode, so nothing is saved. Pick the webcam "
+                             "the server will use." if missing else "")
+        if size and not missing and index != self.side.mode_box.currentIndex():
             self.side.mode_box.setCurrentIndex(index)   # reopens the camera through _mode_chosen
 
     # ---- camera and mode (preview only) ---------------------------------------------------------------------
@@ -147,12 +152,11 @@ class DemoWindow(QMainWindow):
             return
         device = self.devices[index]
         self.modes = mode_options(device.videoFormats())
-        locked = mode_index(self.modes, self.purpose.size) if self.purpose.size else None
         box = self.side.mode_box
-        box.blockSignals(True)   # fill quietly, then open once with the default (or locked) mode
+        box.blockSignals(True)   # fill quietly, then open once with the mode this purpose wants
         box.clear()
         box.addItems([m.label for m in self.modes])
-        box.setCurrentIndex(locked if locked is not None else default_mode(self.modes) if self.modes else -1)
+        box.setCurrentIndex(pick_mode(self.modes, self.purpose.size)[0])
         box.blockSignals(False)
         self._open_camera(device, self.modes[box.currentIndex()] if self.modes else None)
         self._lock_mode()
@@ -180,8 +184,6 @@ class DemoWindow(QMainWindow):
 
     def toggle_recording(self):
         """Start: new report, model runs, camera locked. Stop: model idles, report zipped, camera unlocked."""
-        if self.purpose is not TEST:
-            return
         if self.report is None:
             if self.frame is None:
                 return   # nothing to record yet
@@ -197,7 +199,7 @@ class DemoWindow(QMainWindow):
 
     def save_frame(self):
         """Test model: raw frame to misses-<date> (to label), annotated snapshot to the report, then the flash."""
-        if self.purpose is not TEST or self.report is None or self.frame is None:
+        if self.report is None or self.frame is None:
             return
         path = save_raw(self.model, self.frame)
         self.report.snapshot(self.shown, "saved")
@@ -205,13 +207,13 @@ class DemoWindow(QMainWindow):
 
     def save_now(self):
         """Collecting: save the current frame whether or not the scene has settled."""
-        if self.purpose is not TEST and self.frame is not None:
+        if self.frame is not None:
             self.statusBar().showMessage(self.collector.save(self.frame), 4000)
 
     def _flash(self, text):
         self.statusBar().showMessage(text, 4000)
-        panels.set_state(self.view.stage, "flash", True)
-        QTimer.singleShot(FLASH_MS, lambda: panels.set_state(self.view.stage, "flash", False))
+        set_state(self.view.stage, "flash", True)
+        QTimer.singleShot(FLASH_MS, lambda: set_state(self.view.stage, "flash", False))
         self._refresh()
 
     def _open(self, folder):
@@ -266,10 +268,10 @@ class DemoWindow(QMainWindow):
         s.collect.save.setEnabled(self.frame is not None)
         s.record_button.setEnabled(recording or self.frame is not None)
         s.record_button.setText("Stop recording     R" if recording else "Start recording     R")
-        panels.set_state(s.record_button, "recording", recording)
+        set_state(s.record_button, "recording", recording)
         s.save_button.setEnabled(recording)
         self.top.dot.setVisible(recording)
-        panels.set_state(self.top.status, "recording", recording)
+        set_state(self.top.status, "recording", recording)
         if recording:
             minutes, seconds = divmod(int(self.report.elapsed()), 60)
             self.top.status.setText(f"recording {minutes:02}:{seconds:02}")
