@@ -1,0 +1,93 @@
+"""Simulation: the World maths, SimVision's two sim-only rules, and one full job with the real mission runner.
+
+No broker: a FakeLink passes commands straight to the SimRobot and its replies straight to the runner, so the
+test exercises the same messages as MQTT would carry. Robot speeds are raised so the job takes milliseconds.
+"""
+import asyncio
+import time
+import unittest
+
+from ashserver.events import Hub
+from ashserver.mission.runner import Runner
+from ashserver.sim.robot import SimRobot
+from ashserver.sim.vision import SimVision
+from ashserver.sim.world import World
+from ashserver.store.db import Store
+from ashserver.vision.service import Observation, Target
+
+
+class StillCamera:
+    """The real measurement as the sim sees it: ash at fixed desk points (cm from the paper marker)."""
+
+    def __init__(self, *points):
+        self.points = points
+
+    async def measure_async(self):
+        targets = tuple(Target(x, y, 0.0, 0.0, 0.9) for x, y in self.points)
+        return Observation(time.time(), True, True, targets, (), "")   # the mission clocks acks from ts
+
+
+class FakeLink:
+    def __init__(self, robot):
+        self.robot = robot
+
+    async def send(self, robot_id, suffix, message):
+        await self.robot.command(suffix, message)
+
+
+class WorldTest(unittest.TestCase):
+    def test_from_robot_turns_desk_points_into_robot_coordinates(self):
+        world = World(x=10.0, y=0.0, heading=90.0)   # facing the marker's left
+        forward, left = world.from_robot(10.0, 10.0)
+        self.assertAlmostEqual(forward, 10.0)
+        self.assertAlmostEqual(left, 0.0)
+
+    def test_sweep_clears_the_spot_in_front(self):
+        world = World()
+        world.sweep()
+        self.assertTrue(world.is_swept(5.0, 1.0))
+        self.assertFalse(world.is_swept(20.0, 0.0))
+
+
+class SimVisionTest(unittest.IsolatedAsyncioTestCase):
+    async def test_targets_come_from_the_virtual_robot_and_skip_swept_ash(self):
+        world = World(x=25.0)
+        vision = SimVision(StillCamera((30.0, 0.0), (0.0, 20.0)), world, Hub())
+        first = (await vision.measure_async()).targets[0]
+        self.assertAlmostEqual(first.forward_cm, 5.0)
+        world.sweep()   # the brush spot is 5 cm ahead of (25, 0): the ash at (30, 0)
+        (left_over,) = (await vision.measure_async()).targets
+        self.assertAlmostEqual(left_over.dist_cm, (25 ** 2 + 20 ** 2) ** 0.5, places=3)
+
+
+class FullJobTest(unittest.IsolatedAsyncioTestCase):
+    async def test_a_simulated_job_cleans_the_ash_and_ends_done(self):
+        store, hub, world = Store(":memory:"), Hub(), World()
+        robot = SimRobot(world, hub, speed_cm_s=1000, turn_deg_s=10000, sweep_s=0.01, frame_s=0.001)
+        runner = Runner(store, hub, FakeLink(robot), SimVision(StillCamera((30.0, 10.0)), world, hub).measure_async)
+
+        async def publish(suffix, message):
+            runner.on_robot_message(robot.robot_id, suffix, message)
+
+        robot.publish = publish
+        task = asyncio.create_task(runner.run())
+        try:
+            runner.clean_now(robot.robot_id)
+            for _ in range(200):
+                await asyncio.sleep(0.01)
+                if store.jobs() and store.jobs()[0]["result"] and runner.job_id is None:   # cleared after the last event
+                    break
+            (job,) = store.jobs()
+            self.assertEqual((job["result"], job["reason"]), ("done", "desk clean"))
+            self.assertTrue(world.is_swept(30.0, 10.0))
+            phases = [row["to_state"] for row in store.job_events(job["id"])]
+            self.assertEqual(phases[0], "LOCATING")
+            self.assertIn("SWEEPING", phases)
+            self.assertEqual(phases[-1], "IDLE")
+        finally:
+            task.cancel()
+            store.close()
+
+
+if __name__ == "__main__":
+    unittest.main()

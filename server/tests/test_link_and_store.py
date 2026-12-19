@@ -19,7 +19,8 @@ class ApplyMessageTest(unittest.TestCase):
         self.store.close()
 
     def test_telemetry_is_stored_and_robot_created(self):
-        self.assertEqual(send(self.store, "ashbot/r1/telemetry", {"battery_v": 3.9, "temp_c": 28.5}), "telemetry")
+        robot_id, suffix, message = send(self.store, "ashbot/r1/telemetry", {"battery_v": 3.9, "temp_c": 28.5})
+        self.assertEqual((robot_id, suffix, message.battery_v), ("r1", "telemetry", 3.9))
         (robot,) = self.store.robots()
         self.assertEqual(robot["id"], "r1")
         self.assertEqual(robot["telemetry"]["battery_v"], 3.9)

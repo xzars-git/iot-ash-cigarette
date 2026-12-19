@@ -49,9 +49,15 @@ No broker needed: contract vs YAML, topic parsing, message decoding into the sto
 | `ashserver/contracts.py` | topic names + payload models, mirrors `contracts/asyncapi.yaml` (a test checks they match) |
 | `ashserver/mqtt_link.py` | connect / reconnect, decode robot messages into the store, server heartbeat + last will |
 | `ashserver/store/` | SQLite: `robots`, `telemetry` (the rest of the schema arrives with its build step) |
-| `ashserver/api/routes.py` | `GET /api/status`, `GET /api/telemetry?robot=&since=`, token check |
+| `ashserver/api/routes.py` | status, telemetry, jobs, alerts, Clean now / Stop, sim map / reset, token check |
+| `ashserver/api/ws.py` | `/ws`: the live event stream for the web app |
+| `ashserver/events.py` | `Hub`: every part reports what it did (`flow`, `state`, ...); each browser gets a copy |
+| `ashserver/mission/machine.py` | PURE mission state machine: `step(mission, event) → (mission, effects)` |
+| `ashserver/mission/rules.py` | safety numbers (15 cm steps, 10 s ack, 30 s pause, 2 failures) + `next_command` |
+| `ashserver/mission/runner.py` | the only owner of mission state and sender of commands: queue → machine → effects |
+| `ashserver/sim/` | simulation (`ASH_SIM=1`): `World` (pose, swept spots), `SimRobot` (own MQTT client), `SimVision` |
 | `ashserver/main.py`, `__main__.py` | wiring and start-up (selector event loop on Windows, needed by the MQTT client) |
-| `tools/fake_robot.py` | plays the robot per the contract, prints `FAILSAFE` like the firmware's heartbeat check |
+| `tools/fake_robot.py` | plays the robot per the contract (telemetry only), prints `FAILSAFE` like the firmware's heartbeat check |
 | `ashserver/vision/camera.py` | webcam reader thread (newest frame only) + start checks: calibration size, 15+ new fps, not black, not frozen |
 | `ashserver/vision/detect.py` | YOLO run 5 → ash outlines (torch loads only when vision is on) |
 | `ashserver/vision/service.py` | `VisionService.measure()` → `Observation`: still?, marker seen?, ash targets in cm (nearest first) |
@@ -97,6 +103,21 @@ so 95% of desk points 50 cm from the robot are within 15 mm.
 Settings (`ASH_*`, see config.py): `CAMERA_INDEX`, `WEIGHTS` (run 5 by default), `CALIBRATION`, `CONF` 0.25, `IMGSZ` 1280,
 `ROOF_HEIGHT_MM` (0 while the marker lies on the desk; the roof height once it is on the robot),
 `MARKER_OFFSET_FORWARD_MM` / `_LEFT_MM` (marker centre from the robot's turning centre).
+
+## Mission and simulation (build step 4)
+
+The mission (`ashserver/mission/`) runs inside the server: `POST /api/jobs` starts a job, `POST /api/stop` stops it.
+It needs vision on and a robot online. Until the robot exists, the simulation plays the robot:
+
+1. Mosquitto running, the C615 found (`--probe` above), the paper marker on the desk where the robot "starts".
+2. `$env:ASH_SIM = '1'; $env:ASH_CAMERA_INDEX = '<index>'` then `python -m ashserver`.
+   This turns vision on and starts a virtual robot `sim-1` that connects to the broker like the firmware will.
+3. Pour ash, then `POST /api/jobs` (the web app's Clean now). Watch `/ws` or the log: real `cmd/goto` steps,
+   acks, the sweep, then "desk clean". `POST /api/sim/reset` puts the robot back on the marker for the next try.
+
+Two sim-only rules, clearly not real: the paper marker is only the robot's **start** (after that its position
+comes from the simulation), and swept ash counts as **cleaned virtually** (your real ash stays on the desk).
+The mission itself has no simulation code: it sees the same Observations and MQTT messages as with the robot.
 
 Tested on synthetic photos: focal length within 0.5 %, error 0.19 px. Marker pose within 3.4 mm at 0.9 m,
 desk point within 2 mm.

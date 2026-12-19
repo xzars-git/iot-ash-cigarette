@@ -1,13 +1,13 @@
-"""REST API for the dashboard and the phone. Build step 1: status and telemetry (read only).
+"""REST API for the web app and the phone: status, telemetry, jobs, alerts, and the two commands.
 
 Where it sits
 -------------
-    dashboard ──HTTP──▶ routes ──(asyncio.to_thread)──▶ Store
-                               ├──▶ LinkStatus (is the broker connected?)
-                               └──▶ Vision.reason (camera and model running, or why not)
+    web app ──HTTP──▶ routes ──(asyncio.to_thread)──▶ Store
+                             ├──▶ Link (is the broker connected?), Vision.reason (camera and model, or why not)
+                             └──▶ Runner.clean_now / stop: commands go to the mission, never straight to MQTT
+                                  (docs/backend-blueprint.md, section 1), so its safety rules always apply
 
-Commands ("Clean now", stop) arrive with the mission in build step 4 and go to the mission runner, never
-straight to MQTT (docs/backend-blueprint.md, section 1). The token check is the trust boundary for the LAN.
+The token check is the trust boundary for the LAN.
 """
 import asyncio
 import secrets
@@ -16,13 +16,16 @@ import time
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 
+def token_ok(app, sent):
+    """True when no token is set (dev only) or `sent` is "Bearer <ASH_API_TOKEN>". Constant time: no guessing
+    the token by response time. Also used by /ws, where the browser cannot set headers."""
+    token = app.state.settings.api_token
+    return not token or secrets.compare_digest(sent or "", f"Bearer {token}")
+
+
 def require_token(request: Request):
-    """Reject the call unless it carries "Authorization: Bearer <ASH_API_TOKEN>" (skipped when no token is set)."""
-    token = request.app.state.settings.api_token
-    if not token:
-        return
-    sent = request.headers.get("authorization", "")
-    if not secrets.compare_digest(sent, f"Bearer {token}"):   # constant time: no guessing by response time
+    """Reject the call unless it carries "Authorization: Bearer <ASH_API_TOKEN>"."""
+    if not token_ok(request.app, request.headers.get("authorization")):
         raise HTTPException(status_code=401, detail="missing or wrong token")
 
 
@@ -31,13 +34,14 @@ router = APIRouter(prefix="/api", dependencies=[Depends(require_token)])
 
 @router.get("/status")
 async def status(request: Request):
-    """Broker link, vision (ok, or why not), and every robot with online / state / newest telemetry."""
-    app = request.app
-    robots = await asyncio.to_thread(app.state.store.robots)
-    link = app.state.link
+    """Broker link, vision (ok, or why not), the mission, and every robot with online / state / newest telemetry."""
+    state = request.app.state
+    robots = await asyncio.to_thread(state.store.robots)
     return {"server_time": time.time(),
-            "broker": {"connected": link.connected, "error": link.last_error},
-            "vision": {"ok": not app.state.vision.reason, "reason": app.state.vision.reason},
+            "broker": {"connected": state.link.connected, "error": state.link.last_error},
+            "vision": {"ok": not state.vision.reason, "reason": state.vision.reason},
+            "mission": state.runner.snapshot(),
+            "sim": state.settings.sim,
             "robots": robots}
 
 
@@ -46,3 +50,62 @@ async def telemetry(request: Request, robot: str, since: float = 0.0, limit: int
     """Telemetry rows of one robot newer than since (unix seconds), oldest first: the series for the charts."""
     rows = await asyncio.to_thread(request.app.state.store.telemetry, robot, since, limit)
     return {"robot": robot, "rows": rows}
+
+
+@router.get("/jobs")
+async def jobs(request: Request, limit: int = Query(20, ge=1, le=500)):
+    """The newest cleaning jobs first."""
+    return {"jobs": await asyncio.to_thread(request.app.state.store.jobs, limit)}
+
+
+@router.get("/alerts")
+async def alerts(request: Request, limit: int = Query(20, ge=1, le=500)):
+    """The newest alerts first."""
+    return {"alerts": await asyncio.to_thread(request.app.state.store.alerts, limit)}
+
+
+@router.post("/jobs", status_code=202)
+async def clean_now(request: Request):
+    """"Clean now": start a job. 409 with the reason when it cannot start (no robot, no vision, a job runs)."""
+    state = request.app.state
+    if state.vision.reason:
+        raise HTTPException(status_code=409, detail=f"vision is off: {state.vision.reason}")
+    if state.runner.mission.phase != "IDLE":
+        raise HTTPException(status_code=409, detail="a job is already running")
+    state.runner.clean_now(await online_robot(state))
+    return {"accepted": True}
+
+
+@router.post("/stop", status_code=202)
+async def stop(request: Request):
+    """Stop at once. Always accepted while a robot is online: the stop goes out even when no job runs."""
+    state = request.app.state
+    state.runner.stop(state.runner.robot_id or await online_robot(state))
+    return {"accepted": True}
+
+
+async def online_robot(state):
+    """The robot to command: the first online one (one robot for now). 409 when none is online."""
+    robots = await asyncio.to_thread(state.store.robots)
+    online = [r["id"] for r in robots if r["online"]]
+    if not online:
+        raise HTTPException(status_code=409, detail="no robot online")
+    return online[0]
+
+
+@router.get("/map")
+async def desk_map(request: Request):
+    """Simulation: robot pose, swept spots and the ash points (desk frame, cm). {"sim": false} otherwise."""
+    sim_vision = request.app.state.sim_vision
+    return {"sim": True, **sim_vision.snapshot()} if sim_vision else {"sim": False}
+
+
+@router.post("/sim/reset")
+async def sim_reset(request: Request):
+    """Simulation: robot back on the marker, nothing swept (after you pour new ash). 409 outside sim or mid-job."""
+    state = request.app.state
+    if state.sim_vision is None or state.runner.mission.phase != "IDLE":
+        raise HTTPException(status_code=409, detail="only in simulation, between jobs")
+    state.world.reset()
+    state.hub.publish("world", **state.sim_vision.snapshot())
+    return {"reset": True}

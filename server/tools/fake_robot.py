@@ -13,7 +13,6 @@ import argparse
 import asyncio
 import json
 import os
-import random
 import signal
 import sys
 import time
@@ -23,22 +22,9 @@ import aiomqtt
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # run as a script from server/
 from ashserver import contracts  # noqa: E402
+from ashserver.sim.robot import FakeSensors  # noqa: E402
 
 FAILSAFE_S = 3.0   # same number the firmware will use (docs/backend-blueprint.md, section 6)
-
-
-class FakeSensors:
-    """Plausible slow-moving readings: the battery drains, temperature and humidity wander."""
-
-    def __init__(self):
-        self.battery_v, self.temp_c, self.humidity = 4.10, 29.0, 60.0
-
-    def read(self):
-        self.battery_v = max(3.3, self.battery_v - random.uniform(0.0, 0.002))
-        self.temp_c += random.uniform(-0.1, 0.1)
-        self.humidity = min(95.0, max(30.0, self.humidity + random.uniform(-0.5, 0.5)))
-        return contracts.Telemetry(battery_v=round(self.battery_v, 3), temp_c=round(self.temp_c, 1),
-                                   humidity=round(self.humidity, 1), gas_raw=random.randint(380, 430))
 
 
 async def main(args):

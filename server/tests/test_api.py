@@ -1,9 +1,11 @@
-"""REST API with a temporary database and no broker (TestClient outside `with` skips the lifespan)."""
+"""REST API and /ws with a temporary database and no broker (TestClient outside `with` skips the lifespan;
+inside `with`, the runner runs and the MQTT link keeps retrying a broker that is not there)."""
 import tempfile
 import unittest
 from pathlib import Path
 
 from fastapi.testclient import TestClient
+from starlette.websockets import WebSocketDisconnect
 
 from ashserver.config import Settings
 from ashserver.main import create_app
@@ -17,7 +19,7 @@ class ApiTest(unittest.TestCase):
         self.auth = {"Authorization": "Bearer secret"}
 
     def tearDown(self):
-        self.app.state.store.close()
+        self.app.state.store.close()   # a second close (after the lifespan's) is harmless in sqlite3
         self.tmp.cleanup()
 
     def test_token_is_required(self):
@@ -32,6 +34,28 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(status["robots"][0]["telemetry"]["battery_v"], 3.8)
         rows = self.client.get("/api/telemetry", params={"robot": "r1", "since": 0}, headers=self.auth).json()["rows"]
         self.assertEqual([r["ts"] for r in rows], [50.0])
+        self.assertEqual(status["mission"]["phase"], "IDLE")
+
+    def test_commands_say_why_they_cannot_run(self):
+        self.assertIn("vision is off", self.client.post("/api/jobs", headers=self.auth).json()["detail"])
+        self.assertEqual(self.client.post("/api/stop", headers=self.auth).json()["detail"], "no robot online")
+        self.assertEqual(self.client.get("/api/map", headers=self.auth).json(), {"sim": False})
+        self.assertEqual(self.client.post("/api/sim/reset", headers=self.auth).status_code, 409)
+
+    def test_ws_needs_the_token(self):
+        with self.assertRaises(WebSocketDisconnect):
+            with self.client.websocket_connect("/ws?token=wrong") as ws:
+                ws.receive_json()
+
+    def test_ws_streams_what_the_mission_does(self):
+        self.app.state.store.update_robot("r1", 50.0, online=True)
+        with self.client, self.client.websocket_connect("/ws?token=secret") as ws:
+            self.assertEqual(ws.receive_json()["type"], "hello")
+            self.assertEqual(self.client.post("/api/stop", headers=self.auth).status_code, 202)
+            event = ws.receive_json()
+            while event["type"] != "flow":   # the broker link may report first
+                event = ws.receive_json()
+            self.assertEqual((event["source"], event["target"], event["label"]), ("mission", "mqtt", "cmd/stop"))
 
 
 if __name__ == "__main__":

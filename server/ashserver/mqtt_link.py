@@ -1,10 +1,12 @@
-"""MQTT link: the server's only connection to the broker. Decodes robot messages into the store and sends
-the server heartbeat the robot's failsafe waits for.
+"""MQTT link: the server's only connection to the broker. Decodes robot messages into the store, hands them
+to listeners (the mission), sends the mission's commands, and sends the heartbeat the robot's failsafe waits for.
 
 Where it sits
 -------------
     robot ──▶ Mosquitto ──▶ run() ──apply_message()──▶ Store (robots, telemetry)
-                         ◀── heartbeat every Settings.heartbeat_s, ashbot/server/online (retained + last will)
+                         │                         └─▶ Link.received ──▶ listeners (mission runner), hub "flow"
+                         ◀── Link.send (mission commands), heartbeat every Settings.heartbeat_s,
+                             ashbot/server/online (retained + last will)
 
 Why apply_message is a plain function: it holds every decode rule (topic check, JSON, payload model) and
 can be tested with no broker. run() only connects, reconnects and hands messages to it.
@@ -15,7 +17,7 @@ import asyncio
 import json
 import logging
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import aiomqtt
 from pydantic import ValidationError
@@ -27,15 +29,33 @@ RECONNECT_S = (1, 2, 5, 10)   # backoff steps; stays at the last one while the b
 
 
 @dataclass
-class LinkStatus:
-    """Read by /api/status. Written only by run()."""
+class Link:
+    """The broker connection as the rest of the server sees it. connected / last_error are read by /api/status
+    and written only by run(); listeners are called on the event loop with (robot_id, suffix, message)."""
+    hub: object                                   # events.Hub: every message in and out becomes a "flow" event
     connected: bool = False
     last_error: str = ""
+    client: aiomqtt.Client | None = None
+    listeners: list = field(default_factory=list)
+
+    async def send(self, robot_id, suffix, message):
+        """Publish a server → robot command (QoS 1). Raises ConnectionError while the broker is down: the
+        mission's ack timeout then stops the job, so a lost command can never leave the robot driving."""
+        if self.client is None:
+            raise ConnectionError("broker not connected")
+        await self.client.publish(contracts.robot_topic(robot_id, suffix), message.model_dump_json(), qos=1)
+        self.hub.flow("mqtt", "robot", suffix, robot=robot_id, payload=message.model_dump())
+
+    def received(self, robot_id, suffix, message):
+        """A decoded robot message: show it, then hand it to each listener."""
+        self.hub.flow("robot", "mqtt", suffix, robot=robot_id, payload=message.model_dump())
+        for listener in self.listeners:
+            listener(robot_id, suffix, message)
 
 
 def apply_message(store, topic, payload, now):
     """Decode one robot → server message and write what it says to the store.
-    → the topic suffix it handled ("telemetry", ...), or None when the message was dropped."""
+    → (robot_id, topic suffix, payload model), or None when the message was dropped."""
     parsed = contracts.parse_topic(topic)
     if topic == contracts.SERVER_ONLINE:
         return None   # our own retained message: ashbot/+/online matches it, nothing to store
@@ -55,21 +75,19 @@ def apply_message(store, topic, payload, now):
     elif suffix == "state":
         store.update_robot(robot_id, now, state=message.state)
     else:
-        # event / ack go to the mission runner (build step 4); until then they only mark the robot seen
-        store.update_robot(robot_id, now)
-        log.info("%s from %s: %s", suffix, robot_id, message.model_dump())
-    return suffix
+        store.update_robot(robot_id, now)   # event / ack: the mission acts on them; here they only mark the robot seen
+    return robot_id, suffix, message
 
 
-async def run(settings, store, status):
+async def run(settings, store, link):
     """Stay connected forever: subscribe to robot topics, apply each message, send heartbeats.
     Reconnects with backoff when the broker goes away. Cancel the task to stop."""
     attempt = 0
     while True:
         try:
-            await _session(settings, store, status)
+            await _session(settings, store, link)
         except aiomqtt.MqttError as error:
-            status.connected, status.last_error = False, str(error)
+            link.connected, link.last_error, link.client = False, str(error), None
             wait = RECONNECT_S[min(attempt, len(RECONNECT_S) - 1)]
             log.warning("broker %s:%s unreachable (%s), retry in %s s",
                         settings.broker_host, settings.broker_port, error, wait)
@@ -79,7 +97,7 @@ async def run(settings, store, status):
             attempt = 0
 
 
-async def _session(settings, store, status):
+async def _session(settings, store, link):
     offline = contracts.ServerOnline(online=False).model_dump_json()
     will = aiomqtt.Will(contracts.SERVER_ONLINE, offline, qos=1, retain=True)
     async with aiomqtt.Client(settings.broker_host, settings.broker_port, identifier="ashserver",
@@ -88,15 +106,19 @@ async def _session(settings, store, status):
                              qos=1, retain=True)
         for suffix in contracts.ROBOT_TO_SERVER:
             await client.subscribe(contracts.robot_topic("+", suffix), qos=1)
-        status.connected, status.last_error = True, ""
+        link.connected, link.last_error, link.client = True, "", client
         log.info("connected to broker %s:%s", settings.broker_host, settings.broker_port)
         beat = asyncio.create_task(_heartbeat(client, settings.heartbeat_s))
         try:
             async for message in client.messages:
                 # the store blocks (sqlite3), so it runs in a worker thread, never on the loop
-                await asyncio.to_thread(apply_message, store, message.topic.value, message.payload, time.time())
+                decoded = await asyncio.to_thread(apply_message, store, message.topic.value, message.payload,
+                                                  time.time())
+                if decoded is not None:
+                    link.received(*decoded)
         finally:
             beat.cancel()
+            link.client = None
 
 
 async def _heartbeat(client, every_s):

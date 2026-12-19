@@ -29,6 +29,8 @@ class Settings:
     roof_height_mm: float = 0.0    # marker height above the desk: 0 while the paper marker lies on it
     marker_offset_forward_mm: float = 0.0   # marker centre from the robot's turning centre, measured on the robot
     marker_offset_left_mm: float = 0.0
+    # simulation (needs vision and Mosquitto): a virtual robot cleans the real ash the webcam sees
+    sim: bool = False
 
     @property
     def marker_offset_mm(self):

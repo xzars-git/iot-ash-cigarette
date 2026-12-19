@@ -220,6 +220,11 @@ LAN only, one API token in `.env` for the dashboard and the phone.
    (run 5 finds ash; the marker gives the robot); the live-webcam run waits for the C615 to be plugged in.
    Shared pixel maths moved to `shared/ashvision` (installed with `pip install -e shared`).
 4. **Mission core.** `machine.py` + `rules.py` with all unit tests, then the runner against `fake_robot.py`.
+   **Code done 2026-12-19**: pure machine (19 tests: every mission row of section 9), runner, jobs / events / alerts
+   tables, `/ws` event hub. Tested end to end with the simulation (`sim/`, `ASH_SIM=1`): a virtual robot on the
+   real contract finishes a job. Not yet: the automatic trigger (dirty streak, cool-down), CONFIRMING (robot camera),
+   "same target fails twice → skip" (it aborts after 2 failed steps in a row instead: skipping needs desk-frame
+   target identity). The goto contract now allows `dist_cm = 0` (turn in place before a sweep).
 5. **Real robot (Phases 6-8).** Swap the fake robot for firmware that speaks the same contract.
 6. **Sensors (Phase 9)** and **API/WebSocket for the dashboard (Phase 10).**
 

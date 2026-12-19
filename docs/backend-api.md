@@ -2,7 +2,7 @@
 
 This page describes what the PC server (`server/`) exposes and stores **today**. The last section lists what is
 planned but not built yet. Design and reasons: [backend-blueprint.md](backend-blueprint.md).
-Setup and run: [server/README.md](../server/README.md). Last checked against the code: 2026-12-18 (commit 6e46727).
+Setup and run: [server/README.md](../server/README.md). Last checked against the code: 2026-12-19 (build step 4 + simulation).
 
 ```
 robot (ESP32) ──MQTT──▶ Mosquitto ──▶ server: mqtt_link ──▶ SQLite (data/ashserver.db)
@@ -29,6 +29,8 @@ The broker link, the vision service, and every robot the server has heard from, 
   "server_time": 1797560131.42,
   "broker": {"connected": true, "error": ""},
   "vision": {"ok": true, "reason": ""},
+  "mission": {"phase": "IDLE", "reason": "desk clean", "job_id": null, "robot_id": "fake-1", "steps": 0},
+  "sim": false,
   "robots": [
     {
       "id": "fake-1",
@@ -70,6 +72,37 @@ Example: `GET /api/telemetry?robot=fake-1&since=1797560000`
 ```
 
 To poll for new data, send the `ts` of the last row you have as the next `since`.
+
+### Jobs, alerts and the two commands
+
+| Method | Path | Does |
+|---|---|---|
+| POST | `/api/jobs` | "Clean now" → `202`. `409` with the reason: vision off, a job already running, no robot online |
+| POST | `/api/stop` | stop at once → `202`, sent even when no job runs. `409` only when no robot is online |
+| GET | `/api/jobs?limit=20` | `{"jobs": [...]}` newest first: `id, robot_id, trigger, started, ended, result, reason` |
+| GET | `/api/alerts?limit=20` | `{"alerts": [{"id", "ts", "text"}]}` newest first (every job that did not end `done`) |
+| GET | `/api/map` | simulation only: `{"sim": true, "x", "y", "heading", "swept": [[x, y]], "ash": [{"x", "y", "conf", "cleaned"}]}` (desk cm); `{"sim": false}` otherwise |
+| POST | `/api/sim/reset` | simulation only, between jobs: robot back on the marker, nothing swept |
+
+Commands go to the mission, never straight to MQTT, so its safety rules always apply.
+
+### WS /ws (live events)
+
+`ws://127.0.0.1:8000/ws?token=<token>` (the browser cannot set a header). The first message is
+`{"type": "hello", "mission": {...}, "sim": bool}`; then every event, each with `type` and `ts`:
+
+| type | Fields | When |
+|---|---|---|
+| `flow` | `source`, `target`, `label`, optional `robot`, `payload` | a message moves between two system parts (below) |
+| `state` | `previous`, `phase`, `reason`, `job_id`, `robot_id`, `steps` | every mission change |
+| `observation` | `still`, `marker_seen`, `reason`, `patches`, `targets` [`forward_cm, left_cm, turn_deg, dist_cm, conf`] | each measurement |
+| `job` | `id`, `robot`, `result` (`null` while running), `reason` | job start and end |
+| `alert` | `text` | a job aborted or stopped |
+| `world` | as `/api/map` | simulation: after each measurement and a reset |
+| `pose` | `robot`, `state`, `x`, `y`, `heading`, `swept` | simulation: ~10 times a second while the virtual robot moves |
+
+System parts (`events.NODES`): `webcam, vision, mission, mqtt, store, api, broker, robot, browser`.
+A slow browser loses the oldest events, never blocks the server; history is in SQLite.
 
 ## 2. MQTT topics (robot ⇄ server)
 
@@ -123,6 +156,10 @@ Schema: `server/ashserver/store/schema.sql`.
 | `humidity` | REAL | relative humidity, % |
 | `gas_raw` | INTEGER | MQ-135 raw ADC value (compare with the clean-air baseline) |
 
+**cleaning_jobs**: `id`, `robot_id`, `trigger` (manual), `started`, `ended` (NULL while running), `result`
+(done / aborted / stopped), `reason`. **job_events**: `job_id`, `ts`, `from_state`, `to_state`, `reason`: the job's
+timeline, one row per mission change. **alerts**: `id`, `ts`, `text`.
+
 ## 4. Settings (environment variables)
 
 | Variable | Default | Meaning |
@@ -134,6 +171,8 @@ Schema: `server/ashserver/store/schema.sql`.
 | `ASH_HTTP_PORT` | `8000` | API port |
 | `ASH_API_TOKEN` | empty | API token; empty = no check |
 | `ASH_HEARTBEAT_S` | `1.0` | seconds between server heartbeats |
+| `ASH_VISION` | `0` | `1` = open the webcam and load the model (camera settings: server/README.md, Vision) |
+| `ASH_SIM` | `0` | `1` = simulation: vision on, plus a virtual robot `sim-1` on the real broker |
 
 ## 5. Localization data (code only, no API yet)
 
@@ -153,6 +192,6 @@ From [backend-blueprint.md](backend-blueprint.md) sections 7, 8 and 11. Names ma
 
 | Build step | API | Tables |
 |---|---|---|
-| 3. Vision service | `GET /api/frame.jpg` (newest annotated webcam frame) | `detections`, `ash_patches` |
-| 4. Mission core | `POST /api/jobs` (clean now), `POST /api/stop`, `GET /api/jobs`, `GET /api/jobs/{id}` | `cleaning_jobs`, `job_events` |
-| 6. Dashboard | `GET /api/map`, `GET /api/alerts`, `POST /api/alerts/{id}/seen`, `POST /api/triggers/photo`, `WS /ws` | `desk_cells`, `alerts` |
+| 3. Vision service | `GET /api/frame.jpg` (newest annotated webcam frame, for the Simulation's camera panel) | `detections`, `ash_patches` |
+| 4. Mission core | `GET /api/jobs/{id}` (one job with its events), the automatic trigger (dirty 3 times, cool-down) | |
+| 6. Dashboard | `POST /api/alerts/{id}/seen`, `POST /api/triggers/photo` | `desk_cells` (heatmap history) |

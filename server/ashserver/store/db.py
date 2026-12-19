@@ -1,9 +1,10 @@
-"""SQLite store: the one owner of history (robots, telemetry). Everyone else calls these functions.
+"""SQLite store: the one owner of history (robots, telemetry, jobs, alerts). Everyone else calls these functions.
 
 Where it sits
 -------------
     mqtt_link ──(asyncio.to_thread)──▶ Store.add_telemetry / update_robot ──▶ data/ashserver.db
-    api/routes ──(asyncio.to_thread)──▶ Store.robots / telemetry          ──▶ JSON for the dashboard
+    mission runner ──(asyncio.to_thread)──▶ Store.start_job / add_job_event / end_job / add_alert
+    api/routes ──(asyncio.to_thread)──▶ Store.robots / telemetry / jobs / alerts ──▶ JSON for the web app
 
 Why plain sqlite3 behind a lock: the volume is tiny (one telemetry row every few seconds at most), so one
 connection shared by the event loop's worker threads is enough; WAL mode lets reads run while a write is
@@ -70,3 +71,43 @@ class Store:
             rows = self.conn.execute("SELECT * FROM telemetry WHERE robot_id = ? AND ts > ? ORDER BY ts LIMIT ?",
                                      (robot_id, since, limit))
             return [dict(r) for r in rows]
+
+    # ---- mission (build step 4) ----
+    def _write(self, sql, params):
+        with self.lock, self.conn:
+            return self.conn.execute(sql, params).lastrowid
+
+    def _read(self, sql, params=()):
+        with self.lock:
+            return [dict(r) for r in self.conn.execute(sql, params)]
+
+    def start_job(self, robot_id, now, trigger="manual"):
+        """A new running job → its id."""
+        return self._write("INSERT INTO cleaning_jobs (robot_id, trigger, started) VALUES (?, ?, ?)",
+                           (robot_id, trigger, now))
+
+    def end_job(self, job_id, now, result, reason):
+        """Close a job: result is done / aborted / stopped."""
+        self._write("UPDATE cleaning_jobs SET ended = ?, result = ?, reason = ? WHERE id = ?",
+                    (now, result, reason, job_id))
+
+    def add_job_event(self, job_id, now, from_state, to_state, reason):
+        """One mission phase change of a job (the job's timeline)."""
+        self._write("INSERT INTO job_events (job_id, ts, from_state, to_state, reason) VALUES (?, ?, ?, ?, ?)",
+                    (job_id, now, from_state, to_state, reason))
+
+    def job_events(self, job_id):
+        """One job's timeline, in the order it happened."""
+        return self._read("SELECT * FROM job_events WHERE job_id = ? ORDER BY rowid", (job_id,))
+
+    def jobs(self, limit=20):
+        """The newest jobs first."""
+        return self._read("SELECT * FROM cleaning_jobs ORDER BY id DESC LIMIT ?", (limit,))
+
+    def add_alert(self, now, text):
+        """Something a person should know about (an aborted job, a robot gone)."""
+        self._write("INSERT INTO alerts (ts, text) VALUES (?, ?)", (now, text))
+
+    def alerts(self, limit=20):
+        """The newest alerts first."""
+        return self._read("SELECT * FROM alerts ORDER BY id DESC LIMIT ?", (limit,))

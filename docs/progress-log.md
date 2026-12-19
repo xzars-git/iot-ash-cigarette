@@ -389,3 +389,29 @@ this file is the diary of how it really went.
   - A CLI module `python -m ashserver.vision` instead of a `service.py` main (keeps service.py on one job).
 - **Next:** the user plugs in the C615, then runs `--probe` and one live measure with the paper marker and ash, and measures
   one target with a ruler. Then step 4: the mission core.
+
+## 2026-12-19 · Mission core + simulation backend (web app Phase A)
+
+- **Plan:** the web app's Simulation page needs real server logic to show. So: the mission core (blueprint step 4),
+  a live event stream for the browser, and a simulation mode where a virtual robot cleans the real ash the webcam sees.
+- **Actual:**
+  - `mission/machine.py`: a pure `step(mission, event) → (mission, effects)`; `rules.py`: 15 cm steps, stop 5 cm
+    short, sweep within 8 cm and 15°, 10 s ack timeout, 30 s pause limit, abort after 2 failed steps or 40 steps.
+  - `mission/runner.py`: one queue, the only command sender; jobs, job events and alerts in SQLite.
+  - `events.py` + `/ws`: every part reports `flow` (part → part with the payload), `state`, `observation`, `job`,
+    `alert`, and in simulation `world` / `pose`.
+  - REST: `POST /api/jobs` (Clean now), `POST /api/stop`, `GET /api/jobs`, `/api/alerts`, `/api/map`, `POST /api/sim/reset`.
+  - `sim/`: `SimRobot` (its own MQTT client on the real contract, robot speeds, heartbeat failsafe), `SimVision`
+    (the paper marker = start pose; swept ash cleaned virtually), `World`. `ASH_SIM=1` wires them in; the mission
+    has no sim code.
+  - Reviewed with pstack thermo-nuclear: one `World.ahead` for the pose maths, unknown flow nodes raise,
+    `Store.job_events` public, an unused argument removed.
+- **Result:** 62 server tests pass (19 mission, 4 sim incl. a full simulated job that ends "desk clean", 5 API/ws).
+- **Drift:**
+  - The goto contract now allows `dist_cm = 0`: within reach but off to the side, the robot must turn in place
+    before sweeping. Found while writing the steering test.
+  - "Same target fails twice → skip" became "abort after 2 failed steps in a row": skipping needs desk-frame
+    target identity, which only the simulation has so far.
+  - `desk_cells` and `/api/frame.jpg` moved to the Simulation page phase, where their panels are built.
+- **Next:** live run (needs Mosquitto + the C615): `ASH_SIM=1`, pour ash, Clean now. Then Phase B: the web app
+  shell + Dashboard (`web/`, Vite + React + TypeScript).

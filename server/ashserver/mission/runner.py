@@ -1,0 +1,152 @@
+"""Mission runner: the imperative shell around machine.step. One asyncio task, one queue, one owner of the
+mission state, so no locks. It is the only part of the server that sends commands to the robot.
+
+Where it sits
+-------------
+    API (clean_now, stop) ─┐
+    Link listener (ack, robot event, offline) ─┼─▶ queue ─▶ step() ─▶ effects:
+    1 s ticker (ack timeout) ─┘                                       Measure → vision (worker thread) → queue
+                                                                      Send    → Link.send → MQTT
+                                                                      BeginJob / EndJob → Store, alerts
+    every mission change ─▶ Store.add_job_event + hub "state" ─▶ /ws
+
+Why measurements run as separate tasks: a measurement takes ~1 s, and a Stop pressed meanwhile must be handled
+at once. Its result comes back through the queue as a Measured event, and the machine ignores a result that
+arrives after the job ended.
+"""
+import asyncio
+import dataclasses
+import logging
+import time
+
+from ..vision.service import Observation
+from .machine import (Acked, BeginJob, CleanNow, EndJob, Measure, Measured, Mission, RobotProblem, Send,
+                      StopPressed, Tick, step)
+
+log = logging.getLogger(__name__)
+TICK_S = 1.0
+
+
+class Runner:
+    """store: Store; hub: events.Hub; link: mqtt_link.Link; measure: async () → Observation (vision or the sim)."""
+
+    def __init__(self, store, hub, link, measure):
+        self.store, self.hub, self.link, self.measure = store, hub, link, measure
+        self.mission = Mission()
+        self.robot_id = self.job_id = self.last_observation = None
+        self.queue = asyncio.Queue()
+        self.measuring = set()   # running measurement tasks, kept so they are not garbage-collected mid-run
+
+    # ---- inputs (called on the event loop) ----
+    def clean_now(self, robot_id):
+        """Start a job with this robot; ignored by the machine while a job runs."""
+        if self.mission.phase == "IDLE":
+            self.robot_id = robot_id
+        self.queue.put_nowait(CleanNow(time.time()))
+
+    def stop(self, robot_id):
+        """Stop at once: always sent, even when idle (to this robot, unless a job runs with another)."""
+        if self.mission.phase == "IDLE":
+            self.robot_id = robot_id
+        self.queue.put_nowait(StopPressed(time.time()))
+
+    def on_robot_message(self, robot_id, suffix, message):
+        """Link listener: turn this robot's acks, events and going offline into mission events."""
+        if robot_id != self.robot_id:
+            return
+        now = time.time()
+        if suffix == "ack":
+            self.queue.put_nowait(Acked(message, now))
+        elif suffix == "event":
+            self.queue.put_nowait(RobotProblem(message.type, now))
+        elif suffix == "online" and not message.online:
+            self.queue.put_nowait(RobotProblem("offline", now))
+
+    def snapshot(self):
+        """What /api/status shows about the mission."""
+        return {"phase": self.mission.phase, "reason": self.mission.reason, "job_id": self.job_id,
+                "robot_id": self.robot_id, "steps": self.mission.steps}
+
+    # ---- the loop ----
+    async def run(self):
+        """Handle events forever. Cancel the task to stop."""
+        ticker = asyncio.create_task(self._tick())
+        try:
+            while True:
+                await self.handle(await self.queue.get())
+        finally:
+            ticker.cancel()
+            for task in self.measuring:
+                task.cancel()
+
+    async def handle(self, event):
+        """One event through the machine; carry out its effects, then record the change."""
+        before = self.mission
+        self.mission, effects = step(before, event)
+        for effect in effects:
+            await self._carry_out(effect)
+        if self.mission is not before:   # handlers return the same object when they ignore an event
+            await self._record(before)
+        if self.mission.phase == "IDLE":
+            self.job_id = None
+
+    async def _carry_out(self, effect):
+        if isinstance(effect, Measure):
+            task = asyncio.create_task(self._measure(effect.delay_s))
+            self.measuring.add(task)
+            task.add_done_callback(self.measuring.discard)
+        elif isinstance(effect, Send):
+            await self._send(effect)
+        elif isinstance(effect, BeginJob):
+            self.job_id = await asyncio.to_thread(self.store.start_job, self.robot_id, time.time())
+            self.hub.publish("job", id=self.job_id, robot=self.robot_id, result=None, reason="")
+        elif isinstance(effect, EndJob):
+            await self._end_job(effect)
+
+    async def _send(self, effect):
+        self.hub.flow("mission", "mqtt", effect.suffix, payload=effect.message.model_dump())
+        try:
+            await self.link.send(self.robot_id, effect.suffix, effect.message)
+        except ConnectionError as error:
+            # nothing to undo: no ack will come, so the ack timeout aborts the job and retries the stop
+            log.warning("could not send %s: %s", effect.suffix, error)
+
+    async def _end_job(self, effect):
+        now = time.time()
+        await asyncio.to_thread(self.store.end_job, self.job_id, now, effect.result, effect.reason)
+        if effect.result != "done":
+            text = f"job {self.job_id} {effect.result}: {effect.reason}"
+            await asyncio.to_thread(self.store.add_alert, now, text)
+            self.hub.publish("alert", text=text)
+        self.hub.publish("job", id=self.job_id, robot=self.robot_id, result=effect.result, reason=effect.reason)
+
+    async def _record(self, before):
+        mission = self.mission
+        if self.job_id is not None:
+            await asyncio.to_thread(self.store.add_job_event, self.job_id, time.time(), before.phase,
+                                    mission.phase, mission.reason)
+        self.hub.publish("state", previous=before.phase, **self.snapshot())
+
+    async def _measure(self, delay_s):
+        await asyncio.sleep(delay_s)
+        self.hub.flow("mission", "vision", "measure")
+        try:
+            seen = await self.measure()
+        except Exception as error:   # a model or camera crash must pause the job, not kill the runner
+            log.exception("measurement failed")
+            seen = Observation(time.time(), False, False, (), (), f"vision error: {error}")
+        self.last_observation = seen
+        self.hub.publish("observation", **describe(seen))
+        self.hub.flow("vision", "mission", seen.reason or f"{len(seen.targets)} targets")
+        self.queue.put_nowait(Measured(seen))
+
+    async def _tick(self):
+        while True:
+            await asyncio.sleep(TICK_S)
+            self.queue.put_nowait(Tick(time.time()))
+
+
+def describe(seen):
+    """An Observation as JSON for /ws: the patch outlines stay on the server, the web app needs the targets."""
+    return {"still": seen.still, "marker_seen": seen.marker_seen, "reason": seen.reason,
+            "patches": len(seen.patches_px), "targets": [dataclasses.asdict(t) for t in seen.targets]}

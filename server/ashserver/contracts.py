@@ -59,7 +59,7 @@ class Ack(Payload):
 class Goto(Payload):
     cmd_id: int
     turn_deg: float = Field(ge=-180, le=180)
-    dist_cm: float = Field(gt=0, le=15)   # one stop-and-go step; the firmware enforces the same cap
+    dist_cm: float = Field(ge=0, le=15)   # one stop-and-go step (0 = turn in place); the firmware caps it too
 
 
 class Sweep(Payload):
