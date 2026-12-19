@@ -113,9 +113,11 @@ function upsertJob(jobs: Job[], event: Extract<LiveEvent, { type: "job" }>): Job
   const existing = jobs.find((job) => job.id === event.id);
   if (!existing) {
     const job = { id: event.id, robot_id: event.robot, trigger: "manual", started: event.ts, ended: null,
-      result: event.result, reason: event.reason };
+      result: event.result, reason: event.reason, ash_found: null, ash_left: null, sweeps: 0, has_photo: false };
     return [job, ...jobs];
   }
-  const ended = event.result ? { ended: event.ts, result: event.result, reason: event.reason } : {};
+  const ended = event.result ? { ended: event.ts, result: event.result, reason: event.reason,
+    ash_found: event.ash_found ?? null, ash_left: event.ash_left ?? null, sweeps: event.sweeps ?? 0,
+    has_photo: event.has_photo ?? false } : {};
   return jobs.map((job) => (job.id === event.id ? { ...job, ...ended } : job));
 }

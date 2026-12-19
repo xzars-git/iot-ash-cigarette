@@ -1,12 +1,14 @@
 /**
- * The mission card: the phase in big letters, why it is there, and the two commands. Clean now and Stop go to the
- * server's REST API (never straight to the robot), so the mission's safety rules apply; a refusal shows the server's
- * reason ("vision is off: ...", "no robot online") under the buttons. In simulation, Reset demo puts the virtual
+ * The mission card: during a job the phase in big letters and why it is there; between jobs the last job's result
+ * ("Cleaned all 3 ash spots"), since that is what the user wants to know first. Then the commands. Clean now and
+ * Stop go to the server's REST API (never straight to the robot), so the mission's safety rules apply; a refusal
+ * shows the server's reason ("vision is off: ...", "no robot online") under the buttons. In simulation, Reset demo puts the virtual
  * robot back on the marker and the swept ash back on the desk, so the same real ash can be cleaned again.
  */
 import { useState } from "react";
 import { ApiError, cleanNow, resetSim, stopNow } from "../api/client";
 import type { LiveState } from "../state/live";
+import { jobOutcome } from "../state/outcome";
 
 const PHASE_TEXT: Record<string, string> = {
   IDLE: "Waiting", LOCATING: "Measuring", DRIVING: "Driving", SWEEPING: "Sweeping", PAUSED: "Paused",
@@ -19,6 +21,7 @@ export function MissionControl({ state, onCommand }: { state: LiveState; onComma
   const [busy, setBusy] = useState(false);
   const mission = state.mission;
   const idle = !mission || mission.phase === "IDLE";
+  const last = idle && state.jobs[0]?.result ? jobOutcome(state.jobs[0]) : null; // jobs: newest first
 
   const send = async (command: () => Promise<unknown>) => {
     setBusy(true);
@@ -36,11 +39,20 @@ export function MissionControl({ state, onCommand }: { state: LiveState; onComma
   return (
     <section className="card" aria-labelledby="mission-title">
       <h2 id="mission-title">Mission</h2>
-      <div className="big">{mission ? PHASE_TEXT[mission.phase] ?? mission.phase : "…"}</div>
-      <p className="muted small">
-        {mission?.reason || "No job yet."}
-        {mission?.job_id ? ` · job ${mission.job_id}, step ${mission.steps}` : ""}
-      </p>
+      {last ? (
+        <>
+          <div className={`big outcome ${last.tone}`}>{last.headline}</div>
+          <p className="muted small">Last job · {last.detail}</p>
+        </>
+      ) : (
+        <>
+          <div className="big">{mission ? PHASE_TEXT[mission.phase] ?? mission.phase : "…"}</div>
+          <p className="muted small">
+            {mission?.reason || "No job yet."}
+            {mission?.job_id ? ` · job ${mission.job_id}, step ${mission.steps}` : ""}
+          </p>
+        </>
+      )}
       <ol className="phases" aria-label="Job steps">
         {STEPS.map((step) => (
           <li key={step} className={mission?.phase === step ? "now" : undefined}>{PHASE_TEXT[step]}</li>

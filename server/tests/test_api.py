@@ -55,6 +55,16 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(self.client.get("/api/map", headers=self.auth).json(), {"sim": False})
         self.assertEqual(self.client.post("/api/sim/reset", headers=self.auth).status_code, 409)
 
+    def test_a_job_photo_is_served_or_404(self):
+        store = self.app.state.store
+        job_id = store.start_job("r1", 10.0)
+        store.set_job_photo(job_id, b"\xff\xd8 jpeg")
+        reply = self.client.get(f"/api/jobs/{job_id}/photo.jpg", headers=self.auth)
+        self.assertEqual((reply.status_code, reply.headers["content-type"], reply.content),
+                         (200, "image/jpeg", b"\xff\xd8 jpeg"))
+        self.assertTrue(self.client.get("/api/jobs", headers=self.auth).json()["jobs"][0]["has_photo"])
+        self.assertEqual(self.client.get(f"/api/jobs/{job_id + 1}/photo.jpg", headers=self.auth).status_code, 404)
+
     def test_frame_is_the_newest_picture_or_why_not(self):
         self.assertIn("vision not ready", self.client.get("/api/frame.jpg", headers=self.auth).json()["detail"])
         vision = self.app.state.vision

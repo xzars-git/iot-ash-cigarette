@@ -1,5 +1,6 @@
 """mqtt_link.apply_message decodes robot messages into the store, and drops anything malformed (no broker)."""
 import json
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -65,6 +66,34 @@ class JobsTest(unittest.TestCase):
             (job,) = store.jobs()
             self.assertEqual((job["result"], job["reason"]), ("aborted", "server restarted mid-job"))
             store.close()
+
+    def test_a_job_keeps_its_result_counts_and_photo(self):
+        store = Store(":memory:")
+        job_id = store.start_job("r1", 10.0)
+        store.set_job_photo(job_id, b"jpeg bytes")
+        store.end_job(job_id, 70.0, "done", "desk clean", ash_found=3, ash_left=0, sweeps=3)
+        (job,) = store.jobs()
+        self.assertEqual((job["ash_found"], job["ash_left"], job["sweeps"], job["has_photo"]), (3, 0, 3, True))
+        self.assertNotIn("photo", job)   # the list stays JSON: the picture has its own route
+        self.assertEqual(store.job_photo(job_id), b"jpeg bytes")
+        self.assertIsNone(store.job_photo(job_id + 1))
+        store.close()
+
+    def test_a_database_from_before_job_results_gets_the_new_columns(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "old.db"
+            old = sqlite3.connect(path)
+            old.execute("CREATE TABLE cleaning_jobs (id INTEGER PRIMARY KEY, robot_id TEXT NOT NULL, "
+                        "trigger TEXT NOT NULL, started REAL NOT NULL, ended REAL, result TEXT, reason TEXT)")
+            old.execute("INSERT INTO cleaning_jobs (robot_id, trigger, started, ended, result) "
+                        "VALUES ('r1', 'manual', 1, 2, 'done')")
+            old.commit()
+            old.close()
+            store = Store(path)
+            (job,) = store.jobs()
+            self.assertEqual((job["ash_found"], job["sweeps"], job["has_photo"]), (None, 0, False))
+            store.close()
+
 
 if __name__ == "__main__":
     unittest.main()

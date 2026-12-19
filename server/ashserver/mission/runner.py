@@ -9,6 +9,7 @@ Where it sits
                                                                       Send    → Link.send → MQTT
                                                                       BeginJob / EndJob → Store, alerts
     every mission change ─▶ Store.add_job_event + hub "state" ─▶ /ws
+    each good measurement ─▶ the job's result: ash found (first), ash left (last), the photo (first)
 
 Why measurements run as separate tasks: a measurement takes ~1 s, and a Stop pressed meanwhile must be handled
 at once. Its result comes back through the queue as a Measured event, and the machine ignores a result that
@@ -29,12 +30,15 @@ MEASURE_TIMEOUT_S = 10.0   # a normal measurement takes ~1 s; longer means the c
 
 
 class Runner:
-    """store: Store; hub: events.Hub; link: mqtt_link.Link; measure: async () → Observation (vision or the sim)."""
+    """store: Store; hub: events.Hub; link: mqtt_link.Link; measure: async () → Observation (vision or the sim);
+    photo: async () → JPEG bytes or None, the webcam picture for the job's result (None: no pictures)."""
 
-    def __init__(self, store, hub, link, measure):
-        self.store, self.hub, self.link, self.measure = store, hub, link, measure
+    def __init__(self, store, hub, link, measure, photo=None):
+        self.store, self.hub, self.link, self.measure, self.photo = store, hub, link, measure, photo
         self.mission = Mission()
         self.robot_id = self.job_id = self.last_observation = None
+        self.ash_found = self.ash_left = None   # this job's result so far (see _count)
+        self.sweeps, self.has_photo = 0, False
         self.queue = asyncio.Queue()
         self.measuring = set()   # running measurement tasks, kept so they are not garbage-collected mid-run
         self.unsent_stop = None  # a stop the broker did not take: resent every tick until it goes out
@@ -108,6 +112,8 @@ class Runner:
         elif isinstance(effect, Send):
             await self._send(effect)
         elif isinstance(effect, BeginJob):
+            self.ash_found = self.ash_left = None
+            self.sweeps, self.has_photo = 0, False
             self.job_id = await asyncio.to_thread(self.store.start_job, self.robot_id, time.time())
             self.hub.publish("job", id=self.job_id, robot=self.robot_id, result=None, reason="")
         elif isinstance(effect, EndJob):
@@ -126,17 +132,34 @@ class Runner:
             return
         if effect.suffix == "cmd/stop":
             self.unsent_stop = None
+        elif effect.suffix == "cmd/sweep":
+            self.sweeps += 1
 
     async def _end_job(self, effect):
         for task in self.measuring:
             task.cancel()   # a late result must not walk into the next job
         now = time.time()
-        await asyncio.to_thread(self.store.end_job, self.job_id, now, effect.result, effect.reason)
+        result = {"ash_found": self.ash_found, "ash_left": self.ash_left, "sweeps": self.sweeps}
+        await asyncio.to_thread(self.store.end_job, self.job_id, now, effect.result, effect.reason, **result)
         if effect.result != "done":
             text = f"job {self.job_id} {effect.result}: {effect.reason}"
             await asyncio.to_thread(self.store.add_alert, now, text)
             self.hub.publish("alert", text=text)
-        self.hub.publish("job", id=self.job_id, robot=self.robot_id, result=effect.result, reason=effect.reason)
+        self.hub.publish("job", id=self.job_id, robot=self.robot_id, result=effect.result, reason=effect.reason,
+                         has_photo=self.has_photo, **result)
+
+    async def _count(self, seen):
+        """A good measurement during a job: the first sets ash found and takes the photo, every one sets ash left.
+        Bad ones (hand in view, marker lost) say nothing about the desk, so they do not count."""
+        if self.job_id is None or seen.reason:
+            return
+        self.ash_left = len(seen.targets)
+        if self.ash_found is None:
+            self.ash_found = self.ash_left
+            jpeg = await self.photo() if self.photo else None
+            if jpeg:
+                await asyncio.to_thread(self.store.set_job_photo, self.job_id, jpeg)
+                self.has_photo = True
 
     async def _record(self, before):
         mission = self.mission
@@ -156,6 +179,7 @@ class Runner:
             log.exception("measurement failed")
             seen = Observation(time.time(), False, False, (), (), f"vision error: {error}")
         self.last_observation = seen
+        await self._safely(self._count(seen))   # before Measured: the step that ends the job must see this count
         self.hub.publish("observation", **describe(seen))
         self.hub.flow("vision", "mission", seen.reason or f"{len(seen.targets)} targets")
         self.queue.put_nowait(Measured(seen))

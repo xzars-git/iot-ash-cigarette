@@ -54,6 +54,10 @@ export interface Job {
   ended: number | null;
   result: string | null; // null while the job runs
   reason: string | null;
+  ash_found: number | null; // ash patches at the first good measurement; null: none was good (or still running)
+  ash_left: number | null; // ... at the last good measurement
+  sweeps: number;
+  has_photo: boolean; // the "before" picture: GET /api/jobs/{id}/photo.jpg
 }
 
 export interface Alert {
@@ -102,7 +106,8 @@ export type LiveEvent =
   | { type: "flow"; ts: number; source: string; target: string; label: string; robot?: string; payload?: Record<string, unknown> }
   | ({ type: "state"; ts: number; previous: Phase } & MissionSnapshot)
   | { type: "observation"; ts: number; still: boolean; marker_seen: boolean; reason: string; patches: number; targets: Target[] }
-  | { type: "job"; ts: number; id: number; robot: string; result: string | null; reason: string }
+  | { type: "job"; ts: number; id: number; robot: string; result: string | null; reason: string;
+      ash_found?: number | null; ash_left?: number | null; sweeps?: number; has_photo?: boolean } // these 4: at the end
   | { type: "alert"; ts: number; text: string }
   | ({ type: "world"; ts: number; ash: AshPoint[] } & Pose)
   | ({ type: "pose"; ts: number; robot: string; state: string } & Pose);

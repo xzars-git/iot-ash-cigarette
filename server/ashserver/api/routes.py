@@ -105,6 +105,15 @@ async def clean_now(request: Request):
     return {"accepted": True}
 
 
+@router.get("/jobs/{job_id}/photo.jpg")
+async def job_photo(request: Request, job_id: int):
+    """A job's "before" picture: the webcam at its first good measurement, ash outlined. 404 when it has none."""
+    jpeg = await asyncio.to_thread(request.app.state.store.job_photo, job_id)
+    if jpeg is None:
+        raise HTTPException(status_code=404, detail="no picture for this job")
+    return Response(jpeg, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=86400"})
+
+
 @router.post("/stop", status_code=202)
 async def stop(request: Request):
     """Stop at once. Always accepted while a robot is online: the stop goes out even when no job runs."""

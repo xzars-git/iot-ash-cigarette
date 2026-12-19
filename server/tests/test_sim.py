@@ -70,7 +70,11 @@ class FullJobTest(unittest.IsolatedAsyncioTestCase):
     async def test_a_simulated_job_cleans_the_ash_and_ends_done(self):
         store, hub, world = Store(":memory:"), Hub(), World()
         robot = SimRobot(world, hub, speed_cm_s=1000, turn_deg_s=10000, sweep_s=0.01, frame_s=0.001)
-        runner = Runner(store, hub, FakeLink(robot), SimVision(StillCamera((30.0, 10.0)), world, hub).measure_async)
+        async def photo():
+            return b"before"
+
+        runner = Runner(store, hub, FakeLink(robot), SimVision(StillCamera((30.0, 10.0)), world, hub).measure_async,
+                        photo)
 
         async def publish(suffix, message):
             runner.on_robot_message(robot.robot_id, suffix, message)
@@ -86,6 +90,8 @@ class FullJobTest(unittest.IsolatedAsyncioTestCase):
             (job,) = store.jobs()
             self.assertEqual((job["result"], job["reason"]), ("done", "desk clean"))
             self.assertTrue(world.is_swept(30.0, 10.0))
+            self.assertEqual((job["ash_found"], job["ash_left"], job["sweeps"]), (1, 0, 1))
+            self.assertEqual(store.job_photo(job["id"]), b"before")
             phases = [row["to_state"] for row in store.job_events(job["id"])]
             self.assertEqual(phases[0], "LOCATING")
             self.assertIn("SWEEPING", phases)

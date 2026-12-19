@@ -626,3 +626,20 @@ this file is the diary of how it really went.
 - **Result:** 84 server tests, 21 Vitest tests pass.
 - **Drift:** none: the gap was a missing button, not missing logic.
 - **Next:** try it on the laptop: Clean now, wait for Done, Reset demo, Clean now again.
+
+## 2026-12-19 · Job results: what each job cleaned, with a "before" picture
+
+- **Plan (owner pick, from the product critique):** show the outcome the user cares about ("is my desk clean?")
+  instead of the mission's states.
+- **Actual:** (HASH) server: `cleaning_jobs` gets `ash_found` (first good measurement), `ash_left` (last good one),
+  `sweeps` and `photo` (the webcam at the first good measurement, ash outlined, 640 px); an older database gets the
+  columns on start. The runner counts them; `GET /api/jobs/{id}/photo.jpg` serves the picture; the end-of-job
+  `/ws` event carries the counts. Web: `state/outcome.ts` turns a job into plain words ("Cleaned all 3 ash spots",
+  "Stopped by you · 1 of 3 cleaned", "Did not finish: robot offline"); between jobs the Live mission card shows
+  it instead of "Waiting"; Records lists each job with its picture.
+- **Result:** 87 server tests (4 new: counts and photo in a full simulated job, store, migration, photo route),
+  25 Vitest tests (4 new). Demo-mode check: "Cleaned the ash spot · in 14 s · 1 sweep" on Live and Records.
+- **Drift:** "Cleaned all 1 ash spot" read badly: one spot has its own sentence. The picture is not checked in the
+  browser here (demo mode has no webcam); the API test covers the route. In simulation the real ash stays, so
+  there is no "after" picture yet: it comes with the real robot.
+- **Next:** on the laptop: Clean now, then look at Records for the picture.

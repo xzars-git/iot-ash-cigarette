@@ -79,7 +79,8 @@ To poll for new data, send the `ts` of the last row you have as the next `since`
 |---|---|---|
 | POST | `/api/jobs` | "Clean now" → `202`. `409` with the reason: vision not ready, broker not connected, a job already running, no robot online |
 | POST | `/api/stop` | stop at once → `202`, sent even when no job runs. `409` only when no robot is online |
-| GET | `/api/jobs?limit=20` | `{"jobs": [...]}` newest first: `id, robot_id, trigger, started, ended, result, reason` |
+| GET | `/api/jobs?limit=20` | `{"jobs": [...]}` newest first: `id, robot_id, trigger, started, ended, result, reason, ash_found, ash_left, sweeps, has_photo` |
+| GET | `/api/jobs/{id}/photo.jpg` | the job's "before" picture (webcam at its first good measurement, ash outlined, 640 px). `404` when it has none |
 | GET | `/api/alerts?limit=20` | `{"alerts": [{"id", "ts", "text"}]}` newest first (every job that did not end `done`) |
 | GET | `/api/map` | simulation only: `{"sim": true, "x", "y", "heading", "swept": [[x, y]], "ash": [{"x", "y", "conf", "cleaned"}]}` (desk cm); `{"sim": false}` otherwise |
 | POST | `/api/sim/reset` | simulation only, between jobs: robot back on the marker, nothing swept |
@@ -98,7 +99,7 @@ Commands go to the mission, never straight to MQTT, so its safety rules always a
 | `flow` | `source`, `target`, `label`, optional `robot`, `payload` | a message moves between two system parts (below) |
 | `state` | `previous`, `phase`, `reason`, `job_id`, `robot_id`, `steps` | every mission change |
 | `observation` | `still`, `marker_seen`, `reason`, `patches`, `targets` [`forward_cm, left_cm, turn_deg, dist_cm, conf`] | each measurement |
-| `job` | `id`, `robot`, `result` (`null` while running), `reason` | job start and end |
+| `job` | `id`, `robot`, `result` (`null` while running), `reason`; at the end also `ash_found`, `ash_left`, `sweeps`, `has_photo` | job start and end |
 | `alert` | `text` | a job aborted or stopped |
 | `world` | as `/api/map` | simulation: after each measurement and a reset |
 | `pose` | `robot`, `state`, `x`, `y`, `heading`, `swept` | simulation: ~10 times a second while the virtual robot moves |
@@ -159,7 +160,9 @@ Schema: `server/ashserver/store/schema.sql`.
 | `gas_raw` | INTEGER | MQ-135 raw ADC value (compare with the clean-air baseline) |
 
 **cleaning_jobs**: `id`, `robot_id`, `trigger` (manual), `started`, `ended` (NULL while running), `result`
-(done / aborted / stopped), `reason`. **job_events**: `job_id`, `ts`, `from_state`, `to_state`, `reason`: the job's
+(done / aborted / stopped), `reason`, and its result: `ash_found` / `ash_left` (patches at the first / last good
+measurement, NULL when none was good), `sweeps`, `photo` (JPEG; an older database gets these columns on start).
+**job_events**: `job_id`, `ts`, `from_state`, `to_state`, `reason`: the job's
 timeline, one row per mission change. **alerts**: `id`, `ts`, `text`.
 
 ## 4. Settings (environment variables)

@@ -3,7 +3,7 @@
 Where it sits
 -------------
     mqtt_link ──(asyncio.to_thread)──▶ Store.add_telemetry / update_robot ──▶ data/ashserver.db
-    mission runner ──(asyncio.to_thread)──▶ Store.start_job / add_job_event / end_job / add_alert
+    mission runner ──(asyncio.to_thread)──▶ Store.start_job / set_job_photo / add_job_event / end_job / add_alert
     api/routes ──(asyncio.to_thread)──▶ Store.robots / telemetry / jobs / alerts ──▶ JSON for the web app
 
 Why plain sqlite3 behind a lock: the volume is tiny (one telemetry row every few seconds at most), so one
@@ -17,6 +17,13 @@ from pathlib import Path
 SCHEMA = Path(__file__).with_name("schema.sql")
 ROBOT_FIELDS = ("online", "state", "ip", "fw")
 TELEMETRY_FIELDS = ("battery_v", "temp_c", "humidity", "gas_raw")
+# columns added to cleaning_jobs after the first release: CREATE TABLE IF NOT EXISTS skips a table that exists, so
+# an older database (the laptop's) gets them here. Keep in step with schema.sql.
+JOB_RESULT_COLUMNS = {"ash_found": "INTEGER", "ash_left": "INTEGER", "sweeps": "INTEGER NOT NULL DEFAULT 0",
+                      "photo": "BLOB"}
+# every job column except the photo (kept out of lists: it is ~50 kB; it has its own route)
+JOB_LIST = ("id, robot_id, trigger, started, ended, result, reason, ash_found, ash_left, sweeps, "
+            "photo IS NOT NULL AS has_photo")
 
 
 class Store:
@@ -31,6 +38,10 @@ class Store:
         with self.lock, self.conn:
             self.conn.execute("PRAGMA journal_mode=WAL")
             self.conn.executescript(SCHEMA.read_text(encoding="utf-8"))
+            have = {row["name"] for row in self.conn.execute("PRAGMA table_info(cleaning_jobs)")}
+            for column, kind in JOB_RESULT_COLUMNS.items():
+                if column not in have:
+                    self.conn.execute(f"ALTER TABLE cleaning_jobs ADD COLUMN {column} {kind}")
             # blueprint section 9: a crash mid-job leaves it open; the robot already stopped (no heartbeat)
             self.conn.execute("UPDATE cleaning_jobs SET ended = started, result = 'aborted', "
                               "reason = 'server restarted mid-job' WHERE ended IS NULL")
@@ -89,10 +100,19 @@ class Store:
         return self._write("INSERT INTO cleaning_jobs (robot_id, trigger, started) VALUES (?, ?, ?)",
                            (robot_id, trigger, now))
 
-    def end_job(self, job_id, now, result, reason):
-        """Close a job: result is done / aborted / stopped."""
-        self._write("UPDATE cleaning_jobs SET ended = ?, result = ?, reason = ? WHERE id = ?",
-                    (now, result, reason, job_id))
+    def end_job(self, job_id, now, result, reason, ash_found=None, ash_left=None, sweeps=0):
+        """Close a job: result is done / aborted / stopped, with what it found, what it left, and its sweeps."""
+        self._write("UPDATE cleaning_jobs SET ended = ?, result = ?, reason = ?, ash_found = ?, ash_left = ?, "
+                    "sweeps = ? WHERE id = ?", (now, result, reason, ash_found, ash_left, sweeps, job_id))
+
+    def set_job_photo(self, job_id, jpeg):
+        """The job's "before" picture (JPEG bytes)."""
+        self._write("UPDATE cleaning_jobs SET photo = ? WHERE id = ?", (jpeg, job_id))
+
+    def job_photo(self, job_id):
+        """The job's picture as JPEG bytes, or None (no such job, or no picture was taken)."""
+        rows = self._read("SELECT photo FROM cleaning_jobs WHERE id = ?", (job_id,))
+        return rows[0]["photo"] if rows else None
 
     def add_job_event(self, job_id, now, from_state, to_state, reason):
         """One mission phase change of a job (the job's timeline)."""
@@ -104,8 +124,9 @@ class Store:
         return self._read("SELECT * FROM job_events WHERE job_id = ? ORDER BY rowid", (job_id,))
 
     def jobs(self, limit=20):
-        """The newest jobs first."""
-        return self._read("SELECT * FROM cleaning_jobs ORDER BY id DESC LIMIT ?", (limit,))
+        """The newest jobs first, with has_photo (bool) instead of the picture."""
+        rows = self._read(f"SELECT {JOB_LIST} FROM cleaning_jobs ORDER BY id DESC LIMIT ?", (limit,))
+        return [{**row, "has_photo": bool(row["has_photo"])} for row in rows]
 
     def add_alert(self, now, text):
         """Something a person should know about (an aborted job, a robot gone)."""

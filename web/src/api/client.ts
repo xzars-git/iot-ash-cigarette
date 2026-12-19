@@ -51,4 +51,6 @@ export const stopNow = () => call<{ accepted: boolean }>("POST", "/api/stop");
 export const resetSim = () => call<{ reset: boolean }>("POST", "/api/sim/reset");
 /** The webcam's newest picture (JPEG). Fetched, not an <img src>: an image tag cannot send the token header. */
 export const getFrame = (width: number) => send("GET", `/api/frame.jpg?width=${width}`).then((reply) => reply.blob());
+/** A job's "before" picture (JPEG), fetched for the same reason as getFrame. */
+export const getJobPhoto = (jobId: number) => send("GET", `/api/jobs/${jobId}/photo.jpg`).then((reply) => reply.blob());
 export const getCamera = () => call<CameraView>("GET", "/api/camera");

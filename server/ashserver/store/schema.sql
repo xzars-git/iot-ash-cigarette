@@ -28,7 +28,13 @@ CREATE TABLE IF NOT EXISTS cleaning_jobs (
     started  REAL NOT NULL,
     ended    REAL,                        -- NULL while running
     result   TEXT,                        -- done / aborted / stopped
-    reason   TEXT
+    reason   TEXT,
+    -- the job's result (added later: db.py JOB_RESULT_COLUMNS adds them to an older database)
+    ash_found INTEGER,                    -- ash patches at the first good measurement; NULL if none was good
+    ash_left  INTEGER,                    -- ... at the last good measurement (0 = desk clean)
+    sweeps    INTEGER NOT NULL DEFAULT 0, -- sweep commands sent
+    photo     BLOB                        -- the webcam picture at the first good measurement, ash outlined (JPEG)
+                                          -- ponytail: kept forever (~50 kB a job); prune old ones if the file grows
 );
 
 CREATE TABLE IF NOT EXISTS job_events (

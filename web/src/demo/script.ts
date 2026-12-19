@@ -111,7 +111,8 @@ export function demoJob(job: number): DemoItem[] {
     line.phaseTo("LOCATING", "step done", step);
     line.robotState("IDLE");
   }
-  line.add({ type: "job", ts: line.t / 1000, id: job, robot: ROBOT, result: "done", reason: "desk clean" });
+  line.add({ type: "job", ts: line.t / 1000, id: job, robot: ROBOT, result: "done", reason: "desk clean",
+    ash_found: 1, ash_left: 0, sweeps: line.swept.length, has_photo: false }); // demo: one ash spot, no webcam, so no picture
   line.phaseTo("IDLE", "desk clean", 0);
   return line.items;
 }

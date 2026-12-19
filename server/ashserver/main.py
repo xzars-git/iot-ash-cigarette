@@ -31,6 +31,8 @@ from .sim.world import World
 from .store.db import Store
 from .vision import Vision
 
+JOB_PHOTO_WIDTH = 640
+
 log = logging.getLogger(__name__)
 
 
@@ -65,7 +67,10 @@ def create_app(settings):
     async def measure():
         return await (state.sim_vision or state.vision.service).measure_async()
 
-    state.runner = Runner(state.store, state.hub, state.link, measure)
+    async def photo():   # a job's "before" picture: 640 px keeps it ~50 kB in the database
+        return await asyncio.to_thread(state.vision.frame_jpeg, JOB_PHOTO_WIDTH)
+
+    state.runner = Runner(state.store, state.hub, state.link, measure, photo)
     state.link.listeners.append(state.runner.on_robot_message)
     app.include_router(routes.router)
     app.include_router(ws.router)

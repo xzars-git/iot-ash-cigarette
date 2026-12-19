@@ -1,30 +1,33 @@
 /**
- * The three lists of the dashboard: recent jobs (with result and duration), alerts, and the story log (what the
- * system just did, in plain words, newest first).
+ * The three lists of the dashboard: recent jobs (what each cleaned, with its "before" picture), alerts, and the
+ * story log (what the system just did, in plain words, newest first).
  */
 import type { Alert, Job } from "../api/types";
-import { clock, duration } from "../state/format";
+import { clock } from "../state/format";
 import type { StoryLine } from "../state/live";
-
-const RESULT_TONE: Record<string, string> = { done: "ok", aborted: "bad", stopped: "accent" };
+import { jobOutcome } from "../state/outcome";
+import { JobPhoto } from "./JobPhoto";
 
 export function Jobs({ jobs }: { jobs: Job[] }) {
   return (
     <section className="card" aria-labelledby="jobs-title">
       <h2 id="jobs-title">Recent jobs</h2>
       {jobs.length === 0 ? <p className="empty">No cleaning jobs yet.</p> : (
-        <ul className="list">
-          {jobs.map((job) => (
-            <li key={job.id}>
-              <time>{clock(job.started)}</time>
-              <span className={`badge ${RESULT_TONE[job.result ?? ""] ?? "accent"}`}>{job.result ?? "running"}</span>
-              <span>
-                Job {job.id}
-                {job.ended ? `, ${duration(job.ended - job.started)}` : ""}
-                {job.reason ? <span className="muted"> · {job.reason}</span> : null}
-              </span>
-            </li>
-          ))}
+        <ul className="list jobs">
+          {jobs.map((job) => {
+            const outcome = jobOutcome(job);
+            return (
+              <li key={job.id}>
+                <JobPhoto job={job} />
+                <div>
+                  <strong className={`outcome ${outcome.tone}`}>{outcome.headline}</strong>
+                  <p className="muted small">
+                    <time>{clock(job.started)}</time> · job {job.id}{outcome.detail ? ` · ${outcome.detail}` : ""}
+                  </p>
+                </div>
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>
