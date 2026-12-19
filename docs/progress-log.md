@@ -541,5 +541,5 @@ this file is the diary of how it really went.
   - A narrow view cut the server off: the default camera now stands further back when the view is narrow, and the
     card goes under the 3D view below 1100 px.
   - The camera panel fetches the picture instead of `<img src>`: an image tag cannot send the token header.
-- **Next:** on the laptop, `git pull`, then `npm install` and `npm run build` in `web\`, run a simulated job and watch it
+- **Next:** on the laptop, `git pull`, then `npm ci` and `npm run build` in `web\`, run a simulated job and watch it
   on the Simulation tab (the live camera picture is the one part demo mode cannot show).

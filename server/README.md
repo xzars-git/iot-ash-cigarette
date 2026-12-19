@@ -35,7 +35,7 @@ Keep `ASH_HTTP_HOST` at 127.0.0.1 until the token is set. The database is `serve
 
 ## Web app
 
-Build it once (`cd web`, `npm install`, `npm run build`, see [web/README.md](../web/README.md)); then the server
+Build it once (`cd web`, `npm ci`, `npm run build`, see [web/README.md](../web/README.md)); then the server
 serves the Dashboard at http://127.0.0.1:8000/ next to the API. Without a build the server runs API only.
 
 ## Tests

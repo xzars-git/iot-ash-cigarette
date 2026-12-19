@@ -10,7 +10,8 @@ Needs Node.js 20+.
 
 ```
 cd web
-npm install          # once
+npm ci               # once, and after each git pull: installs the exact versions in package-lock.json, never edits it
+npm install <pkg>    # only to add or upgrade a package (it rewrites package-lock.json: commit that)
 npm run build        # → web/dist; the server serves it at http://127.0.0.1:8000/
 npm test             # Vitest: the reducer, the story wording, the time formats
 npm run dev          # while changing the UI: http://localhost:5173, /api and /ws forwarded to the server on 8000
