@@ -4,6 +4,10 @@ Where it sits
 -------------
     cv2.VideoCapture (DirectShow, MJPEG, 1920x1080) ─▶ Camera thread ─▶ newest() ─▶ service.measure()
 
+Which camera: by name (Settings.camera_name, "C615" by default: the lens calibration is for that webcam), because
+the index changes between PCs and when a USB camera is replugged. pygrabber reads the names in DirectShow's order,
+the same order OpenCV's DirectShow indexes use.
+
 Why the start checks: the live demo's first laptop run showed a black picture at 5 fps (wrong camera index, slow
 raw mode), and nothing said so. start() refuses, with the reason, a frame size other than the calibration's, a
 rate under MIN_FPS, or an almost black picture, so the same mistake cannot hide behind "no ash found".
@@ -24,14 +28,42 @@ class CameraError(RuntimeError):
     """The camera cannot be used; the message says why (shown in /api/status)."""
 
 
+def camera_names():
+    """The video devices Windows has, in DirectShow index order (pygrabber, Windows only)."""
+    try:
+        from pygrabber.dshow_graph import FilterGraph
+    except ImportError as error:
+        raise CameraError("pip install pygrabber (server/requirements-vision.txt) to pick the camera by name, "
+                          "or set ASH_CAMERA_NAME to empty and ASH_CAMERA_INDEX to its index") from error
+    return FilterGraph().get_input_devices()
+
+
+def pick_index(name, names):
+    """Index of the first device whose name contains `name` (any case). Raises CameraError listing what exists."""
+    for index, device in enumerate(names):
+        if name.lower() in device.lower():
+            return index
+    raise CameraError(f"no camera named like {name!r}; Windows has: {', '.join(names) or 'none'} (plugged in?)")
+
+
 def open_capture(index, size):
-    """OpenCV capture of camera `index`, asking for MJPEG at `size` (width, height). DirectShow on Windows: it
-    honours the MJPEG request, where the default backend picks a raw mode that drops to ~5 fps at 1080p."""
+    """OpenCV capture of camera `index`, asking for MJPEG at `size` (width, height) and 30 fps.
+    Why MJPEG: in its raw mode a C615 manages ~5 fps at 1080p over USB. Why FOURCC twice: depending on the
+    OpenCV version, DirectShow keeps the format only when it is set before, or only when set after, the size."""
     capture = cv2.VideoCapture(index, cv2.CAP_DSHOW)
-    capture.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
+    mjpeg = cv2.VideoWriter_fourcc(*"MJPG")
+    capture.set(cv2.CAP_PROP_FOURCC, mjpeg)
     capture.set(cv2.CAP_PROP_FRAME_WIDTH, size[0])
     capture.set(cv2.CAP_PROP_FRAME_HEIGHT, size[1])
+    capture.set(cv2.CAP_PROP_FOURCC, mjpeg)
+    capture.set(cv2.CAP_PROP_FPS, 30)
     return capture
+
+
+def mode_of(capture):
+    """The format the camera really delivers, e.g. "MJPG" or "YUY2" (shown by --probe)."""
+    code = int(capture.get(cv2.CAP_PROP_FOURCC))
+    return "".join(chr((code >> 8 * i) & 0xFF) for i in range(4)).strip(chr(0)) or "unknown"
 
 
 def check(capture, size):

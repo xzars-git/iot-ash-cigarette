@@ -1,6 +1,6 @@
-"""Vision from the command line (from server/): the build step 3 "done" check, and picking the camera index.
+"""Vision from the command line (from server/): the build step 3 "done" check, and picking the camera.
 
-    python -m ashserver.vision --probe          the start check on camera indexes 0-4, to set ASH_CAMERA_INDEX
+    python -m ashserver.vision --probe          list the cameras, pick one by number, test it (video mode, fps)
     python -m ashserver.vision                  open the webcam like the server does, measure once, print the targets
     python -m ashserver.vision --photo X.jpg    the same on a saved 1920x1080 photo (no still check: one frame)
 
@@ -12,22 +12,47 @@ import cv2
 
 from ..config import Settings
 from . import Vision
-from .camera import CameraError, check, open_capture
+from .camera import CameraError, camera_names, check, mode_of, open_capture
 from .localize import Calibration
 from .service import VisionService
 
 
-def probe(size, indexes=range(5)):
-    """For each camera index, what the server's start check says: usable at N fps, or why not."""
-    for index in indexes:
-        capture = open_capture(index, size)
-        try:
-            fps, _ = check(capture, size)
-            print(f"index {index}: OK, {size[0]}x{size[1]} at {fps:.0f} fps")
-        except CameraError as error:
-            print(f"index {index}: {error}")
-        finally:
-            capture.release()
+def probe(size, ask=input):
+    """List the cameras by name, let the person pick one, test only that one (a test takes ~1 s)."""
+    try:
+        names = camera_names()
+    except CameraError as error:   # pygrabber not installed: say what to do, no traceback
+        raise SystemExit(str(error)) from error
+    if not names:
+        print("Windows has no camera (plugged in?)")
+        return
+    for index, name in enumerate(names):
+        print(f"  {index}: {name}")
+    index = pick_number(len(names), ask)
+    print(f"{names[index]}: {try_camera(index, size)}")
+    print(f"To use it, before starting the server:  $env:ASH_CAMERA_NAME = '{names[index]}'")
+
+
+def pick_number(count, ask=input):
+    """Ask until the answer is one of 0..count-1."""
+    while True:
+        answer = ask(f"Which camera? [0-{count - 1}] ").strip()
+        if answer.isdigit() and int(answer) < count:
+            return int(answer)
+
+
+def try_camera(index, size):
+    """The server's start check on one camera → "OK, ... fps [MJPG]" or why not, with its video mode."""
+    capture = open_capture(index, size)
+    try:
+        fps, _ = check(capture, size)
+        verdict = f"OK, {size[0]}x{size[1]} at {fps:.0f} fps"
+    except CameraError as error:
+        verdict = str(error)
+    finally:
+        mode = mode_of(capture)
+        capture.release()
+    return f"{verdict} [video mode {mode}]"
 
 
 def describe(observation):
@@ -42,7 +67,7 @@ def describe(observation):
 def main():
     """--probe, --photo, or one live measurement."""
     parser = argparse.ArgumentParser(prog="python -m ashserver.vision")
-    parser.add_argument("--probe", action="store_true", help="list camera indexes 0-4")
+    parser.add_argument("--probe", action="store_true", help="list the cameras, pick one, test it")
     parser.add_argument("--photo", help="measure a saved photo instead of the live webcam")
     args = parser.parse_args()
     settings = Settings.from_env()

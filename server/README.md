@@ -93,14 +93,15 @@ so 95% of desk points 50 cm from the robot are within 15 mm.
 ## Vision (build step 3)
 
 1. Close the live demo and any app that uses the webcam (OBS too), plug in the C615.
-2. `python -m ashserver.vision --probe`: the start check on indexes 0-4. Pick the one that says `OK ... 30 fps`
-   (index 0 on this PC is the OBS Virtual Camera, refused as "the picture never changes").
-3. `$env:ASH_CAMERA_INDEX = '<that index>'`, then `python -m ashserver.vision`: measures once and prints each ash
+2. `python -m ashserver.vision --probe`: lists the cameras by name, asks which one, and tests it. Want
+   `OK, 1920x1080 at 30 fps [video mode MJPG]`. The server picks the camera **by name**, `C615` by default
+   (`ASH_CAMERA_NAME`), so the index does not matter; for another webcam, set the line the probe prints.
+3. `python -m ashserver.vision`: measures once and prints each ash
    patch as `forward / left cm` from the marker. Put the paper marker and some ash on the desk, then check one with a ruler
    (the marker check predicts about 1.5 cm). `--photo X.jpg` does the same on a saved 1920x1080 photo.
 4. In the server: `$env:ASH_VISION = '1'` before `python -m ashserver`. `/api/status` shows `vision.ok` or the reason.
 
-Settings (`ASH_*`, see config.py): `CAMERA_INDEX`, `WEIGHTS` (default `ml/ash-webcam/model/model-ash-detector.pt`, run 5), `CALIBRATION`, `CONF` 0.25, `IMGSZ` 1280,
+Settings (`ASH_*`, see config.py): `CAMERA_NAME` (`C615`; empty = use `CAMERA_INDEX`), `WEIGHTS` (default `ml/ash-webcam/model/model-ash-detector.pt`, run 5), `CALIBRATION`, `CONF` 0.25, `IMGSZ` 1280,
 `ROOF_HEIGHT_MM` (0 while the marker lies on the desk; the roof height once it is on the robot),
 `MARKER_OFFSET_FORWARD_MM` / `_LEFT_MM` (marker centre from the robot's turning centre).
 
@@ -110,7 +111,7 @@ The mission (`ashserver/mission/`) runs inside the server: `POST /api/jobs` star
 It needs vision on and a robot online. Until the robot exists, the simulation plays the robot:
 
 1. Mosquitto running, the C615 found (`--probe` above), the paper marker on the desk where the robot "starts".
-2. `$env:ASH_SIM = '1'; $env:ASH_CAMERA_INDEX = '<index>'` then `python -m ashserver`.
+2. `$env:ASH_SIM = '1'` then `python -m ashserver` (the C615 is found by name).
    This turns vision on and starts a virtual robot `sim-1` that connects to the broker like the firmware will.
 3. Pour ash, then in a second terminal `python -m tools.watch --clean`: it presses Clean now and prints each
    step as a sentence (measurements, the real `cmd/goto` messages and acks, the sweep, then "desk clean").

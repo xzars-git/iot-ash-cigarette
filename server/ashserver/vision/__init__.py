@@ -11,7 +11,7 @@ This file holds Vision, what the server keeps in app.state: the running parts, o
 """
 import logging
 
-from .camera import Camera, CameraError
+from .camera import Camera, CameraError, camera_names, pick_index
 from .localize import Calibration
 from .service import VisionService
 
@@ -30,11 +30,12 @@ class Vision:
         camera or a missing model file must not take the MQTT link and the API down, so it is kept as `problem`."""
         try:
             calibration = Calibration.load(settings.calibration)
-            self.camera = Camera(settings.camera_index, calibration.image_size)
+            index = pick_index(settings.camera_name, camera_names()) if settings.camera_name else settings.camera_index
+            self.camera = Camera(index, calibration.image_size)
             self.camera.start()
             self.service = VisionService.from_settings(settings, calibration, self.camera.newest)
             self.problem = ""
-            log.info("vision on: camera %d at %.0f fps, model %s", settings.camera_index, self.camera.fps,
+            log.info("vision on: camera %d at %.0f fps, model %s", index, self.camera.fps,
                      settings.weights.name)
         # bad camera, missing file, bad JSON, or requirements-vision.txt not installed
         except (CameraError, OSError, ValueError, KeyError, ImportError) as error:

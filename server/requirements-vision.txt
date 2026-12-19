@@ -1,1 +1,2 @@
 ultralytics==8.3.227
+pygrabber==0.2; sys_platform == "win32"   # camera names in DirectShow order (pick the C615 by name)

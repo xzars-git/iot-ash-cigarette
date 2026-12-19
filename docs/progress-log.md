@@ -450,3 +450,17 @@ this file is the diary of how it really went.
   on the old code too and was removed. It is checked in the live run (Ctrl-C with `tools.watch` attached).
 - **Next:** the owner's live sim test on the laptop, then Phase B (web app shell + Dashboard).
 
+## 2026-12-19 · Webcam picked by name; the model travels with git
+
+- **Plan:** the laptop probe showed one camera at index 0 giving 1080p at 5 fps (the C615's raw mode, or the built-in
+  webcam), and nothing at 1-4. The owner wants the Logitech used, and to pick the camera in the terminal.
+- **Actual:**
+  - The server picks the webcam by name (`ASH_CAMERA_NAME`, default `C615`, the calibrated one) via pygrabber,
+    which lists DirectShow devices in OpenCV's index order. A missing camera error lists what Windows has.
+  - `--probe` lists the cameras, asks for a number, tests that one and shows its video mode (MJPG / YUY2).
+  - MJPEG is requested before and after the size, plus 30 fps (OpenCV versions differ on which DirectShow keeps).
+  - The model in use moved to `ml/ash-webcam/model/` and is tracked in git (6 MB; runs stay ignored).
+- **Result:** 72 server tests pass (camera by name, re-asking on a wrong answer).
+- **Drift:** not verified on the real camera yet: whether the C615 now gives MJPEG at 30 fps is the laptop's next probe.
+- **Next:** the owner runs `git pull`, `pip install -r server/requirements-vision.txt` (pygrabber) and `--probe`.
+

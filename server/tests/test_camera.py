@@ -60,5 +60,24 @@ class CameraTest(unittest.TestCase):
                 self.assertTrue(capture.released)
 
 
+
+class PickIndexTest(unittest.TestCase):
+    NAMES = ["Integrated Webcam", "OBS Virtual Camera", "Logitech HD Webcam C615"]
+
+    def test_the_named_camera_wins_whatever_its_index(self):
+        self.assertEqual(camera_module.pick_index("c615", self.NAMES), 2)   # case does not matter
+
+    def test_a_missing_camera_names_what_is_there(self):
+        with self.assertRaises(CameraError) as caught:
+            camera_module.pick_index("C615", self.NAMES[:2])
+        self.assertIn("Integrated Webcam", str(caught.exception))
+
+
+class ProbeTest(unittest.TestCase):
+    def test_a_wrong_answer_is_asked_again(self):
+        from ashserver.vision.__main__ import pick_number
+        answers = iter(["", "9", "x", "2"])
+        self.assertEqual(pick_number(3, ask=lambda prompt: next(answers)), 2)
+
 if __name__ == "__main__":
     unittest.main()

@@ -21,7 +21,8 @@ class Settings:
     heartbeat_s: float = 1.0       # the robot stops after 3 s without one
     # vision (build step 3). Off by default: it loads torch and opens the webcam, which tests and MQTT work skip.
     vision: bool = False
-    camera_index: int = 0          # `python -m ashserver.vision --probe` lists what each index gives
+    camera_name: str = "C615"      # picked by name (the calibration is for this webcam); "" = use camera_index
+    camera_index: int = 0          # `python -m ashserver.vision --probe` lists every camera with its index
     weights: Path = REPO / "ml/ash-webcam/model/model-ash-detector.pt"   # run 5; see that folder's README
     calibration: Path = REPO / "server/calibration/c615-1080p.json"
     conf: float = 0.25             # the best on val (ml/tools/tune_conf.py)

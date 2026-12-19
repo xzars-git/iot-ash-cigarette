@@ -171,6 +171,7 @@ timeline, one row per mission change. **alerts**: `id`, `ts`, `text`.
 | `ASH_HTTP_PORT` | `8000` | API port |
 | `ASH_API_TOKEN` | empty | API token; empty = no check |
 | `ASH_HEARTBEAT_S` | `1.0` | seconds between server heartbeats |
+| `ASH_CAMERA_NAME` | `C615` | the webcam, picked by name (the lens calibration is for it); empty = `ASH_CAMERA_INDEX` |
 | `ASH_VISION` | `0` | `1` = open the webcam and load the model (camera settings: server/README.md, Vision) |
 | `ASH_SIM` | `0` | `1` = simulation: vision on, plus a virtual robot `sim-1` on the real broker |
 
