@@ -40,12 +40,12 @@ Pipeline modules:
 
 ## Live demo on the webcam laptop
 
-1. On the training PC, copy the model: `ml/ash-webcam/runs/train-yolo11n-seg-live/weights/best.pt` (6 MB,
-   git-ignored) to the laptop, for example into `ml/tools/`.
+1. Copy the model `model-ash-detector.pt` (6 MB, git-ignored) into `ml/ash-webcam/model/` on the laptop
+   ([that folder's README](../ash-webcam/model/README.md)); the server looks there too.
 2. On the laptop, in the repo: `git pull`, then once:
    `cd ml/tools`, `python -m pip install -r requirements.txt -r requirements-train.txt` (PySide6 + ultralytics).
    Only collecting photos? `requirements.txt` is enough, and run without `--weights`.
-3. Run: `python -m live_demo ash-webcam --weights <path to the .pt file>`.
+3. Run: `python -m live_demo ash-webcam --weights ../ash-webcam/model/model-ash-detector.pt`.
    In the window: choose the webcam by name under Camera (not an "IR" camera), check the picture, keep a mode
    with 25+ fps (MJPEG stays fast at 1920×1080), then Start recording (R). Move ash around, press S when the
    model misses a patch.

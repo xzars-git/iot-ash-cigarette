@@ -100,7 +100,7 @@ so 95% of desk points 50 cm from the robot are within 15 mm.
    (the marker check predicts about 1.5 cm). `--photo X.jpg` does the same on a saved 1920x1080 photo.
 4. In the server: `$env:ASH_VISION = '1'` before `python -m ashserver`. `/api/status` shows `vision.ok` or the reason.
 
-Settings (`ASH_*`, see config.py): `CAMERA_INDEX`, `WEIGHTS` (run 5 by default), `CALIBRATION`, `CONF` 0.25, `IMGSZ` 1280,
+Settings (`ASH_*`, see config.py): `CAMERA_INDEX`, `WEIGHTS` (default `ml/ash-webcam/model/model-ash-detector.pt`, run 5), `CALIBRATION`, `CONF` 0.25, `IMGSZ` 1280,
 `ROOF_HEIGHT_MM` (0 while the marker lies on the desk; the roof height once it is on the robot),
 `MARKER_OFFSET_FORWARD_MM` / `_LEFT_MM` (marker centre from the robot's turning centre).
 
@@ -116,8 +116,8 @@ It needs vision on and a robot online. Until the robot exists, the simulation pl
    step as a sentence (measurements, the real `cmd/goto` messages and acks, the sweep, then "desk clean").
    `POST /api/sim/reset` (or http://127.0.0.1:8000/docs) puts the robot back on the marker for the next try.
 
-On another PC (the laptop): clone the repo, run the Setup above, and copy the model file
-`ml/ash-webcam/runs/train-yolo11n-seg-live/weights/model-ash-detector.pt` (git-ignored, 6 MB) to the same path.
+On another PC (the laptop): clone the repo, run the Setup above, and copy the model file `model-ash-detector.pt`
+(git-ignored, 6 MB) into `ml/ash-webcam/model/` ([why that folder](../ml/ash-webcam/model/README.md)).
 
 Two sim-only rules, clearly not real: the paper marker is only the robot's **start** (after that its position
 comes from the simulation), and swept ash counts as **cleaned virtually** (your real ash stays on the desk).

@@ -22,7 +22,7 @@ class Settings:
     # vision (build step 3). Off by default: it loads torch and opens the webcam, which tests and MQTT work skip.
     vision: bool = False
     camera_index: int = 0          # `python -m ashserver.vision --probe` lists what each index gives
-    weights: Path = REPO / "ml/ash-webcam/runs/train-yolo11n-seg-live/weights/model-ash-detector.pt"   # run 5
+    weights: Path = REPO / "ml/ash-webcam/model/model-ash-detector.pt"   # run 5; see that folder's README
     calibration: Path = REPO / "server/calibration/c615-1080p.json"
     conf: float = 0.25             # the best on val (ml/tools/tune_conf.py)
     imgsz: int = 1280              # the size run 5 was trained at
