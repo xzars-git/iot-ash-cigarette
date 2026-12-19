@@ -32,18 +32,18 @@ export function App() {
   return (
     <>
       <header className="topbar">
-        <h1>Ash <span>Sweeper</span></h1>
+        <h1>Ash Sweeper</h1>
         <nav className="tabs" aria-label="Pages">
           {(Object.keys(PAGES) as Page[]).map((name) => (
             <a key={name} href={`#${name}`} aria-current={page === name ? "page" : undefined}>{PAGES[name]}</a>
           ))}
         </nav>
         <span className={state.connected ? "live-dot on" : "live-dot"} aria-live="polite">
-          {state.connected ? "live" : "connecting"}{state.sim ? " · simulation" : ""}
+          {state.connected ? "Live" : "Connecting"}{state.sim && <span className="sim-note">, simulated robot</span>}
         </span>
       </header>
       <main className={`page-${page}`}>
-        <Suspense fallback={<p className="empty loading">Loading the 3D view…</p>}>
+        <Suspense fallback={<div className="loading" role="status">Loading the 3D view</div>}>
           {page === "live" && <Live state={state} refresh={() => void refresh()} />}
           {page === "system" && <System state={state} />}
           {page === "records" && <Records state={state} />}

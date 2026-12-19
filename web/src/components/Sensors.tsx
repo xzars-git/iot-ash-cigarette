@@ -20,33 +20,25 @@ export function sparkPoints(values: number[]): string {
 
 export function Sensors({ rows }: { rows: TelemetryRow[] }) {
   if (rows.length === 0) {
-    return (
-      <section className="card" aria-labelledby="sensors-title">
-        <h2 id="sensors-title">Sensors & air</h2>
-        <p className="empty">No readings yet: they arrive every 2 s once a robot is online.</p>
-      </section>
-    );
+    return <p className="sensors empty">No sensor readings yet: they arrive every 2 s once a robot is online.</p>;
   }
   return (
-    <section className="card" aria-labelledby="sensors-title">
-      <h2 id="sensors-title">Sensors & air</h2>
-      <div className="sensors">
-        {SENSORS.map(({ key, label, unit, digits }) => {
-          const values = rows.map((row) => row[key]).filter((v): v is number => typeof v === "number");
-          const latest = values.at(-1);
-          return (
-            <div className="sensor" key={key}>
-              <div className="small muted">{label}</div>
-              <div className="value">{latest === undefined ? "–" : `${latest.toFixed(digits)} ${unit}`}</div>
-              {values.length > 1 && (
-                <svg viewBox="0 0 100 30" preserveAspectRatio="none" role="img" aria-label={`${label}, last ${values.length} readings`}>
-                  <polyline points={sparkPoints(values)} />
-                </svg>
-              )}
-            </div>
-          );
-        })}
-      </div>
+    <section className="sensors" aria-label="Sensors and air">
+      {SENSORS.map(({ key, label, unit, digits }) => {
+        const values = rows.map((row) => row[key]).filter((v): v is number => typeof v === "number");
+        const latest = values.at(-1);
+        return (
+          <div className="sensor" key={key}>
+            <div className="caption">{label}</div>
+            <div className="value num">{latest === undefined ? "–" : `${latest.toFixed(digits)} ${unit}`}</div>
+            {values.length > 1 && (
+              <svg viewBox="0 0 100 30" preserveAspectRatio="none" role="img" aria-label={`${label}, last ${values.length} readings`}>
+                <polyline points={sparkPoints(values)} />
+              </svg>
+            )}
+          </div>
+        );
+      })}
     </section>
   );
 }

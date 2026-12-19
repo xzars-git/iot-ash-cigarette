@@ -26,5 +26,6 @@ export function JobPhoto({ job }: { job: Job }) {
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
   }, [job.id, job.has_photo]);
-  return url ? <img className="job-photo" src={url} alt={`Job ${job.id} at the start, the ash it found outlined`} /> : null;
+  return url ? <img className="job-photo" src={url} alt={`Job ${job.id} at the start, the ash it found outlined`} />
+    : <div className="no-photo" aria-hidden="true" />; // a blank keeps every row the same shape
 }

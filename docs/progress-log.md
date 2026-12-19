@@ -677,3 +677,19 @@ this file is the diary of how it really went.
   hidden browser pane throttles frames), not frame by frame.
 - **Next:** measure the real kit (plate diameter, plate gap, wheel track, caster places) and set the knobs;
   then print or cut the arm and dustpan.
+
+## 2026-12-20 · Web redesign: a drawing sheet, not a dark card dashboard
+
+- **Plan (owner: "still AI slop, make it clean and elegant", /awwwards):** keep the concept (the desk is a
+  measured drawing) but drop the two tells the skill names: near-black plus one hot accent, and a card per thing.
+- **Actual:** light paper theme with graphite ink and hairlines, no cards or shadows (`styles.css` rewritten,
+  `web/DESIGN.md` system section). Live: the picture with its health and sensors line as its caption; the rail
+  holds one action that follows the state (Clean now while idle, Stop during a job, Reset demo as a text link),
+  the robot as three measured numbers (`Readout.tsx`) and the steps. Records: one index of jobs with the before
+  picture (a hatched blank when there is none) under a summary sentence (`jobsSummary`, tested), then alerts.
+  `Health`, `Desk` and `RobotCard` removed (their content moved to Live).
+- **Result:** 26 Vitest tests (1 new), tsc clean. Browser check at 800 px and 375 px: no sideways scroll, the
+  top bar stays on one line, How it works reads on the paper background.
+- **Drift:** demo mode has no job photos, so the photo rows were seen only as blanks. The real webcam picture on
+  the light page is not checked yet.
+- **Next:** the interview deck page (owner request).

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Job } from "../api/types";
-import { jobOutcome } from "./outcome";
+import { jobOutcome, jobsSummary } from "./outcome";
 
 const job = (fields: Partial<Job>): Job => ({
   id: 1, robot_id: "sim-1", trigger: "manual", started: 100, ended: 172, result: "done", reason: "desk clean",
@@ -26,5 +26,14 @@ describe("jobOutcome", () => {
 
   it("says a running job is cleaning", () => {
     expect(jobOutcome(job({ result: null, ended: null })).headline).toBe("Cleaning…");
+  });
+});
+
+describe("jobsSummary", () => {
+  it("adds up the finished jobs: how many, and how much of the ash they cleaned", () => {
+    const jobs = [job({ id: 3, result: null, ended: null }), job({ id: 2, ash_left: 1 }), job({ id: 1, ash_found: null, ash_left: null })];
+    expect(jobsSummary(jobs)).toBe("3 jobs · 2 of 3 ash spots cleaned");
+    expect(jobsSummary([job({ ash_found: 0, ash_left: 0 })])).toBe("1 job · the desk was already clean");
+    expect(jobsSummary([])).toBe("");
   });
 });

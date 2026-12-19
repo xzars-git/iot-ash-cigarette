@@ -39,51 +39,65 @@ Screenshot:  the live webcam with the grid, the robot mid-turn and the ember dim
 
 ## System
 
-**Palette** (one committed dark theme: a video tool reads best on dark, and the webcam picture carries colour):
+**Second pass (2026-12-20, owner: "still AI slop, make it clean and elegant").** The first pass was the
+skill's own listed tell, near-black plus one hot accent, with a card per thing and mono on every small label.
+The concept stays (the desk is a measured drawing); the sheet is now literally a drawing sheet: light paper,
+graphite ink, hairlines instead of boxes. References looked at: engineering drawing conventions (title block
+in the corner, dimension lines, hairline cells) and the navy-and-cyan "blueprint" UI kits, rejected as their own
+template.
+
+**Palette** (one committed light theme; captions over the picture sit on a dark scrim):
 
 | Role | Hex | Source |
 |---|---|---|
-| ground | `#0f0e0d` | charcoal, the ashtray |
-| surface | `#191715` | a step up for the rail |
-| ink | `#ede7dd` | the paper marker, slightly warm |
-| muted | `#a0978d` | ash grey (AA on ground: 6.9:1) |
-| line | `#2c2825` | pencil hairline |
-| accent | `#ff8a3d` | the ember: only for what is live or acting (robot, packets, current phase, primary button) |
-| bad | `#f06a5f` | stop, aborted |
+| paper | `#f4f4f1` | copy paper, neutral (not cream) |
+| paper-deep | `#e9e9e4` | a recess: the picture frame, the 3D world |
+| ink | `#141413` | graphite |
+| muted | `#5e5e59` | pencil, 6.0:1 on paper |
+| line | `#d6d6cf` | hairline |
+| accent | `#d9530e` (text `#a63f08`) | the ember: only what is live or acting (live dot, current step, packets) |
+| bad / ok | `#b3261e` / `#1c7240` | Stop, failures / a job that cleaned |
 
-This is near the "dark + one hot accent" default on purpose: the ember is the subject's own colour, and it is
-used only for meaning, never decoration.
+**Type:** *Supreme* (Fontshare) for words, *Martian Mono* (Google) only for measured values (cm, degrees,
+volts, clock times), never for labels. Self-hosted in `public/fonts` (the app often runs on a LAN without
+internet). Scale: phase `clamp(2.4rem, 1.4rem + 2.2vw, 3.4rem)` at -0.045em; Records title 2 to 3rem; body 16px;
+captions 13px.
 
-**Type:** *Supreme* (Fontshare) for everything, *Martian Mono* (Google) only for measured values
-(cm, degrees, volts, clock times), so numbers read like dimensions on a drawing. Self-hosted in `public/fonts`
-(the app often runs on a LAN without internet).
-Scale: phase name `clamp(2rem, 1.2rem + 2.4vw, 3.25rem)` at -0.03em; rail titles 0.8125rem; body 0.9375 to 1rem.
+**Grid:** Live is two columns: the picture `1fr`, the rail `clamp(320px, 26vw, 400px)` behind one vertical
+hairline; one viewport tall, the rail scrolls inside. The health and sensors line is the picture's caption:
+exactly as wide as the picture, right under it. Records is one 1120px column. Gutter 20px.
 
-**Grid:** the Live page is two columns: video `1fr`, rail `minmax(320px, 380px)`; one viewport tall on desktop,
-no page scroll; the rail scrolls inside. Gutter 16 px. Phones: video on top, the rail below, the two buttons
-in a bar fixed to the bottom.
+**Shape:** radius 4px everywhere; no cards, no shadows: sections are split by hairlines, titles sit on a
+full-ink rule.
 
-**Shape:** radius 6 px on controls, 10 px on the video frame; no card stacks: the rail is one surface split by
-hairlines.
+**Action:** one solid button at a time, following the state: Clean now (ink) while idle, Stop (red) during a job.
+Reset demo is a quiet text link. Hover draws a dimension line across the foot of the button; the nav underline
+draws out the same way.
 
-**Motion:** one ease `cubic-bezier(.2,.7,.2,1)`, 160 to 320 ms in the DOM; 3D motion on the R3F frame clock.
-No GSAP or Lenis: there is no scroll story, and the 3D layer already has its clock. Reduced motion: the
-measurement ring and packet flights are off, the robot jumps to its pose.
+**Motion:** one ease `cubic-bezier(.2,.7,.2,1)`, 160 to 320ms in the DOM; 3D motion on the R3F frame clock. No
+GSAP or Lenis: there is no scroll story. At rest the live dot breathes. Reduced motion: transitions and the
+breathing off, the robot jumps to its pose.
 
 **Composition:**
 ```
-Live (desktop)                                         Live (phone)
-┌──────────────────────────────────┬──────────┐        ┌──────────────┐
-│ webcam + AR layer (16:9)         │ PHASE    │        │ webcam + AR  │
-│  corners: camera fps, sim badge  │ reason   │        ├──────────────┤
-│  bottom: target 23.6 cm · -133°  │ [Clean]  │        │ phase, robot │
-│                                  │ [Stop]   │        │ timeline     │
-├──────────────────────────────────┤ robot    │        ├──────────────┤
-│ sensors strip: 4 sparklines      │ timeline │        │ [Clean][Stop]│ fixed
-└──────────────────────────────────┴──────────┘        └──────────────┘
-How it works: the 3D system world (left, large) + the explanation of the zoomed part (right column).
-Records: health line, jobs, alerts.
+Live (desktop)                                          Live (phone)
+┌───────────────────────────────────┬──────────────┐    ┌──────────────┐
+│                                   │ Driving      │    │ picture      │
+│  picture + AR layer               │ reason       │    │ health line  │
+│  (corners: source, sim, nearest)  │ ─ ─ ─ steps  │    │ sensors      │
+│                                   │ [   Stop   ] │    ├──────────────┤
+│ ● Server ● Broker ● Vision ● sim-1│ 23.6  -133 4.10   │ phase, robot │
+│ Battery ⟋  Temp ⟋  Humidity ⟋ Air │ Steps …      │    │ steps        │
+└───────────────────────────────────┴──────────────┘    │ [  Stop  ]   │ fixed
+                                                         └──────────────┘
+Records:  Cleaning jobs ............ 3 jobs · 5 of 6 ash spots cleaned
+          ═════════════════════════════════════════════
+          [before photo]  Cleaned all 3 ash spots        Job 3  14:02:11
+          ─────────────────────────────────────────────
+          Alerts ═══════ time  text
+How it works: the 3D world on paper-deep (left), the explanation column (right).
 ```
 
-**Genericness test:** a generic model would make a card dashboard with a video tile. Changed: no card grid on
-Live (one video, one rail), values set like dimensions (mono, units), the AR layer is the page's centre.
+**Genericness test:** a generic model would make a dark card dashboard with a video tile and a
+key-value list. Changed: light drawing sheet, no cards anywhere, one action that follows the state, the
+robot as three dimensions, the health line as the picture's caption, the job history as an index.

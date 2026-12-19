@@ -1,6 +1,7 @@
 /**
- * The three lists of the dashboard: recent jobs (what each cleaned, with its "before" picture), alerts, and the
- * story log (what the system just did, in plain words, newest first).
+ * The three lists: the job index on Records (each job's "before" picture and what it cleaned), the alerts, and
+ * the steps on Live (what the system just did, in plain words, newest first). Rows on hairlines, no boxes:
+ * the page is one drawing sheet (DESIGN.md).
  */
 import type { Alert, Job } from "../api/types";
 import { clock } from "../state/format";
@@ -9,54 +10,50 @@ import { jobOutcome } from "../state/outcome";
 import { JobPhoto } from "./JobPhoto";
 
 export function Jobs({ jobs }: { jobs: Job[] }) {
+  if (jobs.length === 0) {
+    return <p className="empty">No jobs yet. Pour some ash on the desk and press Clean now on Live.</p>;
+  }
   return (
-    <section className="card" aria-labelledby="jobs-title">
-      <h2 id="jobs-title">Recent jobs</h2>
-      {jobs.length === 0 ? <p className="empty">No cleaning jobs yet.</p> : (
-        <ul className="list jobs">
-          {jobs.map((job) => {
-            const outcome = jobOutcome(job);
-            return (
-              <li key={job.id}>
-                <JobPhoto job={job} />
-                <div>
-                  <strong className={`outcome ${outcome.tone}`}>{outcome.headline}</strong>
-                  <p className="muted small">
-                    <time>{clock(job.started)}</time> · job {job.id}{outcome.detail ? ` · ${outcome.detail}` : ""}
-                  </p>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </section>
+    <ol className="jobs" aria-label="Cleaning jobs, newest first">
+      {jobs.map((job) => {
+        const outcome = jobOutcome(job);
+        return (
+          <li key={job.id}>
+            <JobPhoto job={job} />
+            <div>
+              <h3 className={`outcome ${outcome.tone}`}>{outcome.headline}</h3>
+              <p>{outcome.detail || "Running now."}</p>
+            </div>
+            <p className="when">
+              <span>Job {job.id}</span>
+              <time className="num">{clock(job.started)}</time>
+            </p>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
 export function Alerts({ alerts }: { alerts: Alert[] }) {
+  if (alerts.length === 0) return <p className="empty">Nothing has gone wrong.</p>;
   return (
-    <section className="card" aria-labelledby="alerts-title">
-      <h2 id="alerts-title">Alerts</h2>
-      {alerts.length === 0 ? <p className="empty">Nothing went wrong.</p> : (
-        <ul className="list">
-          {alerts.map((alert) => (
-            <li key={alert.id}><time>{clock(alert.ts)}</time><span>{alert.text}</span></li>
-          ))}
-        </ul>
-      )}
-    </section>
+    <ul className="lines">
+      {alerts.map((alert) => (
+        <li key={alert.id}><time className="num">{clock(alert.ts)}</time><span>{alert.text}</span></li>
+      ))}
+    </ul>
   );
 }
 
 export function StoryLog({ story }: { story: StoryLine[] }) {
   return (
-    <section className="card span-2" aria-labelledby="story-title">
-      <h2 id="story-title">What just happened</h2>
-      {story.length === 0 ? <p className="empty">Live steps appear here when a job runs.</p> : (
-        <ul className="list" aria-live="polite">
+    <section className="story" aria-labelledby="story-title">
+      <h2 id="story-title" className="caption">Steps</h2>
+      {story.length === 0 ? <p className="empty">Each step of a job shows up here as it happens.</p> : (
+        <ul className="lines" aria-live="polite">
           {story.map((line, index) => (
-            <li key={`${line.ts}-${index}`}><time>{clock(line.ts)}</time><span>{line.text}</span></li>
+            <li key={`${line.ts}-${index}`}><time className="num">{clock(line.ts)}</time><span>{line.text}</span></li>
           ))}
         </ul>
       )}
