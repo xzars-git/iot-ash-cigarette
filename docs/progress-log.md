@@ -527,7 +527,7 @@ this file is the diary of how it really went.
 - **Plan:** one 3D world (desk, robot, ash, webcam, PC with the server's blocks, broker, browser screen), packets
   with real labels, click to zoom in (Webcam, Server, Mission, Store, Broker, Robot x-ray), side panels, lazy-loaded;
   plus `GET /api/frame.jpg` for the camera panel.
-- **Actual:** React Three Fiber + drei, shapes built in code. `state/scene.ts` (pure, tested) turns events into
+- **Actual:** (1f916ff) React Three Fiber + drei, shapes built in code. `state/scene.ts` (pure, tested) turns events into
   packets, glows, MQTT messages and transitions. `?demo` replays the first live job by the mission's own rules, so
   the page runs with no server. Zoom = the same world with the camera gliding to a part, plus a card with a
   breadcrumb, numbered sentences and live numbers. `/api/frame.jpg` encodes off the event loop and draws on a copy.
