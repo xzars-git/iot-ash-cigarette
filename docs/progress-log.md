@@ -620,7 +620,7 @@ this file is the diary of how it really went.
 ## 2026-12-19 · Reset demo button
 
 - **Plan (owner ask):** run the simulated cleaning again on the same real ash, for a demo.
-- **Actual:** (HASH) the server already had `POST /api/sim/reset` (robot back on the marker, swept spots
+- **Actual:** (ab6d4fd) the server already had `POST /api/sim/reset` (robot back on the marker, swept spots
   forgotten), but the web app never called it. Live's mission card now has **Reset demo** in simulation,
   enabled between jobs; a refusal shows the server's reason. One server test for `World.reset`.
 - **Result:** 84 server tests, 21 Vitest tests pass.
