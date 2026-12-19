@@ -48,6 +48,12 @@ class WorldTest(unittest.TestCase):
         self.assertTrue(world.is_swept(5.0, 1.0))
         self.assertFalse(world.is_swept(20.0, 0.0))
 
+    def test_reset_puts_the_robot_on_the_marker_and_the_ash_back(self):
+        world = World(x=12.0, y=-3.0, heading=45.0)
+        world.sweep()
+        world.reset()
+        self.assertEqual((world.x, world.y, world.heading, world.swept), (0.0, 0.0, 0.0, []))
+
 
 class SimVisionTest(unittest.IsolatedAsyncioTestCase):
     async def test_targets_come_from_the_virtual_robot_and_skip_swept_ash(self):

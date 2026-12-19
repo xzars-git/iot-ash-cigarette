@@ -616,3 +616,13 @@ this file is the diary of how it really went.
   live event (~10 a second): drei redraws it when its children change, and new JSX counts as a change. `Studio`
   is now memoised; this also helps the Live view.
 - **Next:** the fps on the laptop for both pages.
+
+## 2026-12-19 · Reset demo button
+
+- **Plan (owner ask):** run the simulated cleaning again on the same real ash, for a demo.
+- **Actual:** (HASH) the server already had `POST /api/sim/reset` (robot back on the marker, swept spots
+  forgotten), but the web app never called it. Live's mission card now has **Reset demo** in simulation,
+  enabled between jobs; a refusal shows the server's reason. One server test for `World.reset`.
+- **Result:** 84 server tests, 21 Vitest tests pass.
+- **Drift:** none: the gap was a missing button, not missing logic.
+- **Next:** try it on the laptop: Clean now, wait for Done, Reset demo, Clean now again.

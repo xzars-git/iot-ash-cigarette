@@ -47,6 +47,8 @@ export const getTelemetry = (robot: string, since: number) =>
     .then((r) => r.rows);
 export const cleanNow = () => call<{ accepted: boolean }>("POST", "/api/jobs");
 export const stopNow = () => call<{ accepted: boolean }>("POST", "/api/stop");
+/** Simulation only, between jobs: robot back on the marker, every swept spot forgotten, so the ash counts again. */
+export const resetSim = () => call<{ reset: boolean }>("POST", "/api/sim/reset");
 /** The webcam's newest picture (JPEG). Fetched, not an <img src>: an image tag cannot send the token header. */
 export const getFrame = (width: number) => send("GET", `/api/frame.jpg?width=${width}`).then((reply) => reply.blob());
 export const getCamera = () => call<CameraView>("GET", "/api/camera");

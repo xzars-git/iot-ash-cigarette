@@ -1,10 +1,11 @@
 /**
  * The mission card: the phase in big letters, why it is there, and the two commands. Clean now and Stop go to the
  * server's REST API (never straight to the robot), so the mission's safety rules apply; a refusal shows the server's
- * reason ("vision is off: ...", "no robot online") under the buttons.
+ * reason ("vision is off: ...", "no robot online") under the buttons. In simulation, Reset demo puts the virtual
+ * robot back on the marker and the swept ash back on the desk, so the same real ash can be cleaned again.
  */
 import { useState } from "react";
-import { ApiError, cleanNow, stopNow } from "../api/client";
+import { ApiError, cleanNow, resetSim, stopNow } from "../api/client";
 import type { LiveState } from "../state/live";
 
 const PHASE_TEXT: Record<string, string> = {
@@ -49,6 +50,12 @@ export function MissionControl({ state, onCommand }: { state: LiveState; onComma
         <button className="button primary" disabled={!idle || busy} onClick={() => send(cleanNow)}>Clean now</button>
         <button className="button danger" disabled={busy} onClick={() => send(stopNow)}>Stop</button>
       </div>
+      {state.sim && (
+        <button className="button reset" disabled={!idle || busy} onClick={() => send(resetSim)}
+          title="Robot back on the marker, swept ash back on the desk">
+          Reset demo
+        </button>
+      )}
       {error && <p className="error" role="alert">{error}</p>}
     </section>
   );
