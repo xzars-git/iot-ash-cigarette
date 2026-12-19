@@ -21,7 +21,7 @@ let typingTimer = 0;
 /** The trimmed session name in the box. */
 export const sessionName = () => $("session").value.trim();
 
-/** Hook up the name box and the picker. `stateGetter` returns main.js state ({ repo, rawDirs }). */
+/** Hook up the name box and the picker. `stateGetter` returns main.js state ({ repo, rawDirs, mode }). */
 export function wireSessionPanel(stateGetter) {
   getState = stateGetter;
   const session = $("session");
@@ -59,10 +59,11 @@ function pickSession(name) {
 export async function refreshSessionPanel(withNote = true) {
   const check = ++checks;
   const name = sessionName();
-  const { repo, rawDirs } = getState();
-  if (!repo || !rawDirs) return ui.setSessionNote(name ? `Folder ${name}. Choose the repo folder to check it.` : "Type a name for this session. It becomes the folder name.");
-  const sessions = await listSessions(repo, rawDirs.live);
-  const count = isValidSession(name) ? await countPhotos(repo, `${rawDirs.live}/${name}`) : 0;
+  const { repo, rawDirs, mode } = getState();
+  const base = mode.id === "ash" ? rawDirs?.live : mode.folder;   // each mode keeps its sessions in its own folder
+  if (!repo || !base) return ui.setSessionNote(name ? `Folder ${name}. Choose the repo folder to check it.` : "Type a name for this session. It becomes the folder name.");
+  const sessions = await listSessions(repo, base);
+  const count = isValidSession(name) ? await countPhotos(repo, `${base}/${name}`) : 0;
   if (check !== checks) return;
   ui.renderSessions(sessions, nextDayName(sessions.map((s) => s.name)), name, pickSession);
   if (!withNote) return;

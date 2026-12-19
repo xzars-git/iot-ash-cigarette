@@ -110,6 +110,14 @@ export function setPressed(id, on) {
   $(id).setAttribute("aria-pressed", String(on));
 }
 
+/** Show the controls of one mode (modes.js): the split picker, Clean desk and its help only in ash
+ *  mode, the Spot box only in ArUco mode, and the mode's hint under the shutter. */
+export function setMode(mode) {
+  for (const id of ["splits", "split-help", "clean"]) $(id).hidden = mode.id !== "ash";
+  $("spot-field").hidden = mode.id !== "aruco";
+  $("shutter-hint").textContent = mode.hint;
+}
+
 /** Show or hide the "pick a camera" note over the stage. */
 export function setStageEmpty(empty) {
   $("stage-empty").hidden = !empty;

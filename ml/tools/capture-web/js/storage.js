@@ -2,13 +2,10 @@
  * storage.js: where photos go and how they are written, through the browser's folder access
  * (File System Access API, Chrome and Edge).
  *
- * Where it sits:  main.js save ─▶ target(rawDirs, session, clean) ─▶ folderAt(repo, path)
- *                 ─▶ writeNew(folder, name, jpeg)  ─▶  <repo>/<raw folder>/...jpg on disk
+ * Where it sits:  main.js save ─▶ modes.js photoTarget (which folder, which name) ─▶ folderAt(repo, path)
+ *                 ─▶ writeNew(folder, name, jpeg)  ─▶  <repo>/<folder>/...jpg on disk
  *
- *   normal:  <raw_dirs.live>/<session>/CAP_YYYYMMDD_HHMMSS.jpg   one session = one group (dedupe.py)
- *   clean:   <raw_dirs.clean>/LIVE_YYYYMMDD_HHMMSS.jpg           counted as clean desks by train.py
- *
- * The paths come from ml/<model>/model.json, the same file dedupe.py reads, so the two cannot
+ * The ash paths come from ml/<model>/model.json, the same file dedupe.py reads, so the two cannot
  * disagree. You pick the repo folder once; the handle is kept in IndexedDB for the next visit.
  */
 
@@ -32,13 +29,6 @@ export function splitOf(session) {
 export function withSplit(session, split) {
   const bare = session.replace(/^(test|val)-/, "");
   return split === "train" ? bare : `${split}-${bare}`;
-}
-
-/** Folder (repo-relative) and file prefix for the next photo. Clean photos of a val- or test-
- *  session stay in the session folder, so they stay in that split too. */
-export function target(rawDirs, session, clean) {
-  if (clean && splitOf(session) === "train") return { path: rawDirs.clean, prefix: "LIVE" };
-  return { path: `${rawDirs.live}/${session}`, prefix: "CAP" };
 }
 
 /** Session names become folder names: letters, digits, - and _ only. */

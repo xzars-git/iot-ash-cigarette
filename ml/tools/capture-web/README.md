@@ -36,7 +36,26 @@ Open `http://localhost:8000/ml/tools/capture-web/` in **Chrome or Edge** (they c
 | Space | Save now |
 | C | Clean desk mode: saves `LIVE_*.jpg` into the clean folder (in a Validation or Test session it stays in the session folder, so it stays in that split) |
 
-## Calibration
+## Modes: what you collect (keys 1 / 2 / 3)
+
+The same flow in every mode: camera, session name, auto save when the picture is still. Only these change:
+
+| Mode | Saves into | File | Camera size | For |
+|---|---|---|---|---|
+| **Ash** | `raw_dirs.live/<session>` (model.json) | `CAP_<time>.jpg` (clean: `LIVE_`) | largest | the ash dataset |
+| **Chessboard** | `Dataset Cigarattes Ash/Layouting Chessboard/<session>` | `CHESS_<time>.jpg` | exactly 1920 × 1080 | lens calibration (`server/tools/calibrate.py`) |
+| **ArUco** | `Dataset Cigarattes Ash/ArUco Webcam/<session>` | `ARUCO_<time>_<spot>.jpg` | exactly 1920 × 1080 | the marker position check (< 3 cm) |
+
+- Chessboard and ArUco open the camera at exactly 1920 × 1080, the resolution the server uses. A lens calibration
+  fits one resolution. If the camera has no such mode, the page says so and nothing is saved.
+- Chessboard: the webcam may sit anywhere, because you move the board. Cover the centre, every corner and every
+  edge of the picture, near and far, tilted. Then run `python server/tools/calibrate.py "<session folder>" --name c615-1080p`.
+- ArUco: the webcam must be at its final mount. Put the marker on a spot you measured, type the spot
+  (e.g. `x30-y20` = 30 cm right, 20 cm forward of your zero mark on the desk), and step out of the picture.
+- These folders are not in `model.json`, so `dedupe.py` never turns board or marker photos into ash training data.
+- Split picker and Clean desk exist only in Ash mode.
+
+## Calibration (the auto-save thresholds)
 
 The two meters show live values; the mark on each is your threshold. Tune under **Calibration**:
 
@@ -51,11 +70,12 @@ The two meters show live values; the mark on each is your threshold. Tune under 
 | File | Job |
 |---|---|
 | `js/settle.js` | When to save: still long enough and new enough. Pure, tested |
-| `js/camera.js` | List cameras with names, open one at its largest size, measure fps |
-| `js/storage.js` | Folder access, file names, which folder a photo goes to. Never overwrites |
+| `js/modes.js` | Ash / Chessboard / ArUco: which folder and file name, camera size, settle default. Pure, tested |
+| `js/camera.js` | List cameras with names, open one at its largest size or an exact size, measure fps |
+| `js/storage.js` | Folder access, time stamps, session names and splits. Never overwrites |
 | `js/ui.js` | Renders the list, meters, ring, status and contact strip |
 | `js/session.js` | Session panel: name, split picker, existing-session chips, the warning note |
 | `serve.py` | Local server with no caching (run from anywhere) |
 | `js/main.js` | State, frame loop (on the video's own frame clock), keys |
 
-Tests: `node --test tests/settle.test.mjs` (Node 20+).
+Tests: `npm test` from this folder (Node 20+; runs `tests/*.test.mjs`).

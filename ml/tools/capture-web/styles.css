@@ -29,6 +29,7 @@ body {
 button, input { font: inherit; color: inherit; }
 code, kbd { font-family: var(--mono); font-size: 0.85em; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+[hidden] { display: none !important; }   /* .splits and .switch set display, which would beat the hidden attribute */
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skip { position: absolute; left: var(--gap); top: -48px; padding: 8px 12px; background: var(--ink); color: var(--ground); border-radius: var(--radius); z-index: 10; }
 .skip:focus { top: 8px; }

@@ -5,15 +5,19 @@
  *   camera.js stream ─▶ <video> ─▶ every video frame: FpsMeter
  *                               └▶ every ANALYSIS_MS: small blurred copy ─▶ toGray ─▶ SettleDetector
  *                                     settled + auto on, or Space / shutter ─▶ save()
- *   save(): full-size frame ─▶ JPEG (q 0.95) ─▶ storage.js target + writeNew ─▶ repo folder on disk
+ *   save(): full-size frame ─▶ JPEG (q 0.95) ─▶ modes.js photoTarget ─▶ storage.js writeNew ─▶ repo folder on disk
  *   ui.js renders the meters, ring, status and contact strip from this state.
+ *
+ * Mode (Ash / Chessboard / ArUco, modes.js) decides the folder, the file name, the camera size and the
+ * "new scene" default. Everything else (loop, settle check, saving) is the same for all three.
  *
  * The loop runs on the video's own frame clock (requestVideoFrameCallback), so analysis never
  * runs faster than the camera delivers and stops by itself when the camera does.
  */
 import { SettleDetector, toGray } from "./settle.js";
 import { FpsMeter, closeCamera, describe, listCameras, openCamera } from "./camera.js";
-import { canWrite, folderAt, isValidSession, pickRepo, rememberedRepo, stamp, target, writeNew } from "./storage.js";
+import { canWrite, folderAt, isValidSession, pickRepo, rememberedRepo, stamp, writeNew } from "./storage.js";
+import { MODES, isValidSpot, photoTarget } from "./modes.js";
 import { refreshSessionPanel, sessionName, wireSessionPanel } from "./session.js";
 import * as ui from "./ui.js";
 
@@ -24,7 +28,7 @@ const JPEG_QUALITY = 0.95;
 const READY = "Ready. Press A to start auto save, or Space to save now.";
 const $ = (id) => document.getElementById(id);
 
-const state = { rawDirs: null, repo: null, cameras: [], stream: null, cameraId: null, loop: 0,
+const state = { rawDirs: null, repo: null, cameras: [], stream: null, cameraId: null, loop: 0, mode: MODES.ash,
   auto: false, clean: false, saving: false, lastName: null, count: 0, lastAnalysis: 0, gray: null };
 const detector = new SettleDetector({ stillS: 1.0, minChange: 0.001, motion: 0.01 });
 const fps = new FpsMeter();
@@ -77,7 +81,7 @@ async function selectCamera(deviceId) {
   closeCamera(state.stream);
   state.stream = null;
   try {
-    const { stream, track } = await openCamera(deviceId);
+    const { stream, track } = await openCamera(deviceId, state.mode.size);
     if (loop !== state.loop) return closeCamera(stream);
     Object.assign(state, { stream, cameraId: deviceId });
     const video = $("video");
@@ -92,8 +96,28 @@ async function selectCamera(deviceId) {
     ui.setStatus(state.repo ? READY : "Preview on. Choose the repo folder to save photos.");
     video.requestVideoFrameCallback((now) => onFrame(now, loop));
   } catch (error) {
-    if (loop === state.loop) ui.setStatus(`Could not open this camera: ${error.message}. Is another app using it?`, "error");
+    if (loop !== state.loop) return;
+    const { size } = state.mode;
+    ui.setStatus(error.name === "OverconstrainedError"
+      ? `This camera has no ${size.width} × ${size.height} mode. ${state.mode.label} photos must be at the server's resolution.`
+      : `Could not open this camera: ${error.message}. Is another app using it?`, "error");
   }
+}
+
+/** Switch what we collect. Like a camera switch, it turns auto off; the camera reopens at the mode's
+ *  size, so a calibration photo can never be taken at the wrong resolution. */
+async function setMode(id) {
+  if (!MODES[id] || state.mode.id === id) return;
+  state.mode = MODES[id];
+  detector.minChange = state.mode.minChange;
+  $("min-change").value = String(state.mode.minChange);
+  if (id !== "ash" && state.clean) toggle("clean");
+  setAuto(false, true);
+  ui.setMode(state.mode);
+  localStorageSet("mode", id);
+  refreshSessionPanel();
+  if (state.cameraId) await selectCamera(state.cameraId);
+  else ui.setStatus(`${state.mode.label} mode. Pick a camera to start.`);
 }
 
 /** Per video frame: count fps; every ANALYSIS_MS run the settle check. `loop` ends old loops. */
@@ -129,9 +153,10 @@ async function save() {
   if (!state.repo) return ui.setStatus("Choose the repo folder first, so photos have somewhere to go.", "error");
   if (!session) return ui.setStatus("Type a session name first, e.g. day-02.", "error");
   if (!isValidSession(session)) return ui.setStatus("Session name: letters, digits, - and _ only.", "error");
+  const spot = $("spot").value.trim();
+  if (state.mode.id === "aruco" && !isValidSpot(spot)) return ui.setStatus("Spot: letters, digits, - and _ only, e.g. x30-y20.", "error");
   if (state.saving) return;
-  const { path, prefix } = target(state.rawDirs, session, state.clean);
-  const name = `${prefix}_${stamp(new Date())}.jpg`;
+  const { path, name } = photoTarget(state.mode, { rawDirs: state.rawDirs, session, clean: state.clean, spot }, stamp(new Date()));
   if (name === state.lastName) return ui.setStatus("Skipped: one photo per second.");
   state.saving = true;
   try {
@@ -164,6 +189,7 @@ function fullFrameJpeg() {
 /** Flip auto save or clean mode, on both the state and the button. */
 function toggle(key) {
   if (key === "auto") return setAuto(!state.auto);
+  if (state.mode.id !== "ash" && !state.clean) return;   // clean desk photos only exist in ash mode
   state.clean = !state.clean;
   ui.setPressed("clean", state.clean);
   ui.setStatus(`Clean desk mode ${state.clean ? "on" : "off"}.`);
@@ -208,6 +234,16 @@ function onKey(event) {
     save();
   } else if (event.key.toLowerCase() === "a" && !event.repeat) toggle("auto");
   else if (event.key.toLowerCase() === "c" && !event.repeat) toggle("clean");
+  else if (KEY_MODES[event.key] && !event.repeat) pickMode(KEY_MODES[event.key]);
+}
+
+const KEY_MODES = { 1: "ash", 2: "chessboard", 3: "aruco" };
+
+/** A mode chosen by key or radio: tick its radio, then switch. */
+function pickMode(id) {
+  const radio = document.querySelector(`input[name="mode"][value="${id}"]`);
+  if (radio) radio.checked = true;
+  setMode(id);
 }
 
 /** Calibration inputs write straight into the detector, so a change shows on the meters at once. */
@@ -237,6 +273,8 @@ async function start() {
   $("auto").addEventListener("click", () => toggle("auto"));
   $("clean").addEventListener("click", () => toggle("clean"));
   wireSessionPanel(() => state);
+  document.querySelectorAll('input[name="mode"]').forEach((radio) => radio.addEventListener("change", () => setMode(radio.value)));
+  pickMode(localStorageGet("mode") ?? "ash");
   document.addEventListener("keydown", onKey);
   navigator.mediaDevices.addEventListener("devicechange", onDeviceChange);
   addEventListener("pagehide", () => closeCamera(state.stream));

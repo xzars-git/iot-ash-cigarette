@@ -23,12 +23,15 @@ export async function listCameras() {
   return videoInputs();
 }
 
-/** Open one camera at the largest size it supports. Returns { stream, track }. Auto exposure and
- *  autofocus stay on, as the robot will run them: locked settings would make nicer photos than
- *  the robot will really see. */
-export async function openCamera(deviceId) {
+/** Open one camera. size = "largest" (the largest it supports) or { width, height } (exactly that
+ *  size, for the calibration modes; the browser throws OverconstrainedError if the camera has no such
+ *  mode, so a calibration photo can never be taken at the wrong size). Returns { stream, track }.
+ *  Auto exposure and autofocus stay on, as the robot will run them: locked settings would make nicer
+ *  photos than the robot will really see. */
+export async function openCamera(deviceId, size = "largest") {
+  const dimensions = size === "largest" ? REQUEST : { width: { exact: size.width }, height: { exact: size.height } };
   const stream = await navigator.mediaDevices.getUserMedia({
-    video: { deviceId: { exact: deviceId }, ...REQUEST },
+    video: { deviceId: { exact: deviceId }, ...dimensions },
   });
   return { stream, track: stream.getVideoTracks()[0] };
 }

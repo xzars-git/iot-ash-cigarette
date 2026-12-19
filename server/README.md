@@ -56,9 +56,11 @@ No broker needed: contract vs YAML, topic parsing, message decoding into the sto
 ## Lens calibration (Phase 5, once per webcam and resolution)
 
 1. Print `localization/print/chessboard_A4.pdf` at 100 %, check the 100 mm line, tape it flat on cardboard.
-2. Take ~20 webcam photos at the resolution the server will use (1080p): the whole board in every photo,
+2. Take ~20 webcam photos with the capture page in **Chessboard** mode ([ml/tools/capture-web](../ml/tools/capture-web/README.md),
+   key 2). It shoots at exactly 1080p, the resolution the server uses. Keep the whole board in every photo:
    near and far, in the centre and in every corner of the picture, tilted left, right, forward and back.
-3. `python tools/calibrate.py <photo folder> --name c615-1080p`
+   Photos from a phone calibrate the phone, not the webcam.
+3. `python tools/calibrate.py "../Dataset Cigarattes Ash/Layouting Chessboard/<session>" --name c615-1080p`
 4. Good result: error under 1 px, and no "no board corners in picture zone" warning. Otherwise it tells you
    which photos are worst and which zones need more photos; check `calibration/c615-1080p_coverage.png`.
 

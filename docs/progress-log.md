@@ -258,3 +258,21 @@ this file is the diary of how it really went.
 - **Result:** 2 REST endpoints, 10 MQTT topics, 2 tables, 7 settings documented.
 - **Drift:** none.
 - **Next:** keep this page in step with each build step (3: vision, 4: mission, 6: dashboard API).
+
+## 2026-12-19 · Capture page: Chessboard and ArUco modes
+
+- **Plan:** collect the Phase 5 photos (lens calibration board, marker on known spots) in the same capture page
+  as the ash photos, with the same flow: camera, session, auto save when the picture is still.
+- **Actual:** `ml/tools/capture-web/js/modes.js` holds one config per mode (folder, file prefix, camera size,
+  "new scene" default, hint). Chessboard and ArUco open the webcam at exactly 1920 × 1080 and save into
+  `Dataset Cigarattes Ash/Layouting Chessboard/<session>` and `.../ArUco Webcam/<session>`; ArUco adds the measured
+  spot to the file name. Keys 1 / 2 / 3 switch mode. `storage.target()` moved into `modes.photoTarget()`.
+- **Result:** 14 capture-web tests pass (6 new for modes, plus the moved folder rules). In the browser, switching
+  modes shows the right controls and thresholds with no console errors.
+- **Drift:**
+  - The first chessboard set was shot on a phone (Xiaomi 14T Pro, 40/45 boards found, 0.44 px). It calibrates the
+    phone, not the webcam, which is why the calibration modes now force the webcam at 1080p.
+  - The camera and folder saving were not tested here: the browser pane blocks the camera.
+  - `npm test` now runs every `tests/*.test.mjs`; `node --test tests/` does not work on Windows with Node 22.
+- **Next:** shoot ~20 chessboard photos with the webcam in Chessboard mode, run `calibrate.py`; then ArUco photos on
+  measured spots and a tool that compares them with `localize.py`.

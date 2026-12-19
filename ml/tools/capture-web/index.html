@@ -63,6 +63,13 @@
 
     <aside class="panel controls" aria-labelledby="session-heading">
       <h2 class="heading" id="session-heading">Session</h2>
+      <fieldset class="splits">
+        <legend class="field-label">Collect <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></legend>
+        <label class="split"><input type="radio" name="mode" value="ash" checked><span>Ash</span></label>
+        <label class="split"><input type="radio" name="mode" value="chessboard"><span>Chessboard</span></label>
+        <label class="split"><input type="radio" name="mode" value="aruco"><span>ArUco</span></label>
+      </fieldset>
+      <p class="help">Chessboard and ArUco shoot at exactly 1920 × 1080, the server's resolution, into their own folders.</p>
       <label class="field">
         <span class="field-label">Name</span>
         <input class="input" id="session" value="" placeholder="e.g. day-02" required spellcheck="false" autocomplete="off" aria-describedby="session-note">
@@ -70,7 +77,12 @@
       <p class="help" id="session-note" aria-live="polite">Type a name for this session. It becomes the folder name.</p>
       <div class="sessions" id="sessions" aria-label="Sessions already in this repo"></div>
 
-      <fieldset class="splits">
+      <label class="field" id="spot-field" hidden>
+        <span class="field-label">Spot (where the marker is, in cm)</span>
+        <input class="input" id="spot" value="" placeholder="e.g. x30-y20" spellcheck="false" autocomplete="off">
+      </label>
+
+      <fieldset class="splits" id="splits">
         <legend class="field-label">Use these photos for</legend>
         <label class="split"><input type="radio" name="split" value="train" checked><span>Training</span></label>
         <label class="split"><input type="radio" name="split" value="val"><span>Validation</span></label>
