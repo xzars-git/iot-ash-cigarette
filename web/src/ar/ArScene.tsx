@@ -8,7 +8,7 @@
  */
 import { Line } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { Suspense, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { AshPoint, Pose } from "../api/types";
 import { Label } from "../scene/Label";
@@ -42,7 +42,11 @@ export function ArScene({ state, picture }: { state: LiveState; picture: boolean
         </>
       ) : <Desk ash={state.ash} swept={swept} />}
       <MeasureRing last={state.active.vision} />
-      {state.sim && <Robot pose={state.pose} state={state.robotState} xray={false} groupRef={robot} />}
+      {state.sim && (
+        <Suspense fallback={null}>
+          <Robot pose={state.pose} state={state.robotState} xray={false} groupRef={robot} />
+        </Suspense>
+      )}
       <Dimension pose={state.pose} ash={state.ash} />
     </>
   );

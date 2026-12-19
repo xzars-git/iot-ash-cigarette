@@ -6,7 +6,7 @@
  * Data flow: LiveState + focus ──props──▶ World ──▶ Props / Robot / Packets; clicks ──onFocus──▶ pages/Simulation.tsx
  */
 import { Canvas, useFrame } from "@react-three/fiber";
-import { useRef, type RefObject } from "react";
+import { Suspense, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import type { LiveState } from "../state/live";
 import { FOCI, type Focus } from "./layout";
@@ -32,8 +32,10 @@ export function World({ state, focus, onFocus }: Props) {
       <ServerCase active={state.active} onFocus={onFocus} />
       <Broker last={state.active.broker} onSelect={() => onFocus("broker")} />
       <Screen last={state.packets.at(-1)?.born} /> {/* every live event reaches this page */}
-      <Robot pose={state.pose} state={state.robotState} xray={focus === "robot"} groupRef={robot}
-        onSelect={() => onFocus("robot")} />
+      <Suspense fallback={null}>{/* the robot model loads on its own: the rest of the world shows meanwhile */}
+        <Robot pose={state.pose} state={state.robotState} xray={focus === "robot"} groupRef={robot}
+          onSelect={() => onFocus("robot")} />
+      </Suspense>
       <Packets packets={state.packets} robot={robot} />
     </Canvas>
   );

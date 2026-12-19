@@ -1,17 +1,28 @@
 /**
- * The virtual robot, built from boxes and cylinders (no 3D model files). It glides to each live pose (the server sends
- * one every 100 ms), its wheels turn while it drives or turns, its brush spins while it sweeps, and its LED pulses.
- * Zoomed in ("x-ray"), the shell turns see-through and the parts inside are labelled.
+ * The virtual robot: the Blender model of the real build (models/robot, every part from docs/shopping-list.md at
+ * real size), loaded from /models/robot.glb. It glides to each live pose (one every 100 ms); its wheels roll by the
+ * distance each one really travels (so turning in place spins them opposite ways), the broom arm swings while it
+ * sweeps, and the status LED pulses. Zoomed in ("x-ray"), each part gets a numbered callout (the list: parts.ts).
  *
  * Data flow: LiveState.pose / robotState ──props──▶ Robot ──groupRef──▶ Packets + CameraRig (where the robot is now)
+ * Model contract (models/robot/build_robot.py): nodes wheel_L, wheel_R, broom_arm, led_status, and every PARTS node.
  */
+import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useRef, type RefObject } from "react";
-import type * as THREE from "three";
+import { useMemo, useRef, type RefObject } from "react";
+import * as THREE from "three";
 import type { Pose } from "../api/types";
 import { Label } from "./Label";
-import { clickable, COLORS } from "./look";
-import { deskToWorld } from "./layout";
+import { deskToWorld, type Vec3 } from "./layout";
+import { clickable } from "./look";
+import { PARTS } from "./parts";
+
+const MODEL_URL = "/models/robot.glb";
+const METRES = 10; // the model is in metres; the scene's unit is 10 cm
+const WHEEL_RADIUS = 0.325; // world units (32.5 mm)
+const HALF_TRACK = 0.89; // wheel centre from the turning centre (89 mm)
+const BROOM_REST = -0.9; // rad: the arm waits beside the dustpan, out of the brush's way
+const BROOM_SWING = 1.2; // rad: how far one sweep stroke goes
 
 interface Props {
   pose: Pose | null;
@@ -21,84 +32,75 @@ interface Props {
   onSelect?: () => void; // none: not clickable (the AR view)
 }
 
-const WHEEL_SPEED = 6; // rad/s: only has to look right, the pose is what is true
-
-/** Parts shown in x-ray: what each one is, where it sits (robot frame: x forward, y up, z right). */
-const INSIDE: { name: string; at: [number, number, number] }[] = [
-  { name: "ESP32-S3 (brain, Wi-Fi)", at: [0.1, 0.5, 0] },
-  { name: "battery", at: [-0.4, 0.5, 0] },
-  { name: "motor + driver", at: [0, 0.5, 0.55] },
-  { name: "brush", at: [0.85, 0.3, 0] },
-  { name: "edge sensors", at: [0.75, 0.05, -0.45] },
-];
-
 export function Robot({ pose, state, xray, groupRef, onSelect }: Props) {
-  const { wheels, brush, led } = useRobotMotion(groupRef, pose, state);
+  const { scene } = useGLTF(MODEL_URL);
+  // each canvas (Live and How it works) needs its own copy: one three.js object can have only one parent
+  const model = useMemo(() => scene.clone(true), [scene]);
+  const callouts = useMemo(() => calloutsOf(model), [model]);
+  useRobotMotion(groupRef, model, pose, state);
 
   return (
     <group ref={groupRef} {...(onSelect ? clickable(onSelect) : {})}>
-      <mesh position={[0, 0.3, 0]}>
-        <boxGeometry args={[1.4, 0.45, 1.1]} />
-        <meshStandardMaterial color={COLORS.robot} transparent opacity={xray ? 0.18 : 1} depthWrite={!xray} />
-      </mesh>
-      <mesh position={[0.1, 0.32, 0]}>
-        <boxGeometry args={[0.6, 0.05, 0.45]} />
-        <meshStandardMaterial color="#2f7d4f" />
-      </mesh>
-      <mesh position={[-0.4, 0.3, 0]}>
-        <boxGeometry args={[0.4, 0.2, 0.6]} />
-        <meshStandardMaterial color="#3b4a6b" />
-      </mesh>
-      <mesh position={[0.2, 0.56, 0]}>
-        <sphereGeometry args={[0.06, 12, 12]} />
-        <meshStandardMaterial ref={led} color={COLORS.ok} emissive={COLORS.ok} />
-      </mesh>
-      <group ref={wheels}>
-        {[0.6, -0.6].map((side) => (
-          <mesh key={side} position={[0, 0.22, side]} rotation={[Math.PI / 2, 0, 0]}>
-            <cylinderGeometry args={[0.22, 0.22, 0.12, 20]} />
-            <meshStandardMaterial color="#222" />
-          </mesh>
-        ))}
-      </group>
-      <mesh ref={brush} position={[0.85, 0.15, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.15, 0.15, 1, 16]} />
-        <meshStandardMaterial color={COLORS.accent} />
-      </mesh>
-      {xray ? INSIDE.map((part) => (
-        <Label key={part.name} at={part.at} small>{part.name}</Label>
-      )) : (
-        <Label at={[0, 1, 0]}>Robot{state ? ` · ${state.toLowerCase()}` : ""}</Label>
+      <primitive object={model} scale={METRES} />
+      {onSelect && (
+        // the real-size robot is small from the default view: an invisible ball makes it easy to click
+        <mesh position={[0, 0.6, 0]}>
+          <sphereGeometry args={[1.6, 12, 8]} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+        </mesh>
+      )}
+      {xray ? callouts.map((at, index) => <Label key={index} at={at} small>{index + 1}</Label>) : (
+        <Label at={[0, 1.7, 0]}>Robot{state ? ` · ${state.toLowerCase()}` : ""}</Label>
       )}
     </group>
   );
 }
 
-/** Every frame: glide to the newest pose, spin the wheels or brush for the robot's state, pulse the LED. */
-function useRobotMotion(groupRef: RefObject<THREE.Group>, pose: Pose | null, state: string | null) {
-  const wheels = useRef<THREE.Group>(null);
-  const brush = useRef<THREE.Mesh>(null);
-  const led = useRef<THREE.MeshStandardMaterial>(null);
+useGLTF.preload(MODEL_URL);
+
+/** Where each PARTS callout sits: just above the top of its part, in world units (numbers short: no pile-ups). */
+function calloutsOf(model: THREE.Object3D): Vec3[] {
+  model.updateMatrixWorld(true);
+  return PARTS.map(({ node }) => {
+    const part = model.getObjectByName(node);
+    if (!part) return [0, 0, 0];
+    const box = new THREE.Box3().setFromObject(part);
+    const centre = box.getCenter(new THREE.Vector3());
+    return [centre.x * METRES, box.max.y * METRES + 0.08, centre.z * METRES];
+  });
+}
+
+/** Every frame: glide to the newest pose, roll each wheel by its own travel, swing the broom, pulse the LED. */
+function useRobotMotion(groupRef: RefObject<THREE.Group>, model: THREE.Object3D, pose: Pose | null, state: string | null) {
+  const parts = useMemo(() => ({
+    left: model.getObjectByName("wheel_L"),
+    right: model.getObjectByName("wheel_R"),
+    broom: model.getObjectByName("broom_arm"),
+    led: (model.getObjectByName("led_status") as THREE.Mesh | undefined)?.material as THREE.MeshStandardMaterial | undefined,
+  }), [model]);
+  const sweepStart = useRef(0);
+
   useFrame((frame, dt) => {
     const group = groupRef.current;
     if (!group) return;
-    // pose events come every 100 ms: ease towards the newest one so the motion looks continuous
     const [x, , z] = deskToWorld(pose?.x ?? 0, pose?.y ?? 0);
-    const ease = 1 - Math.exp(-dt * 12);
-    group.position.x += (x - group.position.x) * ease;
-    group.position.z += (z - group.position.z) * ease;
-    const heading = ((pose?.heading ?? 0) * Math.PI) / 180;
-    const error = heading - group.rotation.y;
-    group.rotation.y += Math.atan2(Math.sin(error), Math.cos(error)) * ease; // the short way round, never 350° back
+    const ease = 1 - Math.exp(-dt * 12); // pose events come every 100 ms: ease towards the newest one
+    const [moveX, moveZ] = [(x - group.position.x) * ease, (z - group.position.z) * ease];
+    const error = ((pose?.heading ?? 0) * Math.PI) / 180 - group.rotation.y;
+    const turn = Math.atan2(Math.sin(error), Math.cos(error)) * ease; // the short way round, never 350° back
+    group.position.x += moveX;
+    group.position.z += moveZ;
+    group.rotation.y += turn;
 
-    const spin = WHEEL_SPEED * dt;
-    wheels.current?.children.forEach((wheel, index) => {
-      // turning in place: the two wheels go opposite ways
-      const sign = state === "TURNING" && index === 1 ? -1 : 1;
-      if (state === "DRIVING" || state === "TURNING") wheel.rotation.y += sign * spin;
-    });
-    if (brush.current && state === "SWEEPING") brush.current.rotation.y += spin * 3;
-    if (led.current) led.current.emissiveIntensity = 0.6 + 0.4 * Math.sin(frame.clock.elapsedTime * 4);
+    // rolling without slipping: forward travel ∓ the turn's arc; the axle is the model's Y (three.js: -Z)
+    const forward = moveX * Math.cos(group.rotation.y) - moveZ * Math.sin(group.rotation.y);
+    if (parts.left) parts.left.rotation.z -= (forward - turn * HALF_TRACK) / WHEEL_RADIUS;
+    if (parts.right) parts.right.rotation.z -= (forward + turn * HALF_TRACK) / WHEEL_RADIUS;
+
+    const time = frame.clock.elapsedTime;
+    if (state !== "SWEEPING") sweepStart.current = time;
+    const stroke = state === "SWEEPING" ? 0.5 - 0.5 * Math.cos((time - sweepStart.current) * 4) : 0;
+    if (parts.broom) parts.broom.rotation.y += (BROOM_REST + stroke * BROOM_SWING - parts.broom.rotation.y) * ease;
+    if (parts.led) parts.led.emissiveIntensity = 0.6 + 0.4 * Math.sin(time * 4);
   });
-  return { wheels, brush, led };
 }

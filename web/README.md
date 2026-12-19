@@ -54,7 +54,9 @@ server ──/api/frame.jpg + /api/camera──▶ ar/useWebcam.ts ──▶ ar/
 | `src/demo/` | `script.ts` builds the demo job by the mission's own rules (tested); `player.ts` plays it on timers |
 | `src/scene/layout.ts` | where every part sits, desk cm → world units, packet routes, camera spot per zoom level (tested) |
 | `src/scene/World.tsx` | the three.js canvas (React Three Fiber) and the camera glide |
-| `src/scene/Props.tsx`, `Robot.tsx`, `Packets.tsx` | desk + webcam + PC blocks + broker + screen; the robot (x-ray when zoomed); flying packets |
+| `src/scene/Props.tsx`, `Packets.tsx` | desk + webcam + PC blocks + broker + screen; flying packets |
+| `src/scene/Robot.tsx` | the robot: `public/models/robot.glb` (built in Blender by `models/robot/`), wheels rolling by their real travel, broom swing, numbered x-ray callouts |
+| `src/scene/parts.ts` | the robot's parts list (shopping-list name + job) for the callouts and the Robot card; `model.test.ts` checks the model has every part |
 | `src/scene/Cards.tsx`, `MissionRing.tsx` | the zoom card: breadcrumb, numbered explanation, live numbers; the state machine ring |
 | `src/ar/projection.ts` | PURE: the webcam's lens + marker pose → a three.js camera, so 3D lands on the real desk (tested against the OpenCV pinhole) |
 | `src/ar/useWebcam.ts` | pictures drawn onto a canvas as they come (≤ 15 a second, 960 px wide); the camera view every 5 s |

@@ -34,4 +34,5 @@ The owner is learning; code must explain itself to a new engineer. These rules a
 - `contracts/asyncapi.yaml` MQTT contract between server and robot (source of truth)
 - `shared/` the `ashvision` package (pixel maths used by server and ml tools): `pip install -e shared`
 - `web/` the web app (React + TS + Vite): Live AR view + How it works (3D) + Records (`?demo` runs without a server); design: `web/DESIGN.md`. Setup: `web/README.md`, plan: `docs/web-app-plan.md`
+- `models/robot/` the 3D robot, built by a Blender script from the shopping list → `web/public/models/robot.glb`. Build: `models/robot/README.md`
 - `ml/tools/` shared tools: dedupe, annotator (PySide6), tests. Setup: `ml/tools/README.md`

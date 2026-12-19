@@ -8,10 +8,8 @@ import { useRef } from "react";
 import type * as THREE from "three";
 
 export const COLORS = {
-  accent: "#e9a23b",
-  ok: "#6cc58a",
+  accent: "#ff8a3d", // the ember (web/DESIGN.md)
   desk: "#6b5440",
-  robot: "#d9d4cc",
   block: "#3a332d",
   ash: "#55504b",
   glass: "#9fb4c7",

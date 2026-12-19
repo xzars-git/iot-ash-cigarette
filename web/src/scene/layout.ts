@@ -65,5 +65,5 @@ export const FOCI: Record<Focus, { position: Vec3; target: Vec3 }> = {
   mission: { position: [8.8, 3.6, 2.8], target: [8.8, 3.2, -1] },
   store: { position: [7.2, 2.3, 2.8], target: [7.2, 1.9, -1] },
   broker: { position: [8, 2.2, 7], target: [8, 0.8, 3.6] },
-  robot: { position: [0, 2.2, 3], target: [0, 0.2, 0] },
+  robot: { position: [0, 3.2, 4.2], target: [0, 0.5, 0] },
 };

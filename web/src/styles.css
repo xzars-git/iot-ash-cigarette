@@ -162,6 +162,10 @@ main.page-live { padding: 12px 16px; }
 .steps { margin: 0 0 14px; padding-left: 20px; }
 .steps li { margin: 6px 0; }
 .steps li::marker { color: var(--muted); font-family: var(--f-num); font-size: 12px; }
+.parts { margin: 4px 0 0; padding-left: 26px; font-size: 14px; }
+.parts li { margin: 7px 0; }
+.parts li::marker { color: var(--accent); font-family: var(--f-num); font-size: 12px; }
+.parts strong { font-weight: 500; }
 .topics code { font-family: var(--f-num); font-size: 11.5px; }
 .topics .muted { font-size: 12px; word-break: break-all; }
 .ring { width: 100%; max-width: 260px; display: block; margin: 0 auto 12px; }

@@ -562,3 +562,20 @@ this file is the diary of how it really went.
   picture is not checked yet (needs the laptop). Lens distortion is ignored (a few pixels at the corners).
 - **Next:** on the laptop, check that the virtual robot sits on the paper marker in the real picture and that the
   ash rings land on the real ash.
+
+## 2026-12-19 · The robot model in Blender, from the shopping list
+
+- **Plan (owner ask):** a more detailed AR robot, made of the parts on the shopping list; Blender installed.
+- **Actual:** `models/robot/` builds the model by script in Blender 5.3.1 (no hand modelling): the 2WD acrylic
+  kit at 21 × 15 cm with brass posts, TT motors and treaded wheels, caster, Battery Shield with two 18650 cells,
+  the ESP32-S3 board with the OV5640 on its ribbon, DRV8833, INA219, D4184, MPU6050, AHT20/BMP280, MQ-135,
+  breadboard, MG90S with the broom arm, dustpan, three TCRT5000, status LED, jumper wires. Exported as
+  `robot.glb`; the web app loads it in the AR view and on How it works. Wheels roll by the distance each really
+  travels; the broom swings while sweeping. The x-ray shows numbered callouts with a matching parts list.
+- **Result:** `robot.glb` 482 kB; 19 Vitest tests (3 new: the model has every animated node and every listed
+  part, and stays under 1.5 MB); demo-mode browser check, no console errors.
+- **Drift:** 20 full-name labels piled up in the x-ray, so they became numbers with the list beside them. Full
+  metal rendered black in three.js (no reflections), so metals use metalness 0.5. The robot, now true to size,
+  was too small to click: it got an invisible hit area like the webcam.
+- **Next:** on the laptop, check the real-size robot on the real desk in the AR view; measure the parts when they
+  arrive and correct the sizes.

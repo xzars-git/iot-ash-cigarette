@@ -10,6 +10,7 @@ import { clock } from "../state/format";
 import type { LiveState } from "../state/live";
 import { FOCUS_NAME, PARENT, type Focus } from "./layout";
 import { MissionRing } from "./MissionRing";
+import { PARTS } from "./parts";
 
 interface Props {
   state: LiveState;
@@ -128,10 +129,12 @@ const BODIES: Record<Focus, (state: LiveState) => ReactNode> = {
     return (
       <>
         <Steps lines={[
-          "An ESP32-S3 runs the robot. It only does what a command says: turn, drive, sweep, stop.",
-          "Two motors drive it; a brush in front sweeps. Edge sensors stop it at the desk edge.",
-          "No heartbeat from the server for 3 s: it stops on its own.",
+          "It only does what a command says: turn, drive, sweep, stop. No heartbeat from the server for 3 s: it stops.",
+          "Built from the shopping list, at real size (21 × 15 cm). The numbers on the model match this list:",
         ]} />
+        <ol className="parts">
+          {PARTS.map((part) => <li key={part.node}><strong>{part.name}</strong> <span className="muted">{part.job}</span></li>)}
+        </ol>
         <Facts rows={[
           ["State", state.robotState ?? "—"],
           ["Position", state.pose ? `${state.pose.x.toFixed(1)}, ${state.pose.y.toFixed(1)} cm · ${state.pose.heading.toFixed(0)}°` : "—"],
