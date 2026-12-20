@@ -6,7 +6,8 @@ memutuskan ke mana robot harus pergi, dan robot 2WD (ESP32-S3) menyapu abu itu k
 > **Keselamatan:** robot hanya menyapu **abu dingin**, tidak pernah rokok yang menyala.
 > Robot memakai sel litium 18650, dan bara dekat sel litium berisiko kebakaran.
 
-Dokumen ini berisi petunjuk penggunaan. Alasan di balik setiap pilihan desain ada di
+Dokumen ini berisi petunjuk penggunaan. Arsitektur, diagram, dan model data ada di
+[docs/system-design.md](docs/system-design.md). Alasan di balik setiap pilihan desain, dengan sumber, ada di
 [docs/architecture.md](docs/architecture.md), dan setiap pekerjaan yang selesai tercatat di
 [docs/progress-log.md](docs/progress-log.md).
 
@@ -301,7 +302,7 @@ Tes server tidak butuh broker, webcam, maupun robot. Tes alat ML butuh `pip inst
 iot-ash-cigarette/
 ├── README.md               dokumen ini
 ├── CLAUDE.md               aturan kode dan dokumentasi untuk setiap perubahan
-├── docs/                   rencana, arsitektur, blueprint backend, API, daftar belanja, progress-log
+├── docs/                   rencana, system-design (Indonesia), arsitektur, blueprint backend, API, daftar belanja, progress-log
 ├── contracts/asyncapi.yaml kontrak MQTT antara server dan robot (sumber kebenaran)
 ├── references/             datasheet offline (ESP32-S3, DRV8833, sensor) dan pinout
 ├── localization/print/     marker ArUco dan papan catur siap cetak

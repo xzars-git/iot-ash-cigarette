@@ -800,3 +800,22 @@ this file is the diary of how it really went.
 - **Drift:** not verified: a fresh clone on a clean PC (the install steps follow the READMEs and the dev PC), Linux
   and macOS, and the Mosquitto version range.
 - **Next:** the owner follows it once on the laptop and reports any step that fails.
+
+## 2026-12-20 · System design document in Indonesian
+
+- **Plan (owner):** one full system design and architecture document in Indonesian, with Mermaid diagrams, the
+  folder structure and layer duties, the state management and dependency injection patterns, the data model and the
+  third-party integrations. Asked for as `docs/ARCHITECTURE.md`.
+- **Actual:** `docs/system-design.md`. The asked name could not be used: Windows ignores letter case, so
+  `ARCHITECTURE.md` would overwrite `docs/architecture.md` (English, with the sources and the firmware task table).
+  Contents: context, module, sequence, state-machine, web-state, ER and AWS-plan diagrams (7 Mermaid blocks); folder
+  and module duties with a "must not" column; an ownership table for every piece of state; the DI techniques actually
+  used (composition root `create_app`, constructor and function injection, observer, `Depends`, `lifespan`, test
+  doubles); SQLite tables, MQTT payloads, in-memory models, coordinate frames; a third-party table with what happens
+  when each fails; failure modes, limits, security, and the AWS plan marked as a plan.
+- **Result:** read against the code: `main.py`, `runner.py`, `mqtt_link.py`, `events.py`, `store/`, `contracts.py`,
+  `config.py`, `web/src/state`, `api/useLive.ts`, `App.tsx`. All 7 diagrams rendered with Mermaid 10.9.1 in the
+  browser pane (a scratch page, not in the repo).
+- **Drift:** one table cell says "no arrow points up" in the module diagram; that holds for the imports I read, but
+  I did not run an import-graph tool. The firmware rows are plan, not code. Linked from `README.md`.
+- **Next:** the owner reads sections 4 and 9 once; they are the ones an interviewer will ask about.
