@@ -5,7 +5,7 @@ never to the MQTT broker, so the mission's safety rules apply to every button. P
 [docs/web-app-plan.md](../docs/web-app-plan.md). Server APIs: [docs/backend-api.md](../docs/backend-api.md).
 Look and feel (concept, palette, type, layout): [DESIGN.md](DESIGN.md).
 
-Four pages:
+Four pages (installable on a phone, see [On a phone](#on-a-phone-installable-app)):
 - **Live** (home): the webcam picture with the virtual robot drawn on the real desk (AR), the 5 cm grid, a
   dimension line to the ash, a ring at every measurement; its caption line is the health of each part and the
   sensors. Beside it: what is happening, one action that follows the state (Clean now or Stop), the robot in
@@ -35,6 +35,36 @@ events, in a loop. Clean now and Stop do nothing useful there: there is no serve
 
 The server must run for live data (`python -m ashserver`, see [server/README.md](../server/README.md)). With
 `ASH_API_TOKEN` set, open the app once as `http://<host>:8000/?token=<token>`; this browser remembers it.
+
+## On a phone (installable app)
+
+The app is a PWA: a phone can install it to the home screen, where it opens full screen with its own icon, and it
+opens again with no network (the page and files come from a cache; the data never does: `/api` and `/ws` always go to
+the server). Files: `public/manifest.webmanifest` (name, colours, icons), `public/sw.js` (the service worker),
+`public/icons/` (made by `python web/scripts/make_icons.py`), registered in `src/main.tsx`.
+
+**Reach the server from the phone.** The server listens on `127.0.0.1` only. Pick one:
+
+| Way | Steps | Installable? |
+|---|---|---|
+| Same Wi-Fi | `ASH_API_TOKEN` first, then `ASH_HTTP_HOST` = the PC's Wi-Fi address; open `http://<address>:8000/?token=<token>` on the phone | no: a plain `http://` address is not a secure origin, so the browser shows the page but offers no Install |
+| Tailscale (also works away from home) | install Tailscale on the PC and the phone, then let Tailscale Serve put HTTPS in front of `127.0.0.1:8000` (the current command is in Tailscale's docs); keep `ASH_HTTP_HOST` at `127.0.0.1` | yes |
+| The AWS server (planned) | HTTPS and a token come with that move ([docs/system-design.md](../docs/system-design.md)) | yes |
+
+**Install.** Android (Chrome): menu, **Install app**. iPhone (Safari): **Share**, **Add to Home Screen**.
+The access token: an Android app shares Chrome's storage, so a `?token=` link used once is enough. An iPhone app has its
+own storage and no address bar: the first start shows a field, **This server needs an access token**. Type the token
+once; the app keeps it.
+
+**Rules for changing it.**
+- Never let the service worker cache `/api` or `/ws`: the server's data, job pictures and the token header must come from the
+  server. Only a navigation to `/` is "the page": a picture or `/docs` opened in a tab goes to the browser, or it would be
+  stored as the app page. `src/pwa.test.ts` runs the real `sw.js` with a fake cache and network and fails if any of this changes.
+- A new build needs no action: pages are fetched from the network first, and scripts have hashed names. To drop every cached
+  file anyway, change `VERSION` in `public/sw.js`.
+- Offline you get the pages you opened before (a page's script is cached when it first loads). `/models` and `/deck` files have no
+  hash, so after an update one visit can show the old file.
+- Service workers run only on HTTPS or `localhost`. A browser without one ignores `sw.js` and the app still works.
 
 ## How it is built
 

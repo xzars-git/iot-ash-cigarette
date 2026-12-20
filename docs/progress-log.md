@@ -868,3 +868,29 @@ this file is the diary of how it really went.
 - **Drift:** a failed write loses that one telemetry row or robot update; nothing retries it. Telemetry arrives every
   2 s, so the next one fills the gap. Review: inline (about 12 changed lines, one branch), no separate pass.
 - **Next:** the owner runs the laptop test and tells me the sweeps and time for a real patch.
+
+## 2026-12-20 · The app installs on a phone (PWA)
+
+- **Plan (owner):** a phone app; I recommended a PWA first (the web app already works at 375 px) and a Kotlin
+  Multiplatform companion later, if the goal is to learn mobile. The owner said yes to the PWA.
+- **Actual:** `public/manifest.webmanifest`, icons (`web/scripts/make_icons.py`: paper, ink ring, ember dot, 180 / 192 /
+  512 / maskable), tags in `index.html` (theme-color now the paper colour), `public/sw.js` registered from `main.tsx`
+  in a build over HTTPS or localhost. A token prompt (`TokenPrompt`, `authRequired` in the reducer) for an installed
+  iPhone app, which has no address bar for `?token=`. Docs: web README ("On a phone"), the Indonesian README (4.5).
+- **Review (pstack thermo-nuclear) found, and I fixed:** (1) a real leak path: any navigation was treated as the app page,
+  so opening `/api/jobs/3/photo.jpg` in a tab stored the private picture under `/` and showed it offline: now only a
+  navigation to `/`; (2) a failed cache write made the page fall back to a stale copy; (3) a 5xx did not fall back to the
+  kept page; (4) the background refresh had no `waitUntil` (iOS kills it); (5) activation deleted every cache on the
+  origin; (6) redirected replies could be cached; plus duplicate token code, a prompt with no hint for a refused token,
+  and a silent registration failure. Documented, not fixed: offline only has pages already opened; unhashed `/models`
+  and `/deck` files can be one visit stale; old hashed scripts stay until `VERSION` changes.
+- **Result:** 47 web tests (16 new). The browser pane cannot run service workers (even a one-line worker fails to
+  register there), so `src/pwa.test.ts` runs the real `sw.js` in a node vm with a fake cache and network. Checked by
+  mutation: removing each fix makes one test fail (navigation scope, 5xx fallback, cache-write errors, keep-alive,
+  cache prefix, redirect guard). The token prompt was checked against the real server with a token, at 800 px and
+  375 px, including the refused-token hint.
+- **Drift:** not verified on a real phone: Install, the home-screen icon, an offline reopen. Install needs HTTPS (a plain
+  `http://192.168...` link gets no Install button): the options are in the READMEs. `/ws` could not open in my check
+  because `websockets` is not installed on this PC (as noted on 2026-12-19).
+- **Next:** the owner sets up HTTPS (Tailscale Serve is the simplest) and installs it on the phone; then a Kotlin
+  companion app if they want the mobile skill.

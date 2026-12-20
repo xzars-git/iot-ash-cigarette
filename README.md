@@ -276,7 +276,22 @@ npm run build
 menyajikan folder itu di <http://127.0.0.1:8000/>. Tanpa hasil build, server hanya menyajikan API.
 Jalankan build lagi setelah setiap `git pull` yang mengubah `web/`.
 
-### 4.5 Menjalankan tes
+### 4.5 Memakai dari ponsel (aplikasi PWA)
+
+Aplikasi web dapat dipasang di layar utama ponsel dan terbuka layar penuh. Server hanya mendengarkan `127.0.0.1`, jadi
+pilih satu jalur:
+
+| Jalur | Langkah | Bisa dipasang? |
+|---|---|---|
+| Wi-Fi yang sama | isi `ASH_API_TOKEN`, ubah `ASH_HTTP_HOST` ke alamat Wi-Fi PC, buka `http://<alamat>:8000/?token=<token>` di ponsel | tidak: alamat `http://` biasa tidak aman bagi browser, jadi tombol Install tidak muncul |
+| Tailscale (juga dari luar rumah) | pasang Tailscale di PC dan ponsel, lalu pasang HTTPS di depan `127.0.0.1:8000` dengan Tailscale Serve (perintahnya ada di dokumentasi Tailscale) | ya |
+| Server di AWS | **(rencana)** | ya |
+
+Pasang: Android (Chrome) menu, **Install app**. iPhone (Safari) **Bagikan**, **Tambah ke Layar Utama**. Di iPhone, aplikasi
+yang terpasang punya penyimpanan sendiri, jadi saat pertama kali dibuka ia meminta token akses: ketik sekali. Detail:
+[web/README.md](web/README.md#on-a-phone-installable-app).
+
+### 4.6 Menjalankan tes
 
 | Bagian | Perintah | Folder |
 |---|---|---|
@@ -286,7 +301,7 @@ Jalankan build lagi setelah setiap `git pull` yang mengubah `web/`.
 
 Tes server tidak butuh broker, webcam, maupun robot. Tes alat ML butuh `pip install -e shared` lebih dulu.
 
-### 4.6 Tugas lain
+### 4.7 Tugas lain
 
 | Tugas | Perintah | Catatan |
 |---|---|---|
@@ -294,6 +309,7 @@ Tes server tidak butuh broker, webcam, maupun robot. Tes alat ML butuh `pip inst
 | Kalibrasi lensa baru | `python tools/calibrate.py <folder foto papan catur> --name c615-1080p` (dari `server/`) | lihat [server/README.md](server/README.md) |
 | Aplikasi anotasi | `python -m annotator` (dari `ml/tools/`) | foto mentah harus ada di `Dataset Cigarattes Ash/` |
 | Latih model | `python train.py ash-webcam` (dari `ml/tools/`) | butuh GPU dan foto dataset; lihat [ml/tools/README.md](ml/tools/README.md) |
+| Gambar ikon aplikasi | `python web/scripts/make_icons.py` | menulis `web/public/icons/*.png` |
 | Bangun ulang model 3D robot | `blender.exe --background --factory-startup --python models/robot/build_robot.py` | [models/robot/README.md](models/robot/README.md) |
 | Perbarui gambar Deck | `python ml/tools/deck_figures.py` | butuh dataset dan folder `runs/`, yang tidak ada di git |
 

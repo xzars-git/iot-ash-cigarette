@@ -21,6 +21,7 @@ export interface StoryLine {
 
 export interface LiveState extends SceneState {
   connected: boolean; // the /ws stream is open
+  authRequired: boolean; // the server answered 401: it needs an access token this browser does not have
   status: Status | null; // the last /api/status reply (broker, vision, robots)
   mission: MissionSnapshot | null;
   sim: boolean;
@@ -35,13 +36,14 @@ export interface LiveState extends SceneState {
 }
 
 export const initialState: LiveState = {
-  connected: false, status: null, mission: null, sim: false, robotState: null, telemetry: [], observation: null,
+  connected: false, authRequired: false, status: null, mission: null, sim: false, robotState: null, telemetry: [], observation: null,
   ash: [], pose: null, jobs: [], alerts: [], story: [], ...initialScene,
 };
 
 export type Action =
   | { kind: "connection"; connected: boolean }
   | { kind: "status"; status: Status }
+  | { kind: "unauthorized" }
   | { kind: "jobs"; jobs: Job[] }
   | { kind: "alerts"; alerts: Alert[] }
   | { kind: "telemetry"; rows: TelemetryRow[] }
@@ -53,9 +55,11 @@ export function reduce(state: LiveState, action: Action): LiveState {
       return { ...state, connected: action.connected };
     case "status": {
       const robot = action.status.robots.find((r) => r.online) ?? action.status.robots[0];
-      return { ...state, status: action.status, mission: action.status.mission, sim: action.status.sim,
+      return { ...state, authRequired: false, status: action.status, mission: action.status.mission, sim: action.status.sim,
         robotState: robot?.state ?? state.robotState };
     }
+    case "unauthorized":
+      return state.authRequired ? state : { ...state, authRequired: true };
     case "jobs":
       return { ...state, jobs: action.jobs };
     case "alerts":

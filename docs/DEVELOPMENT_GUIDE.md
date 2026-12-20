@@ -40,6 +40,7 @@ Kolom **Keadaan**: `jalan` berarti ada kode dan tes; `rencana` berarti belum ada
 | Halaman **Records**: pekerjaan dengan foto sebelum, peringatan | `pages/Records.tsx` | jalan |
 | Halaman **Deck**: slide wawancara | `pages/Deck.tsx`, `deck/` | jalan |
 | Mode `?demo` tanpa server | `web/src/demo/` | jalan |
+| Aplikasi PWA di ponsel: manifest, ikon, service worker, isian token | `web/public/`, `web/src/components/TokenPrompt.tsx` | jalan |
 | Aplikasi anotasi, dedupe, pelatihan, live demo | `ml/tools/` | jalan |
 | Model 3D robot dan dunia dari skrip Blender | `models/` | jalan |
 | Firmware robot (FreeRTOS: keselamatan, gerak, komunikasi, sensor) | `firmware/` | **rencana** |

@@ -74,4 +74,14 @@ describe("what the 3D view needs", () => {
     expect(state.messages[0]).toMatchObject({ topic: "ashbot/sim-1/cmd/goto", direction: "down" });
     expect(state.transitions[0]).toMatchObject({ from: "LOCATING", to: "DRIVING" });
   });
+
+  it("asks for a token after a 401 and stops asking once the server answers", () => {
+    let state = reduce(initialState, { kind: "unauthorized" });
+    expect(state.authRequired).toBe(true);
+    expect(reduce(state, { kind: "unauthorized" })).toBe(state); // same object: no needless redraw
+    state = reduce(state, { kind: "status", status: { server_time: 1, broker: { connected: true, error: "" },
+      vision: { ok: true, reason: "" }, mission: { phase: "IDLE", reason: "", job_id: null, robot_id: null, steps: 0 },
+      sim: false, robots: [] } as Status });
+    expect(state.authRequired).toBe(false);
+  });
 });

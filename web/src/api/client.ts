@@ -11,12 +11,21 @@ const TOKEN_KEY = "ashToken";
 
 /** The API token: from ?token= (then remembered), or the remembered one, or "" (no token). */
 export function apiToken(): string {
+  const fromUrl = new URLSearchParams(window.location.search).get("token");
+  if (fromUrl) saveToken(fromUrl);
   try {
-    const fromUrl = new URLSearchParams(window.location.search).get("token");
-    if (fromUrl) localStorage.setItem(TOKEN_KEY, fromUrl);
     return localStorage.getItem(TOKEN_KEY) ?? "";
   } catch {
     return ""; // storage blocked (private window): only an open server works then
+  }
+}
+
+/** Remember a token, from a ?token= link or typed into the app (an installed iPhone app has no address bar to open a link). */
+export function saveToken(token: string): void {
+  try {
+    localStorage.setItem(TOKEN_KEY, token.trim());
+  } catch {
+    // storage blocked: nowhere to keep it
   }
 }
 

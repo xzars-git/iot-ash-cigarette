@@ -6,6 +6,7 @@
  */
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useLive } from "./api/useLive";
+import { TokenPrompt } from "./components/TokenPrompt";
 import { Records } from "./pages/Records";
 
 const Live = lazy(() => import("./pages/Live"));
@@ -43,6 +44,7 @@ export function App() {
           <span>{state.connected ? "Live" : "Connecting"}{state.sim && <span className="sim-note">, simulated robot</span>}</span>
         </span>
       </header>
+      {state.authRequired && <TokenPrompt />}
       <main className={`page-${page}`}>
         <Suspense fallback={<div className="loading" role="status">Loading the 3D view</div>}>
           {page === "live" && <Live state={state} refresh={() => void refresh()} />}

@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useReducer } from "react";
 import { isDemo, playDemo } from "../demo/player";
 import { initialState, reduce } from "../state/live";
-import { apiToken, getAlerts, getJobs, getStatus, getTelemetry } from "./client";
+import { ApiError, apiToken, getAlerts, getJobs, getStatus, getTelemetry } from "./client";
 import type { LiveEvent } from "./types";
 
 const RECONNECT_MS = [1000, 2000, 5000, 10000]; // stays at the last step while the server is down
@@ -18,6 +18,12 @@ const TELEMETRY_HISTORY_S = 600;
 
 export function useLive() {
   const [state, dispatch] = useReducer(reduce, initialState);
+
+  /** A failed REST call. 401: the server needs a token this browser lacks, so the app asks for it. Anything else means the
+   * server is down or restarting: nothing to show, and the socket's reconnect calls refresh again. */
+  const reportIfUnauthorized = useCallback((error: unknown) => {
+    if (error instanceof ApiError && error.status === 401) dispatch({ kind: "unauthorized" });
+  }, []);
 
   /** Reload everything REST gives; called on (re)connect and after a command. Failures wait for the next try. */
   const refresh = useCallback(async () => {
@@ -31,10 +37,10 @@ export function useLive() {
         const rows = await getTelemetry(robot.id, status.server_time - TELEMETRY_HISTORY_S);
         dispatch({ kind: "telemetry", rows });
       }
-    } catch {
-      // the server is down or restarting: the socket's reconnect calls refresh again
+    } catch (error) {
+      reportIfUnauthorized(error);
     }
-  }, []);
+  }, [reportIfUnauthorized]);
 
   useEffect(() => {
     if (isDemo()) return playDemo(dispatch); // ?demo: a scripted job, no server (demo/script.ts)
@@ -63,7 +69,7 @@ export function useLive() {
 
     void refresh(); // at once, not only on connect: the REST data must show even when /ws is blocked or down
     connect();
-    const poll = window.setInterval(() => getStatus().then((status) => dispatch({ kind: "status", status }), () => {}),
+    const poll = window.setInterval(() => getStatus().then((status) => dispatch({ kind: "status", status }), reportIfUnauthorized),
       STATUS_POLL_MS);
     return () => {
       closed = true;
@@ -71,7 +77,7 @@ export function useLive() {
       window.clearInterval(poll);
       socket?.close();
     };
-  }, [refresh]);
+  }, [refresh, reportIfUnauthorized]);
 
   return { state, refresh };
 }
