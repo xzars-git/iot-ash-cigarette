@@ -4,6 +4,7 @@ Modules:
     camera.py    Camera: reader thread, newest frame only, start checks (size, fps, black)
     detect.py    Detector: YOLO run 5 → ash outlines (loads torch only when created)
     localize.py  lens calibration, MarkerFinder (robot pose), desk_point, steer
+    coverage.py  Target, cover_points, plan_target: the brush spots that clean a whole patch
     service.py   VisionService: measure() (live) / observe() (two frames) → Observation, targets in cm
     __main__.py  CLI: --probe the camera indexes, measure once live or on a --photo
 

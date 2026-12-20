@@ -1,6 +1,6 @@
 /**
  * What is drawn over the webcam picture, in the desk's own place: the 5 cm grid around the marker, a ring on each
- * ash patch (dim once swept), the swept spots, a dimension line from the robot to the ash it is heading for, and a
+ * spot the brush must visit (a patch is several; dim once swept), the swept spots, a dimension line from the robot to the ash it is heading for, and a
  * ring that spreads from the marker each time the server measures. In simulation, the virtual robot drives on it.
  * Without a picture (demo mode) the desk itself is drawn, so the view is never empty.
  *
@@ -67,14 +67,15 @@ function DeskGrid() {
   );
 }
 
+/** One spot the brush must visit. A patch is several of them, so a small ring with no label: the picture's thin
+    outline is the patch, these rings are the sweeps still to do (grey once swept). */
 function AshRing({ point }: { point: AshPoint }) {
   return (
     <group position={deskToWorld(point.x, point.y, 0.02)}>
       <mesh rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[0.3, 0.38, 40]} />
-        <meshBasicMaterial color={point.cleaned ? "#a0978d" : COLORS.accent} transparent opacity={point.cleaned ? 0.5 : 0.95} />
+        <ringGeometry args={[0.16, 0.24, 32]} />
+        <meshBasicMaterial color={point.cleaned ? "#a0978d" : COLORS.accent} transparent opacity={point.cleaned ? 0.45 : 0.95} />
       </mesh>
-      <Label at={[0, 0.55, 0]} small>{point.cleaned ? "swept" : `ash ${Math.round(point.conf * 100)}%`}</Label>
     </group>
   );
 }

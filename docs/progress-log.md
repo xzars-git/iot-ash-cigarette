@@ -760,3 +760,28 @@ this file is the diary of how it really went.
 - **Drift:** at 800 × 600 the field slides need a scroll in the figure (flow + 4 attempts); at 1080 px they should
   fit, but this is not checked on the owner's screen.
 - **Next:** the owner reads slides 3-5 and 16-21 once.
+
+## 2026-12-20 · The robot cleans the whole patch, not just its centre
+
+- **Plan (owner, from the AR view):** the robot only went to the thick ring (a patch's centre) and swept there; it
+  should clean the whole outline, from the near edge to the sides and the far edge.
+- **Actual:** the cause was two things: a patch was one target at its centroid, and the simulation counted the whole
+  patch as cleaned once that point was swept. New `vision/coverage.py`: `cover_points` lays a grid over the outline
+  plus half a step beyond its rim, then adds a spot wherever a 1 cm sample of the patch is still out of reach, so any
+  shape is covered (square, lumpy, thin L are tests). `plan_target` picks the nearest reachable spot. `Target` stays
+  one per patch (so "ash found / left" still counts patches) but now carries `cover`, all the spots left.
+  `SimVision` removes swept spots per spot, so a patch stays a target until every spot is swept; the real service
+  plans again from the remaining outline after every sweep. The pstack review found the sweep landed up to 3 cm
+  off its spot, which broke the grid's overlap: `REACH_CM` 15 → 12.5 and `FACE_DEG` 15 → 5, so a sweep lands within
+  1.2 cm (`LANDING_ERROR_CM`), and the spacing is derived from that (5.4 cm). Brush radius moved to
+  `mission/rules.py`; `MAX_STEPS` 40 → 200. The AR view draws a small ring per spot, grey once swept, no label.
+- **Result:** 98 server tests (10 new or changed: guarantee for 3 shapes, nearest-first, under-chassis, a wide patch
+  stays a target until all spots are swept, a full job on a wide patch, a drive-first steering case); 30 web tests,
+  tsc clean. A scripted job on two patches like the screenshot (40 + 12 spots): 51 sweeps, 105 commands, desk
+  clean; planning a patch takes ~5 ms.
+- **Drift:** (1) the first version aimed the sweep from up to 15 cm away; the review caught that the planned spot
+  and the real landing differed by 3 cm. (2) Ash nearer than 7 cm to the robot (under its chassis) cannot be swept,
+  as the robot cannot reverse. It used to loop until the step cap and abort; now it is never chosen, and stays in
+  the list for when the robot has moved. (3) A job on a big patch is ~50 sweeps: slow on the real robot. The knobs
+  are `BRUSH_RADIUS_CM` (measure the real brush) and `FACE_DEG`. Not checked on the real webcam yet.
+- **Next:** the owner runs it on the laptop with the marker fully in the picture and reports sweeps and time.

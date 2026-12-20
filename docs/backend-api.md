@@ -82,7 +82,7 @@ To poll for new data, send the `ts` of the last row you have as the next `since`
 | GET | `/api/jobs?limit=20` | `{"jobs": [...]}` newest first: `id, robot_id, trigger, started, ended, result, reason, ash_found, ash_left, sweeps, has_photo` |
 | GET | `/api/jobs/{id}/photo.jpg` | the job's "before" picture (webcam at its first good measurement, ash outlined, 640 px). `404` when it has none |
 | GET | `/api/alerts?limit=20` | `{"alerts": [{"id", "ts", "text"}]}` newest first (every job that did not end `done`) |
-| GET | `/api/map` | simulation only: `{"sim": true, "x", "y", "heading", "swept": [[x, y]], "ash": [{"x", "y", "conf", "cleaned"}]}` (desk cm); `{"sim": false}` otherwise |
+| GET | `/api/map` | simulation only: `{"sim": true, "x", "y", "heading", "swept": [[x, y]], "ash": [{"x", "y", "conf", "cleaned"}]}` (desk cm; `ash` is every spot the brush must visit, a patch has several); `{"sim": false}` otherwise |
 | POST | `/api/sim/reset` | simulation only, between jobs: robot back on the marker, nothing swept |
 | GET | `/api/frame.jpg?width=960` | the webcam's newest picture with the last measurement's ash outlines (JPEG, not cached), scaled to `width` (160 to 3840) when given. `503` with the reason when vision is not ready or no picture came yet |
 | GET | `/api/camera` | for the AR view: `{"size": [w, h], "k": [fx, fy, cx, cy], "rotation": [9 numbers, row by row], "tvec": [x, y, z], "roof_mm"}`: the lens in pixels and the marker's pose (marker → webcam, mm), from the newest picture or else the last measurement. `503` "vision not ready: …" or "marker not seen yet" |
@@ -98,7 +98,7 @@ Commands go to the mission, never straight to MQTT, so its safety rules always a
 |---|---|---|
 | `flow` | `source`, `target`, `label`, optional `robot`, `payload` | a message moves between two system parts (below) |
 | `state` | `previous`, `phase`, `reason`, `job_id`, `robot_id`, `steps` | every mission change |
-| `observation` | `still`, `marker_seen`, `reason`, `patches`, `targets` [`forward_cm, left_cm, turn_deg, dist_cm, conf`] | each measurement |
+| `observation` | `still`, `marker_seen`, `reason`, `patches`, `targets` [`forward_cm, left_cm, turn_deg, dist_cm, conf, cover`] (one per patch, aimed at its nearest spot to sweep; `cover` = all its spots left, `[forward, left]` from the robot) | each measurement |
 | `job` | `id`, `robot`, `result` (`null` while running), `reason`; at the end also `ash_found`, `ash_left`, `sweeps`, `has_photo` | job start and end |
 | `alert` | `text` | a job aborted or stopped |
 | `world` | as `/api/map` | simulation: after each measurement and a reset |

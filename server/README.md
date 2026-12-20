@@ -66,6 +66,7 @@ No broker, camera or robot needed: contract vs YAML, message decoding, the missi
 | `tools/fake_robot.py` | plays the robot per the contract (telemetry only), prints `FAILSAFE` like the firmware's heartbeat check |
 | `ashserver/vision/camera.py` | webcam reader thread (newest frame only) + start checks: calibration size, 15+ new fps, not black, not frozen |
 | `ashserver/vision/detect.py` | YOLO run 5 → ash outlines (torch loads only when vision is on) |
+| `ashserver/vision/coverage.py` | `cover_points` (brush-sized grid over a patch outline) and `plan_target` (nearest reachable spot): the robot cleans a whole patch, rim included, not just its centre |
 | `ashserver/vision/service.py` | `VisionService.measure()` → `Observation`: still?, marker seen?, ash targets in cm (nearest first) |
 | `ashserver/vision/__init__.py`, `__main__.py` | `Vision` (what the server holds, or why it is off) and the CLI |
 | `ashserver/vision/localize.py` | marker pose (ArUco ID 7, solvePnP), pixel → desk point from the robot (mm), `steer` → turn / distance |

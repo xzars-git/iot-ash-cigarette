@@ -73,9 +73,10 @@ export interface Target {
   turn_deg: number;
   dist_cm: number;
   conf: number;
+  cover: [number, number][]; // every spot of the patch still to sweep, from the robot (the target is the nearest)
 }
 
-/** Simulation: an ash point on the desk (desk frame = the paper marker, cm). */
+/** Simulation: one spot the brush must visit on the desk (desk frame = the paper marker, cm); a patch has several. */
 export interface AshPoint {
   x: number;
   y: number;

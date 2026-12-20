@@ -13,17 +13,20 @@ from ashserver.sim.robot import SimRobot
 from ashserver.sim.vision import SimVision
 from ashserver.sim.world import World
 from ashserver.store.db import Store
-from ashserver.vision.service import Observation, Target
+from ashserver.vision.coverage import Target
+from ashserver.vision.service import Observation
 
 
 class StillCamera:
-    """The real measurement as the sim sees it: ash at fixed desk points (cm from the paper marker)."""
+    """The real measurement as the sim sees it: patches at fixed desk spots (cm from the paper marker). A patch is a
+    tuple of spots; a bare (x, y) is a one-spot patch. The first spot stands for the patch's target."""
 
     def __init__(self, *points):
         self.points = points
 
     async def measure_async(self):
-        targets = tuple(Target(x, y, 0.0, 0.0, 0.9) for x, y in self.points)
+        patches = [p if isinstance(p[0], tuple) else (p,) for p in self.points]
+        targets = tuple(Target(*spots[0], 0.0, 0.0, 0.9, spots) for spots in patches)
         return Observation(time.time(), True, True, targets, (), "")   # the mission clocks acks from ts
 
 
@@ -66,14 +69,40 @@ class SimVisionTest(unittest.IsolatedAsyncioTestCase):
         self.assertAlmostEqual(left_over.dist_cm, (16 ** 2 + 20 ** 2) ** 0.5, places=3)
 
 
+PATCH = ((30.0, 0.0), (30.0, 7.0), (30.0, -7.0), (37.0, 0.0))   # one wide patch: four spots to sweep
+
+
+class WidePatchTest(unittest.IsolatedAsyncioTestCase):
+    async def test_a_patch_stays_a_target_until_every_spot_is_swept(self):
+        world = World()
+        vision = SimVision(StillCamera(PATCH), world, Hub())
+        for spot in PATCH[:-1]:
+            (target,) = (await vision.measure_async()).targets   # still one patch, whatever is swept of it
+            world.swept.append(spot)
+        (target,) = (await vision.measure_async()).targets
+        self.assertEqual((target.forward_cm, target.left_cm), (37.0, 0.0))
+        world.swept.append((37.0, 0.0))
+        self.assertEqual((await vision.measure_async()).targets, ())
+
+    async def test_the_map_lists_every_spot_with_its_own_cleaned_flag(self):
+        world = World()
+        world.swept.append((30.0, 0.0))
+        vision = SimVision(StillCamera(PATCH), world, Hub())
+        await vision.measure_async()
+        flags = {(p["x"], p["y"]): p["cleaned"] for p in vision.snapshot()["ash"]}
+        self.assertTrue(flags[(30.0, 0.0)])
+        self.assertFalse(flags[(37.0, 0.0)])
+
+
 class FullJobTest(unittest.IsolatedAsyncioTestCase):
-    async def test_a_simulated_job_cleans_the_ash_and_ends_done(self):
+    async def run_job(self, *ash):
+        """One job against ash from StillCamera, with the real runner → (the stored job, the world, the store)."""
         store, hub, world = Store(":memory:"), Hub(), World()
         robot = SimRobot(world, hub, speed_cm_s=1000, turn_deg_s=10000, sweep_s=0.01, frame_s=0.001)
         async def photo():
             return b"before"
 
-        runner = Runner(store, hub, FakeLink(robot), SimVision(StillCamera((30.0, 10.0)), world, hub).measure_async,
+        runner = Runner(store, hub, FakeLink(robot), SimVision(StillCamera(*ash), world, hub).measure_async,
                         photo)
 
         async def publish(suffix, message):
@@ -88,6 +117,15 @@ class FullJobTest(unittest.IsolatedAsyncioTestCase):
                 if store.jobs() and store.jobs()[0]["result"] and runner.job_id is None:   # cleared after the last event
                     break
             (job,) = store.jobs()
+            return job, world, store
+        finally:
+            task.cancel()
+
+
+
+    async def test_a_simulated_job_cleans_the_ash_and_ends_done(self):
+        job, world, store = await self.run_job((30.0, 10.0))
+        try:
             self.assertEqual((job["result"], job["reason"]), ("done", "desk clean"))
             self.assertTrue(world.is_swept(30.0, 10.0))
             self.assertEqual((job["ash_found"], job["ash_left"], job["sweeps"]), (1, 0, 1))
@@ -97,7 +135,15 @@ class FullJobTest(unittest.IsolatedAsyncioTestCase):
             self.assertIn("SWEEPING", phases)
             self.assertEqual(phases[-1], "IDLE")
         finally:
-            task.cancel()
+            store.close()
+
+    async def test_a_wide_patch_is_swept_spot_by_spot_until_all_of_it_is_clean(self):
+        job, world, store = await self.run_job(PATCH)
+        try:
+            self.assertEqual((job["result"], job["ash_found"], job["ash_left"]), ("done", 1, 0))
+            self.assertGreaterEqual(job["sweeps"], 3)   # one sweep is no longer enough: the rim has to be swept too
+            self.assertTrue(all(world.is_swept(x, y) for x, y in PATCH))
+        finally:
             store.close()
 
 

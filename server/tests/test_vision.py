@@ -65,6 +65,12 @@ class ObserveTest(unittest.TestCase):
         seen = measure(marker_frame(), marker_frame(), [(far, 0.9), (ash_outline(), 0.5)])
         self.assertLess(seen.targets[0].dist_cm, seen.targets[1].dist_cm)
 
+    def test_a_wide_patch_is_one_target_with_several_spots_to_sweep(self):
+        wide = np.float32([[0, 0], [150, 0], [150, 150], [0, 150]]) + ash_outline().min(axis=0) - 70
+        (target,) = measure(marker_frame(), marker_frame(), [(wide, 0.8)]).targets
+        self.assertGreater(len(target.cover), 1)
+        self.assertIn((target.forward_cm, target.left_cm), target.cover)   # the target is one of its own spots
+
     def test_no_marker_keeps_the_patches_but_gives_no_targets(self):
         blank = np.full_like(marker_frame(), 150)
         seen = measure(blank, blank, [(ash_outline(), 0.8)])

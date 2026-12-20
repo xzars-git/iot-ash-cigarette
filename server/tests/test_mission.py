@@ -8,7 +8,8 @@ from ashserver import contracts
 from ashserver.mission import rules
 from ashserver.mission.machine import (Acked, BeginJob, CleanNow, EndJob, Measure, Measured, Mission, RobotProblem,
                                        Send, StopPressed, Tick, step)
-from ashserver.vision.service import Observation, Target
+from ashserver.vision.coverage import Target
+from ashserver.vision.service import Observation
 
 
 def observation(ts, *targets, reason=""):
@@ -17,7 +18,7 @@ def observation(ts, *targets, reason=""):
 
 
 def target(turn_deg=0.0, dist_cm=30.0):
-    return Target(dist_cm, 0.0, turn_deg, dist_cm, 0.9)
+    return Target(dist_cm, 0.0, turn_deg, dist_cm, 0.9, ((dist_cm, 0.0),))
 
 
 def sent(effects):
@@ -63,16 +64,22 @@ class SteeringTest(unittest.TestCase):
         self.assertAlmostEqual(sent(effects)[1].dist_cm, 20 - rules.SWEEP_AT_CM)
 
     def test_ash_at_the_dustpan_and_facing_sweeps(self):
-        mission, effects = step(locating(), Measured(observation(1.0, target(turn_deg=5, dist_cm=15))))
+        mission, effects = step(locating(), Measured(observation(1.0, target(turn_deg=rules.FACE_DEG - 1, dist_cm=rules.REACH_CM))))
         self.assertEqual(mission.phase, "SWEEPING")
         self.assertEqual(sent(effects)[0], "cmd/sweep")
+
+    def test_ash_a_little_past_the_dustpan_is_driven_to_first_so_the_sweep_lands_on_it(self):
+        _, effects = step(locating(), Measured(observation(1.0, target(dist_cm=14))))
+        suffix, goto = sent(effects)
+        self.assertEqual(suffix, "cmd/goto")
+        self.assertAlmostEqual(goto.dist_cm, 14 - rules.SWEEP_AT_CM)
 
     def test_ash_not_yet_at_the_dustpan_drives_on(self):
         _, effects = step(locating(), Measured(observation(1.0, target(dist_cm=19))))
         self.assertEqual(sent(effects)[0], "cmd/goto")
 
     def test_reached_but_not_facing_turns_in_place(self):
-        _, effects = step(locating(), Measured(observation(1.0, target(turn_deg=60, dist_cm=14))))
+        _, effects = step(locating(), Measured(observation(1.0, target(turn_deg=60, dist_cm=rules.SWEEP_AT_CM))))
         suffix, goto = sent(effects)
         self.assertEqual((suffix, goto.turn_deg, goto.dist_cm), ("cmd/goto", 60, 0))
 

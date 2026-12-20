@@ -60,6 +60,7 @@ export function SweptSpots({ swept, opacity }: { swept: [number, number][]; opac
   );
 }
 
+/** One spot of ash. A patch is several (the server plans the sweeps spot by spot), so no label on each. */
 function Ash({ point }: { point: AshPoint }) {
   const [x, , z] = deskToWorld(point.x, point.y);
   return (
@@ -71,9 +72,6 @@ function Ash({ point }: { point: AshPoint }) {
           <meshStandardMaterial color={COLORS.ash} transparent opacity={point.cleaned ? 0.12 : 1} />
         </mesh>
       ))}
-      <Label at={[0, 0.5, 0]} small>
-        {point.cleaned ? "swept" : `ash ${Math.round(point.conf * 100)}%`}
-      </Label>
     </group>
   );
 }

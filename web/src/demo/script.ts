@@ -20,7 +20,7 @@ const DRIVE_CM_S = 5;
 const FRAME_MS = 100;
 // server/ashserver/mission/rules.py, from the turning centre: the ash is swept just past the dustpan lip
 const SWEEP_AT_CM = 12;
-const REACH_CM = 15;
+const REACH_CM = 12.5;
 
 /** Builds the timeline step by step; `t` only moves forward, so items come out sorted. */
 class Timeline {
@@ -64,7 +64,7 @@ class Timeline {
     const dx = ASH.x - this.pose.x, dy = ASH.y - this.pose.y;
     const forward = dx * Math.cos(h) + dy * Math.sin(h), left = -dx * Math.sin(h) + dy * Math.cos(h);
     const targets = cleaned ? [] : [{ forward_cm: forward, left_cm: left, turn_deg: (Math.atan2(left, forward) * 180) / Math.PI,
-      dist_cm: Math.hypot(forward, left), conf: 0.81 }];
+      dist_cm: Math.hypot(forward, left), conf: 0.81, cover: [[forward, left] as [number, number]] }];
     this.add({ type: "world", ts: this.t / 1000, ...this.pose, swept: [...this.swept],
       ash: [{ x: ASH.x, y: ASH.y, conf: 0.81, cleaned }] });
     this.add({ type: "observation", ts: this.t / 1000, still: true, marker_seen: true, reason: "", patches: 1, targets });

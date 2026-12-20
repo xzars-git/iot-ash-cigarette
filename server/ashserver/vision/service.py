@@ -16,24 +16,13 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
-import cv2
-import numpy as np
 from ashvision.scene import change_fraction, small_gray
 
-from .localize import MarkerFinder, desk_point, steer
+from .coverage import cover_points, plan_target
+from .localize import MarkerFinder, desk_point
 
 STILL_GAP_S = 0.5    # long enough for a moving hand to change the picture, short enough not to slow a job
 MOTION = 0.01        # share of changed pixels that counts as moving: the live demo's tested default
-
-
-@dataclass(frozen=True)
-class Target:
-    """One ash patch as the robot needs it: where it is from the robot, and the turn-then-drive to reach it."""
-    forward_cm: float
-    left_cm: float
-    turn_deg: float
-    dist_cm: float
-    conf: float
 
 
 @dataclass(frozen=True)
@@ -100,25 +89,35 @@ class VisionService:
         return await asyncio.get_running_loop().run_in_executor(self.worker, self.marker_pose)
 
     def _targets(self, patches, pose):
-        """Every patch that lands on the desk, as a Target, nearest first; none without the marker (no robot)."""
+        """Every patch that lands on the desk, as a Target on its nearest spot to sweep, nearest first; none without
+        the marker (no robot). An outline needs 3 desk points to have an area; fewer falls back to its centre."""
         if pose is None:
             return ()
         targets = []
         for points, conf in patches:
-            point = desk_point(centroid(points), pose, self.finder.calibration, self.roof_height_mm,
-                               self.marker_offset_mm)
-            if point is not None:   # None: the pixel's ray misses the desk (above the horizon)
-                turn_deg, dist_cm = steer(*point)
-                targets.append(Target(point[0] / 10, point[1] / 10, turn_deg, dist_cm, conf))
+            outline = [self._desk_cm(point, pose) for point in _thinned(points)]
+            outline = [point for point in outline if point is not None]   # None: that pixel's ray misses the desk
+            if not outline:
+                continue
+            cover = cover_points(outline) if len(outline) >= 3 else tuple(outline[:1])
+            target = plan_target(cover, conf)
+            if target:
+                targets.append(target)
         return tuple(sorted(targets, key=lambda t: t.dist_cm))
+
+    def _desk_cm(self, pixel, pose):
+        """One pixel on the desk → (forward_cm, left_cm) from the robot, or None above the horizon."""
+        point = desk_point(pixel, pose, self.finder.calibration, self.roof_height_mm, self.marker_offset_mm)
+        return None if point is None else (point[0] / 10, point[1] / 10)
 
     def close(self):
         self.worker.shutdown(wait=True)
 
 
-def centroid(points):
-    """Centre of an outline in pixels. Ash is flat, so its centre lies on the desk plane, where desk_point aims."""
-    moments = cv2.moments(np.asarray(points, np.float32))
-    if moments["m00"] == 0:
-        return tuple(np.mean(points, axis=0))   # a degenerate (zero-area) outline: its mean point
-    return moments["m10"] / moments["m00"], moments["m01"] / moments["m00"]
+OUTLINE_POINTS = 48   # a model outline has hundreds of points; 48 keep the shape of a 30 cm patch to ~1 cm
+
+
+def _thinned(points, most=OUTLINE_POINTS):
+    """At most `most` evenly spaced outline points (the last one may be left out: it sits next to the first)."""
+    step = max(len(points) // most, 1)
+    return [tuple(point) for point in points[::step]]
