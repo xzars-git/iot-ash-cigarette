@@ -40,6 +40,7 @@ Kolom **Keadaan**: `jalan` berarti ada kode dan tes; `rencana` berarti belum ada
 | Halaman **Records**: pekerjaan dengan foto sebelum, peringatan | `pages/Records.tsx` | jalan |
 | Halaman **Deck**: slide wawancara | `pages/Deck.tsx`, `deck/` | jalan |
 | Mode `?demo` tanpa server | `web/src/demo/` | jalan |
+| Halaman Insights: riwayat pekerjaan menjadi angka (tingkat selesai, abu dibersihkan per hari, waktu per sapuan, baterai per pekerjaan, udara per jam) | `server/ashserver/store/insights.py`, `store/db.py`, `api/routes.py` (`/api/insights`), `web/src/pages/Insights.tsx` | jalan |
 | Cek foto meja dari ponsel: model abu yang sama memeriksa satu foto, lalu **Start cleaning** | `server/ashserver/vision/photo.py`, `api/routes.py` (`/api/check`), `web/src/components/DeskCheck.tsx` | jalan |
 | Aplikasi PWA di ponsel: manifest, ikon, service worker, isian token | `web/public/`, `web/src/components/TokenPrompt.tsx` | jalan |
 | Aplikasi anotasi, dedupe, pelatihan, live demo | `ml/tools/` | jalan |
@@ -52,7 +53,7 @@ Kolom **Keadaan**: `jalan` berarti ada kode dan tes; `rencana` berarti belum ada
 
 Semua rute ada di `server/ashserver/api/routes.py`, di bawah awalan `/api`. Setiap rute meminta token bila
 `ASH_API_TOKEN` diisi (`Authorization: Bearer <token>`). Perintah ini menghitung rute: `grep -c "@router" server/ashserver/api/routes.py`
-(12 rute REST).
+(13 rute REST).
 
 | Metode | Path | Parameter | Jawaban sukses | Galat |
 |---|---|---|---|---|
@@ -63,6 +64,7 @@ Semua rute ada di `server/ashserver/api/routes.py`, di bawah awalan `/api`. Seti
 | POST | `/api/check` | badan: foto JPEG atau PNG | `{"ash", "patches", "best_conf", "photo"}`: foto dengan garis abu, base64 | 409: vision belum siap, pekerjaan berjalan, foto lain sedang dicek; 400: kosong, tak terbaca, terlalu kecil; 413: lebih dari 8 MB atau 50 megapiksel |
 | GET | `/api/jobs/{job_id}/photo.jpg` | | JPEG foto sebelum | 404 bila tidak ada foto |
 | POST | `/api/stop` | | 202 `{"accepted": true}` | 409 bila tidak ada robot online |
+| GET | `/api/insights` | `source` `all` (bawaan), `real` atau `sim`; `days` 1 sampai 365 (30); `tz` detik dari UTC | angka riwayat: `jobs`, `ash`, `speed`, `by_trigger`, `failures`, `per_day`, `battery`, `air` | 401, 422 |
 | GET | `/api/alerts` | `limit` 1 sampai 500 | `{"alerts"}` terbaru dahulu | 401, 422 |
 | GET | `/api/frame.jpg` | `width` 160 sampai 3840 | JPEG gambar webcam dengan garis bercak, tidak di-cache | 503: vision belum siap, belum ada gambar |
 | GET | `/api/camera` | | `size`, `k`, `rotation`, `tvec`, `roof_mm` | 503: vision belum siap, marker belum terlihat |
@@ -121,7 +123,7 @@ Variabel lingkungan `ASH_*` ada di [README.md](../README.md#35-konfigurasi-lingk
 
 ### 1.6 Peta tes
 
-Perintah: `ls server/tests | grep -c "^test_"` dan `find web/src -name "*.test.ts"` (server: 115 tes dalam 15 berkas; web: 51 tes dalam 9 berkas).
+Perintah: `ls server/tests | grep -c "^test_"` dan `find web/src -name "*.test.ts"` (server: 147 tes dalam 16 berkas; web: 63 tes dalam 10 berkas).
 
 | Area | Berkas tes | Memeriksa |
 |---|---|---|

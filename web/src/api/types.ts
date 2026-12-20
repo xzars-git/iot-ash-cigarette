@@ -66,6 +66,29 @@ export interface Alert {
   text: string;
 }
 
+export type InsightsSource = "all" | "real" | "sim";
+
+/** One hour of the day in the viewer's zone: the average raw gas reading, or null when no reading fell in it. */
+export interface AirHour {
+  hour: number;
+  gas: number | null;
+  n: number;
+}
+
+/** GET /api/insights: the history as numbers (server/ashserver/store/insights.py). A ratio is null when there is nothing to divide by. */
+export interface Insights {
+  source: InsightsSource;
+  days: number;
+  jobs: { total: number; done: number; stopped: number; aborted: number; success_rate: number | null };
+  ash: { found: number; cleaned: number; left: number; clean_rate: number | null }; // ash patches
+  speed: { s_per_sweep: number | null; avg_job_s: number | null };
+  by_trigger: Record<string, number>; // manual, phone
+  failures: { reason: string; count: number }[]; // aborted jobs only, the most common first
+  per_day: { day: string; jobs: number; cleaned: number }[]; // oldest first, ends today, empty days are zeros
+  battery: { avg_drop_v: number | null; jobs: number };
+  air: AirHour[]; // always 24 entries
+}
+
 /** An ash patch as the robot needs it: from the robot, in cm. */
 export interface Target {
   forward_cm: number;

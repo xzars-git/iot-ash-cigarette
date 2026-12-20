@@ -988,3 +988,24 @@ this file is the diary of how it really went.
   window shares the same layout.
 - **Next:** the owner tries it on the phone. Open: an idle camera mode (the webcam runs 24/7 now), and an insights page
   built from the Records data.
+
+## 2026-12-20 · The Insights page
+
+- **Plan (owner):** "the app has record data: shouldn't we turn it into insights?" The first plan had a Dashboard page that was
+  never built; Records only lists jobs.
+- **Actual:** `GET /api/insights?source&days&tz` and a new **Insights** page (second tab). The server aggregates: the jobs in a
+  pure function (`store/insights.py:summarise`, tested on plain dicts), the telemetry in SQL (a row every 2 s is about 43 000
+  a day, never read into Python: air by hour is an `AVG ... GROUP BY hour`, battery per job is two indexed lookups a job).
+  The page shows one sentence, four numbers (finished %, ash cleaned %, time per sweep, battery per job), ash cleaned each day,
+  the air by hour of the day with the dirtiest hour named, and three lists (how jobs ended, what started them, why they failed).
+  The real robot, the simulation and both are kept apart (`sim-...` robot ids are the simulation) and the page starts on the
+  source that matches the server. `tz` comes from the browser so a night job lands on the right day. `?demo` shows labelled,
+  made-up numbers. The top bar now scrolls sideways on a phone (five pages did not fit 390 px).
+- **Review (pstack) found, and I fixed:** the busiest-day and dirtiest-hour rule was written twice (the page and the sentence
+  helper): one `peakIndex` now; a loose row type in `Breakdown`; an empty note line in a stat.
+- **Result:** 147 server tests (16 new), 63 web tests (12 new), type check and build pass. Looked at in the browser pane on
+  demo data at desktop width and at 390 px: no sideways scroll, all five tabs visible. **Not yet checked on real data:** the
+  laptop's database has few real jobs, and most history is simulated, so the numbers will be thin at first.
+- **Drift:** not built: an insight for "what time of day do jobs happen" and a per-job drill-down (Records has the list);
+  the air number is the MQ-135's raw value, so only its change across the day is meaningful (the page says so).
+- **Next:** the idle camera. The owner suggested the webcam checks the desk every 15 minutes and sleeps in between.

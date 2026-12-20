@@ -1,0 +1,45 @@
+/* The Insights page (pages/Insights.tsx): same sheet as Records: hairlines, the ink bars, the ember only on the bar the sentence is about. */
+
+.insights { max-width: 1120px; margin: 0 auto; padding: 48px var(--gutter) 64px; }
+.insights > .empty { padding: 28px 0; }
+
+/* which jobs to count: three buttons that read as one switch */
+.source { display: flex; gap: 0; margin: 20px 0 8px; width: fit-content; max-width: 100%; border: 1px solid var(--line-strong); border-radius: var(--radius); overflow: hidden; }
+.source button { font: inherit; font-size: 14px; min-height: 40px; padding: 0 16px; border: 0; border-left: 1px solid var(--line-strong); background: transparent; color: var(--muted); cursor: pointer; }
+.source button:first-child { border-left: 0; }
+.source button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+
+/* four numbers, like the readout on Live: the label above, the figure large, a note under */
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 24px 0 8px; border-top: 1px solid var(--line); }
+.stats > div { display: flex; flex-direction: column; gap: 4px; padding: 20px 16px 20px 0; }
+.stats > div + div { border-left: 1px solid var(--line); padding-left: 16px; }
+.stats dt { font-size: 13px; color: var(--muted); }
+.stats dd { margin: 0; }
+.stats dd.num { font-size: clamp(1.6rem, 1.2rem + 1.2vw, 2.2rem); line-height: 1.1; }
+.insights .note { color: var(--muted); font-size: 14.5px; margin-top: 10px; text-wrap: pretty; }
+.stats .note { margin-top: 0; font-size: 13px; }
+
+.insights section + section { margin-top: 36px; }
+.insights .records-sub { margin-bottom: 20px; }
+
+/* bars: a row that is 140 px tall, each bar a percentage of it, the axis labels under it */
+.bars { margin: 0; }
+.bars-row { display: flex; align-items: flex-end; gap: 3px; height: 140px; border-bottom: 1px solid var(--ink); }
+.bar { flex: 1 1 0; min-width: 2px; background: var(--ink); border-radius: 1px 1px 0 0; }
+.bar.none { background: var(--line-strong); }
+.bar.hot { background: var(--accent); }
+.bars-axis { display: flex; justify-content: space-between; margin-top: 6px; font-size: 11.5px; color: var(--muted); }
+
+.breakdown { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; margin-top: 44px; }
+.breakdown .caption { padding-bottom: 8px; border-bottom: 1px solid var(--ink); }
+.facts-list { list-style: none; margin: 0; padding: 0; }
+.facts-list li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14.5px; }
+.breakdown .empty { padding-top: 10px; font-size: 14.5px; }
+
+@media (max-width: 960px) {
+  .insights { padding-top: 32px; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stats > div:nth-child(odd) { border-left: 0; padding-left: 0; }
+  .stats > div:nth-child(n + 3) { border-top: 1px solid var(--line); }
+  .breakdown { grid-template-columns: 1fr; gap: 28px; }
+}

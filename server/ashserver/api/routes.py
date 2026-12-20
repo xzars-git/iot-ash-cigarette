@@ -17,6 +17,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 
+from ..store.insights import build_insights
 from ..vision.photo import MAX_BYTES, PhotoError
 
 
@@ -60,6 +61,15 @@ async def telemetry(request: Request, robot: str, since: float = 0.0, limit: int
 async def jobs(request: Request, limit: int = Query(20, ge=1, le=500)):
     """The newest cleaning jobs first."""
     return {"jobs": await asyncio.to_thread(request.app.state.store.jobs, limit)}
+
+
+@router.get("/insights")
+async def insights(request: Request, source: Literal["all", "real", "sim"] = "all", days: int = Query(30, ge=1, le=365),
+                   tz: int = Query(0, ge=-43200, le=50400)):
+    """The history as numbers for the Insights page: job results, ash cleaned, speed, a per-day series, why jobs failed,
+    battery per job, and the air by hour of day. `source` picks the real robot, the simulated one or both; `tz` is the
+    viewer's offset from UTC in seconds (the browser's), so days and hours match their clock."""
+    return await asyncio.to_thread(build_insights, request.app.state.store, source, days, tz, time.time())
 
 
 @router.get("/alerts")

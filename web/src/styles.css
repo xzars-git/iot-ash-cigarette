@@ -267,6 +267,10 @@ main { padding: 0; }
   .jobs h3 { font-size: 17px; }
 }
 @media (max-width: 520px) {
+  .topbar { gap: 12px; }
+  .tabs { min-width: 0; overflow-x: auto; scrollbar-width: none; } /* five pages do not fit 390 px: the bar scrolls sideways */
+  /* the dot alone says live and the word needs room the tabs want: hidden to the eye, still read by a screen reader */
+  .live-dot > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .topbar h1, .sim-note { display: none; }
   .corner.bottom-left { display: none; } /* the rail says it; the picture keeps its corners clear */
 }

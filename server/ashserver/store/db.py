@@ -21,6 +21,9 @@ TELEMETRY_FIELDS = ("battery_v", "temp_c", "humidity", "gas_raw")
 # an older database (the laptop's) gets them here. Keep in step with schema.sql.
 JOB_RESULT_COLUMNS = {"ash_found": "INTEGER", "ash_left": "INTEGER", "sweeps": "INTEGER NOT NULL DEFAULT 0",
                       "photo": "BLOB"}
+# which robots an insight counts: the simulated one is "sim-1" (sim/robot.py), a real one has any other id. A fixed
+# table, never user text, because it goes into the SQL.
+SOURCES = {"all": "1 = 1", "real": "robot_id NOT LIKE 'sim-%'", "sim": "robot_id LIKE 'sim-%'"}
 # every job column except the photo (kept out of lists: it is ~50 kB; it has its own route)
 JOB_LIST = ("id, robot_id, trigger, started, ended, result, reason, ash_found, ash_left, sweeps, "
             "photo IS NOT NULL AS has_photo")
@@ -127,6 +130,36 @@ class Store:
         """The newest jobs first, with has_photo (bool) instead of the picture."""
         rows = self._read(f"SELECT {JOB_LIST} FROM cleaning_jobs ORDER BY id DESC LIMIT ?", (limit,))
         return [{**row, "has_photo": bool(row["has_photo"])} for row in rows]
+
+    # ---- insights (the reads behind store/insights.py) ----
+    def finished_jobs(self, source, since):
+        """Jobs that ended, started at or after `since`, oldest first, for `source` (all / real / sim), without the photo."""
+        return self._read("SELECT id, robot_id, trigger, started, ended, result, reason, ash_found, ash_left, sweeps "
+                          f"FROM cleaning_jobs WHERE ended IS NOT NULL AND started >= ? AND {SOURCES[source]} ORDER BY id",
+                          (since,))
+
+    def battery_drops(self, jobs):
+        """Volts lost during each job (first reading minus last reading inside the job), for the jobs with two readings
+        at different times. Two indexed lookups a job: the telemetry table is too big to read through."""
+        sql = ("SELECT ts, battery_v FROM telemetry WHERE robot_id = ? AND ts BETWEEN ? AND ? AND battery_v IS NOT NULL "
+               "ORDER BY ts {} LIMIT 1")
+        drops = []
+        for job in jobs:
+            params = (job["robot_id"], job["started"], job["ended"])
+            first, last = self._read(sql.format("ASC"), params), self._read(sql.format("DESC"), params)
+            if first and last and last[0]["ts"] > first[0]["ts"]:
+                drops.append(first[0]["battery_v"] - last[0]["battery_v"])
+        return drops
+
+    def air_by_hour(self, source, since, tz):
+        """24 entries {hour, gas, n}: the average gas reading (raw) of each hour of the day in the viewer's zone (tz =
+        seconds east of UTC); gas is None for an hour with no readings. Averaged in SQL: there can be 40 000 rows a day."""
+        rows = self._read("SELECT CAST(((ts + ?) % 86400) / 3600 AS INTEGER) AS hour, AVG(gas_raw) AS gas, COUNT(gas_raw) AS n "
+                          f"FROM telemetry WHERE ts >= ? AND gas_raw IS NOT NULL AND {SOURCES[source]} GROUP BY hour",
+                          (tz, since))
+        found = {row["hour"]: row for row in rows}
+        return [{"hour": hour, "gas": found[hour]["gas"] if hour in found else None, "n": found[hour]["n"] if hour in found else 0}
+                for hour in range(24)]
 
     def add_alert(self, now, text):
         """Something a person should know about (an aborted job, a robot gone)."""

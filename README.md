@@ -48,7 +48,7 @@ Webcam ──▶ PC: YOLO menemukan abu ──▶ marker ArUco memberi posisi ro
 | Cakupan bercak | robot menyapu seluruh garis tepi bercak, dari tepi terdekat ke sisi lain, bukan hanya titik tengah | setiap titik contoh (kisi 1 cm) pada bercak berjarak paling jauh 3,8 cm dari satu titik sapu |
 | Simulasi | robot virtual `sim-1` memakai kontrak MQTT yang sama dengan robot asli | satu pekerjaan penuh diuji tanpa perangkat keras |
 | Server | FastAPI, MQTT (aiomqtt), SQLite, WebSocket `/ws` | API di [docs/backend-api.md](docs/backend-api.md) |
-| Aplikasi web | **Live** (AR di atas gambar webcam), **How it works** (dunia 3D), **Records** (riwayat pekerjaan), **Deck** (slide wawancara) | mode `?demo` berjalan tanpa server |
+| Aplikasi web | **Live** (AR di atas gambar webcam), **How it works** (dunia 3D), **Insights** (riwayat menjadi angka), **Records** (riwayat pekerjaan), **Deck** (slide wawancara) | mode `?demo` berjalan tanpa server |
 | Cek foto dari ponsel | foto meja dari ponsel diperiksa model abu yang sama; hanya bila ada abu, tombol **Start cleaning** muncul | pada foto ponsel yang tidak dipakai melatih: abu ditemukan di 75 dari 76 foto, 0 dari 24 meja bersih salah terdeteksi |
 | Kontrak MQTT | satu file AsyncAPI, [contracts/asyncapi.yaml](contracts/asyncapi.yaml); server dan firmware mengikutinya | sebuah tes memeriksa kecocokannya dengan kode |
 

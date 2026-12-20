@@ -1,5 +1,5 @@
 /**
- * The app shell: the top bar (name, the three pages, live indicator) and the current page. It owns the one server
+ * The app shell: the top bar (name, the pages, live indicator) and the current page. It owns the one server
  * connection (useLive) and hands the state to the pages, so switching pages never reconnects. The page is kept
  * in the URL hash (#live, #system, #records, #deck), so a reload stays on it. Live, How it works and the Deck are loaded
  * on first visit: they carry three.js.
@@ -7,13 +7,14 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useLive } from "./api/useLive";
 import { TokenPrompt } from "./components/TokenPrompt";
+import { Insights } from "./pages/Insights";
 import { Records } from "./pages/Records";
 
 const Live = lazy(() => import("./pages/Live"));
 const System = lazy(() => import("./pages/System"));
 const Deck = lazy(() => import("./pages/Deck"));
 
-const PAGES = { live: "Live", system: "How it works", records: "Records", deck: "Deck" } as const;
+const PAGES = { live: "Live", insights: "Insights", records: "Records", system: "How it works", deck: "Deck" } as const;
 type Page = keyof typeof PAGES;
 
 const pageFromHash = (): Page => {
@@ -49,6 +50,7 @@ export function App() {
         <Suspense fallback={<div className="loading" role="status">Loading the 3D view</div>}>
           {page === "live" && <Live state={state} refresh={() => void refresh()} />}
           {page === "system" && <System state={state} />}
+          {page === "insights" && <Insights state={state} />}
           {page === "records" && <Records state={state} />}
           {page === "deck" && <Deck />}
         </Suspense>

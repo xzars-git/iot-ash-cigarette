@@ -5,7 +5,7 @@
  * Token: the server checks one only when ASH_API_TOKEN is set. The app has no login (a LAN tool), so a token,
  * when needed, is kept in this browser: open the app once with ?token=<token> and it is remembered.
  */
-import type { Alert, CameraView, CheckResult, Job, Status, TelemetryRow } from "./types";
+import type { Alert, CameraView, CheckResult, Insights, InsightsSource, Job, Status, TelemetryRow } from "./types";
 
 const TOKEN_KEY = "ashToken";
 
@@ -57,6 +57,9 @@ export const getAlerts = () => call<{ alerts: Alert[] }>("GET", "/api/alerts?lim
 export const getTelemetry = (robot: string, since: number) =>
   call<{ rows: TelemetryRow[] }>("GET", `/api/telemetry?robot=${encodeURIComponent(robot)}&since=${since}&limit=300`)
     .then((r) => r.rows);
+/** The history as numbers. `tz` is this browser's offset from UTC in seconds, so days and hours match the viewer's clock. */
+export const getInsights = (source: InsightsSource, days: number) =>
+  call<Insights>("GET", `/api/insights?source=${source}&days=${days}&tz=${-new Date().getTimezoneOffset() * 60}`);
 /** Start a job. `trigger` is stored with it: the phone passes "phone" after a photo check. */
 export const cleanNow = (trigger: "manual" | "phone" = "manual") =>
   call<{ accepted: boolean }>("POST", `/api/jobs?trigger=${trigger}`);

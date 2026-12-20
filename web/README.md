@@ -1,4 +1,4 @@
-# Web app (Live AR view, How it works, Records, Deck)
+# Web app (Live AR view, Insights, How it works, Records, Deck)
 
 The browser side of Ash Sweeper: React + TypeScript, built with Vite. It talks only to the server (REST + `/ws`),
 never to the MQTT broker, so the mission's safety rules apply to every button. Plan and decisions:
@@ -11,6 +11,7 @@ Four pages (installable on a phone, see [On a phone](#on-a-phone-installable-app
   sensors. Beside it: what is happening, one action that follows the state (Clean now or Stop), the robot in
   three numbers, and the steps.
 - **How it works**: the whole system as a 3D world; click a part to zoom in and read what it does, live.
+- **Insights**: the history as answers: how many jobs finished, how much ash was cleaned each day, time per sweep, battery per job, and the air by hour of the day. Pick the real robot, the simulation or both. `?demo` shows made-up numbers.
 - **Records**: every job with its before picture and what it cleaned, then the alerts.
 - **Deck**: the project as an interview presentation, one build decision per slide (what, over what, why,
   the measured result), the robot in 3D on a few slides. Arrow keys move; `#deck/4` opens slide 4.
