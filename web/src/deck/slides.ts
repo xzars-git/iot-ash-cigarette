@@ -95,11 +95,11 @@ const BUILD: Slide[] = [
     table: {
       head: ["If this happens", "The system does"],
       rows: [
-        ["Wi-Fi or broker drops", "the robot stops by itself; its last will tells the server"],
+        ["Wi-Fi or broker drops", "the robot stops by itself; its last will tells the server (the simulated robot does this today)"],
         ["No ack in 10 s", "the server sends stop and aborts the job"],
         ["Marker lost or scene moving", "the mission pauses and measures again"],
         ["2 failed steps in a row", "the job aborts instead of looping"],
-        ["Edge sensor fires", "the robot stops at once, without asking the PC"],
+        ["Edge sensor fires", "the robot stops at once, without asking the PC (firmware, planned)"],
         ["A second robot", "its own topics, ashbot/<id>/…, same server"],
       ],
     },
