@@ -745,3 +745,18 @@ this file is the diary of how it really went.
 - **Drift:** the attempts are worded in the first person from the log. Some were found by me (the AI pair)
   while building, so the owner should keep only the ones they can tell as their own call.
 - **Next:** the owner reads slides 14-19 once and trims the attempts to the ones they will tell.
+
+## 2026-12-20 · Deck: architecture, system design, and why AI at all
+
+- **Plan (owner):** explain the whole architecture and each field's architecture (AI, IoT, backend, frontend,
+  cloud) and the system design; and say honestly why vision and AI instead of a sensor-only robot like a robot
+  vacuum: not the best practice, chosen on purpose to learn every field, including AI on a robot.
+- **Actual:** new slide 3 "Why AI, and not just sensors like a robot vacuum?" (a comparison table, "not the best
+  practice, on purpose"); the architecture slide gets a layer table (runs on, built with, talks to); new slide 5
+  "System design: what happens when a part fails" (one owner for commands, a failure → response table from
+  `mission/rules.py` and the contract); each field slide gets its own component flow above the attempts (the IoT
+  one says the firmware is planned). `Evidence.tsx` draws tables (`Sheet`, row headers for screen readers).
+- **Result:** 21 slides; 30 Vitest tests, tsc clean. Browser check at 800 px on slides 3, 4 and 16.
+- **Drift:** at 800 × 600 the field slides need a scroll in the figure (flow + 4 attempts); at 1080 px they should
+  fit, but this is not checked on the owner's screen.
+- **Next:** the owner reads slides 3-5 and 16-21 once.

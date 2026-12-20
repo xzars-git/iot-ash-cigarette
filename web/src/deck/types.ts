@@ -43,6 +43,7 @@ export interface Slide {
   loop?: string; // the flow repeats: what sends it back to the start
   attempts?: Attempt[]; // the right-hand figure: tries that failed first
   bars?: { value: number; label: string }[]; // a before / after comparison, drawn to scale
+  table?: { head: string[]; rows: string[][] }; // a comparison or a system-design sheet, first column = row name
   picture?: Picture;
   chart?: boolean; // the model's val scores per epoch (deck/training.json)
   shot?: Shot;
@@ -50,4 +51,4 @@ export interface Slide {
 
 /** True when the slide has something for the right-hand figure besides the 3D robot (what deck/Evidence.tsx draws). */
 export const hasEvidence = (slide: Slide) =>
-  Boolean(slide.picture || slide.chart || slide.flow || slide.bars || slide.attempts || slide.facts);
+  Boolean(slide.picture || slide.chart || slide.flow || slide.bars || slide.table || slide.attempts || slide.facts);

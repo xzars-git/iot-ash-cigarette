@@ -40,7 +40,7 @@
    block diagram */
 .flow-diagram { display: grid; gap: 14px; }
 .flow { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 0; }
-.flow li { position: relative; padding: 10px 14px; font-size: 15px; font-weight: 500; border: 1.5px solid var(--ink); background: var(--paper); }
+.flow li { position: relative; padding: 8px 12px; font-size: 14.5px; font-weight: 500; border: 1.5px solid var(--ink); background: var(--paper); }
 .flow li:not(:last-child) { margin-right: 32px; }
 .flow li:not(:last-child)::after { content: "→"; position: absolute; right: -24px; top: 50%; translate: 0 -50%; color: var(--muted); font-weight: 400; }
 .flow-loop { margin: 0; padding-top: 10px; border-top: 1.5px dashed var(--line-strong); font-size: 14px; color: var(--muted); max-width: 60ch; }
@@ -52,6 +52,15 @@
 .bars span { display: block; height: 14px; background: var(--ink); }
 .bars div:last-child span { background: var(--accent); }
 .bars b { font-weight: 500; font-size: clamp(1.4rem, 1rem + 1vw, 2rem); letter-spacing: -0.04em; }
+
+/* a comparison or system-design sheet: hairline rows like a drawing's parts list; the row names in ink, the cells
+   in pencil, the last column (this design) slightly stronger */
+.sheet { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.4; }
+.sheet th, .sheet td { text-align: left; vertical-align: top; padding: 9px 12px 9px 0; border-top: 1px solid var(--line); }
+.sheet thead th { font-size: 12px; font-weight: 500; color: var(--muted); border-top: 0; border-bottom: 1.5px solid var(--ink); }
+.sheet tbody th { font-weight: 600; white-space: nowrap; }
+.sheet td { color: var(--muted); }
+.sheet td:last-child { color: var(--ink); }
 
 /* attempts: numbered tries with a hanging label column; what I saw is the turning point, so its label is ember */
 .attempts { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; counter-reset: attempt; }

@@ -1,7 +1,7 @@
 /**
  * The deck's second part: what each engineering field taught me, and the tries that did not work the first time.
- * Each slide pairs the lessons (left) with the attempts (right figure): what I tried, what the number or the screen
- * showed, what I changed. They are the moments where checking the real result, not the first answer, decided the
+ * Each slide pairs the lessons (left) with the field's own architecture as a component flow and the attempts
+ * (right figure): what I tried, what the number or the screen showed, what I changed. They are the moments where checking the real result, not the first answer, decided the
  * design. Every attempt is written down in docs/progress-log.md (its Drift lines); update them together.
  *
  * Cloud is a plan, not done: the server still runs on my PC. That slide says so, and lists what I already see has
@@ -20,6 +20,7 @@ export const FIELDS: Slide[] = [
       { pick: "Trust the curve, not the hope", why: "When the threshold sweep came back flat, I stopped tuning and " +
         "went back to collecting photos from the real webcam." },
     ],
+    flow: ["Webcam 1080p", "YOLO11n-seg masks", "Centre of each patch", "ArUco pose", "Desk point in cm"],
     attempts: [
       { tried: "A bigger model (s-seg) and synthetic copy-paste photos", saw: "Neither beat the small n-seg model " +
         "on the test set", changed: "Kept the smallest model and spent the time on real data." },
@@ -41,6 +42,7 @@ export const FIELDS: Slide[] = [
       { pick: "Leave a calibration knob", why: "Sizes are the seller's figures. The stop distance and the arm's " +
         "stroke are constants I can tune once the kit is measured." },
     ],
+    flow: ["ESP32-S3 (firmware planned)", "Safety (edge, link)", "Motion (gyro, DRV8833)", "Arm servo", "Telemetry"],
     attempts: [
       { tried: "Stopping 5 cm from the ash", saw: "In the simulation the robot drove over the ash and swept under " +
         "itself", changed: "Measured where the dustpan really is: stop with the ash 12 cm ahead of the turning centre." },
@@ -61,6 +63,7 @@ export const FIELDS: Slide[] = [
         "Most bugs were at the edges, so that is where the end-to-end runs look." },
       { pick: "Every bug becomes a test", why: "Each fix on the right got a test, so it cannot come back quietly." },
     ],
+    flow: ["Camera thread", "Vision service", "Mission step()", "MQTT link", "SQLite + REST / WebSocket"],
     attempts: [
       { tried: "Subscribing to ashbot/+/online", saw: "The server's own online message matched, so \"server\" was " +
         "stored as a robot", changed: "The server filters itself out, and a test covers it." },
@@ -82,6 +85,7 @@ export const FIELDS: Slide[] = [
       { pick: "Screenshots at two widths", why: "Every change is checked at 800 px and 375 px, which caught " +
         "layout bugs the tests could not see." },
     ],
+    flow: ["REST at start", "WebSocket events", "Pure reducer", "React pages", "three.js AR on the webcam"],
     attempts: [
       { tried: "A clickable 3D How it works page", saw: "Labels and the glass PC case caught clicks meant for " +
         "the parts", changed: "Click-through labels, and an invisible hit ball on small parts." },
@@ -110,7 +114,7 @@ export const FIELDS: Slide[] = [
   {
     id: "next", title: "What I learned, and what is next",
     lead: "Measure first, then decide. I built this with an AI pair: it writes code fast, but the calls on the " +
-      "last five slides came from checking real numbers against the plan.",
+      "five field slides came from checking real numbers against the plan.",
     choices: [
       { pick: "Write down the drift", why: "Every step has a plan, the actual result and why they differ, in a " +
         "progress log. That is how the wrong assumptions were caught." },

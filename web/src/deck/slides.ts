@@ -35,6 +35,29 @@ const BUILD: Slide[] = [
       caption: "The real desk, from the webcam above the monitor. The orange outlines are the ash the robot has to clear." },
   },
   {
+    id: "why-ai", title: "Why AI, and not just sensors like a robot vacuum?",
+    lead: "Honestly, sensors alone would do: a vacuum-style robot with cliff and bump sensors, sweeping the whole " +
+      "desk on a timer. I chose vision on purpose, because I wanted one project that covers every field.",
+    choices: [
+      { pick: "Not the best practice, on purpose", why: "For this job alone, a sensor-only robot is cheaper and " +
+        "simpler. I know that, and I took the harder path to learn AI on a robot end to end." },
+      { pick: "One project, five fields", why: "AI to find the ash, IoT for the robot, a backend to decide, a " +
+        "frontend to watch it, and the cloud next: each field has a real job here, not a demo." },
+      { pick: "What vision does buy", why: "The robot drives only to the ash it sees, around the things on my " +
+        "desk, and every job keeps a before photo." },
+    ],
+    table: {
+      head: ["", "Sensors only (vacuum style)", "This design (webcam + AI)"],
+      rows: [
+        ["Finds ash", "does not: cleans everything", "YOLO outlines each patch"],
+        ["Plans a path", "random or bump-and-turn", "drives to the patch, in cm"],
+        ["Parts", "robot only", "robot + webcam + PC"],
+        ["Cost and effort", "low", "higher"],
+        ["What I learn", "embedded", "AI, IoT, backend, frontend, cloud"],
+      ],
+    },
+  },
+  {
     id: "architecture", title: "Brain on the PC, the robot only executes",
     lead: "The PC sees, decides and plans. The robot gets short commands like \"turn -27°, drive 15 cm\" and keeps " +
       "itself safe.",
@@ -47,6 +70,39 @@ const BUILD: Slide[] = [
       { pick: "Safety lives in the firmware", why: "If the link drops or an edge sensor fires, the robot stops by " +
         "itself, like ArduPilot's failsafe. The PC is a convenience, never the safety." },
     ],
+    table: {
+      head: ["Layer", "Runs on", "Built with", "Talks to"],
+      rows: [
+        ["AI / vision", "PC", "YOLO11n-seg, OpenCV, ArUco", "mission (in process)"],
+        ["Backend", "PC", "Python, FastAPI, SQLite", "broker, web app"],
+        ["Messaging", "PC", "Mosquitto (MQTT)", "server, robot"],
+        ["IoT", "robot", "ESP32-S3, FreeRTOS", "broker over Wi-Fi"],
+        ["Frontend", "any browser", "React, three.js", "server (REST + WebSocket)"],
+        ["Cloud (next)", "AWS", "server + broker", "everything above"],
+      ],
+    },
+  },
+  {
+    id: "system-design", title: "System design: what happens when a part fails",
+    lead: "One robot on one desk, but designed like a real system: one owner for every decision, and a safe " +
+      "answer for every failure.",
+    choices: [
+      { pick: "One owner for commands", why: "Only the mission sends commands. The web app asks the server, " +
+        "never the robot, so two people cannot drive it at once." },
+      { pick: "Fail safe, not fail silent", why: "Every failure stops the robot and leaves a line in the story " +
+        "log and the database, so I can see why afterwards." },
+    ],
+    table: {
+      head: ["If this happens", "The system does"],
+      rows: [
+        ["Wi-Fi or broker drops", "the robot stops by itself; its last will tells the server"],
+        ["No ack in 10 s", "the server sends stop and aborts the job"],
+        ["Marker lost or scene moving", "the mission pauses and measures again"],
+        ["2 failed steps in a row", "the job aborts instead of looping"],
+        ["Edge sensor fires", "the robot stops at once, without asking the PC"],
+        ["A second robot", "its own topics, ashbot/<id>/…, same server"],
+      ],
+    },
   },
   {
     id: "hardware", title: "Hardware: one board, cheap parts, each with one job",

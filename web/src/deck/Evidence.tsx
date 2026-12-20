@@ -1,15 +1,16 @@
 /**
  * The right-hand figure of a deck slide: the proof beside the claim. Draws whichever the slide has, in this order:
  * a real picture from the project, the training curve, a flow diagram (with its loop back, when it repeats),
- * before / after bars drawn to scale, the attempts that failed first, and the measured numbers.
+ * before / after bars drawn to scale, a comparison or system-design table, the attempts that failed first, and the
+ * measured numbers.
  *
- * Data flow: pages/Deck.tsx (current Slide) ──props──▶ Evidence ──▶ picture / TrainingChart / flow / bars / attempts / facts
+ * Data flow: pages/Deck.tsx (current Slide) ──props──▶ Evidence ──▶ picture / TrainingChart / flow / bars / table / attempts / facts
  */
 import { hasEvidence, type Attempt, type Slide } from "./types";
 import { TrainingChart } from "./TrainingChart";
 
 export function Evidence({ slide }: { slide: Slide }) {
-  const { picture, chart, flow, loop, bars, attempts, facts } = slide;
+  const { picture, chart, flow, loop, bars, table, attempts, facts } = slide;
   if (!hasEvidence(slide)) return null;
   return (
     <div className="evidence">
@@ -22,6 +23,7 @@ export function Evidence({ slide }: { slide: Slide }) {
       {chart && <TrainingChart />}
       {flow && <Flow steps={flow} loop={loop} />}
       {bars && <Bars bars={bars} />}
+      {table && <Sheet table={table} />}
       {attempts && <Attempts attempts={attempts} />}
       {facts && (
         <dl className="facts-big">
@@ -59,6 +61,23 @@ function Bars({ bars }: { bars: NonNullable<Slide["bars"]> }) {
         </div>
       ))}
     </dl>
+  );
+}
+
+/** A plain table; the first column names each row, so it is a row header for screen readers. */
+function Sheet({ table }: { table: NonNullable<Slide["table"]> }) {
+  return (
+    <table className="sheet">
+      <thead><tr>{table.head.map((cell, i) => <th key={i} scope="col">{cell}</th>)}</tr></thead>
+      <tbody>
+        {table.rows.map((row) => (
+          <tr key={row[0]}>
+            <th scope="row">{row[0]}</th>
+            {row.slice(1).map((cell, i) => <td key={i}>{cell}</td>)}
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
