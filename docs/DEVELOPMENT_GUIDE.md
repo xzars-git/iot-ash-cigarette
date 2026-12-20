@@ -40,6 +40,7 @@ Kolom **Keadaan**: `jalan` berarti ada kode dan tes; `rencana` berarti belum ada
 | Halaman **Records**: pekerjaan dengan foto sebelum, peringatan | `pages/Records.tsx` | jalan |
 | Halaman **Deck**: slide wawancara | `pages/Deck.tsx`, `deck/` | jalan |
 | Mode `?demo` tanpa server | `web/src/demo/` | jalan |
+| Patroli: tiap N menit server memeriksa meja sendiri, lalu membersihkan atau memberi peringatan; webcam tidur bila tak dipakai | `server/ashserver/patrol.py`, `vision/camera.py` (`tend`), `vision/__init__.py` (`keep_camera`), `ASH_PATROL_MINUTES`, `ASH_CAMERA_IDLE_S` | jalan, mati secara bawaan, belum dicoba di C615 sungguhan |
 | Halaman Insights: riwayat pekerjaan menjadi angka (tingkat selesai, abu dibersihkan per hari, waktu per sapuan, baterai per pekerjaan, udara per jam) | `server/ashserver/store/insights.py`, `store/db.py`, `api/routes.py` (`/api/insights`), `web/src/pages/Insights.tsx` | jalan |
 | Cek foto meja dari ponsel: model abu yang sama memeriksa satu foto, lalu **Start cleaning** | `server/ashserver/vision/photo.py`, `api/routes.py` (`/api/check`), `web/src/components/DeskCheck.tsx` | jalan |
 | Aplikasi PWA di ponsel: manifest, ikon, service worker, isian token | `web/public/`, `web/src/components/TokenPrompt.tsx` | jalan |
@@ -123,7 +124,7 @@ Variabel lingkungan `ASH_*` ada di [README.md](../README.md#35-konfigurasi-lingk
 
 ### 1.6 Peta tes
 
-Perintah: `ls server/tests | grep -c "^test_"` dan `find web/src -name "*.test.ts"` (server: 147 tes dalam 16 berkas; web: 63 tes dalam 10 berkas).
+Perintah: `ls server/tests | grep -c "^test_"` dan `find web/src -name "*.test.ts"` (server: 167 tes dalam 17 berkas; web: 67 tes dalam 11 berkas).
 
 | Area | Berkas tes | Memeriksa |
 |---|---|---|

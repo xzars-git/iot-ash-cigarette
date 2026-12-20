@@ -41,6 +41,15 @@ class ApiTest(unittest.TestCase):
         rows = self.client.get("/api/telemetry", params={"robot": "r1", "since": 0}, headers=self.auth).json()["rows"]
         self.assertEqual([r["ts"] for r in rows], [50.0])
         self.assertEqual(status["mission"]["phase"], "IDLE")
+        self.assertIsNone(status["patrol"])   # off by default
+
+    def test_status_says_when_the_patrol_is_on(self):
+        app = create_app(Settings(db_path=Path(self.tmp.name) / "patrol.db", api_token="secret", patrol_minutes=15))
+        try:
+            patrol = TestClient(app).get("/api/status", headers=self.auth).json()["patrol"]
+        finally:
+            app.state.store.close()
+        self.assertEqual(patrol, {"minutes": 15.0, "clean": True, "next_ts": None, "last": None})
 
     def test_the_built_web_app_is_served_at_the_root(self):
         dist = Path(self.tmp.name) / "dist"

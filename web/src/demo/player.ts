@@ -15,6 +15,7 @@ function demoStatus(): Status {
   return {
     server_time: Date.now() / 1000, sim: true, broker: { connected: true, error: "" }, vision: { ok: true, reason: "" },
     mission: { phase: "IDLE", reason: "", job_id: null, robot_id: "sim-1", steps: 0 },
+    patrol: { minutes: 15, clean: true, next_ts: null, last: null },
     robots: [{ id: "sim-1", online: true, state: "IDLE", ip: "127.0.0.1", fw: "sim-0.1", last_seen: Date.now() / 1000, telemetry: null }],
   };
 }

@@ -200,6 +200,9 @@ Untuk menyimpan pengaturan, tulis skrip `.ps1` sendiri dan jangan commit isinya 
 | `ASH_HEARTBEAT_S` | `1.0` | jeda detak server; robot berhenti setelah 3 detik tanpa detak |
 | `ASH_VISION` | `0` | `1` menyalakan vision: memuat torch dan membuka webcam |
 | `ASH_SIM` | `0` | `1` menyalakan robot virtual; ikut menyalakan vision |
+| `ASH_PATROL_MINUTES` | `0` | tiap sekian menit server memeriksa meja sendiri. `0` berarti mati. Bila ada abu, robot membersihkan sendiri (pekerjaan dengan pemicu `auto`), kecuali pekerjaan terakhir dihentikan atau gagal: itu hanya memunculkan peringatan |
+| `ASH_PATROL_CLEAN` | `1` | `0` membuat patroli hanya memunculkan peringatan, tanpa menggerakkan robot |
+| `ASH_CAMERA_IDLE_S` | `0` | webcam tidur (dilepas) setelah sekian detik tak ada yang meminta gambar; bangun lagi sekitar 1 detik saat dibutuhkan. `0` berarti selalu menyala. Halaman Live yang terbuka ikut meminta gambar, jadi menahan webcam tetap menyala |
 | `ASH_CAMERA_NAME` | `C615` | nama webcam. Kosong berarti pakai `ASH_CAMERA_INDEX` |
 | `ASH_CAMERA_INDEX` | `0` | nomor kamera. `python -m ashserver.vision --probe` menampilkan daftarnya |
 | `ASH_WEIGHTS` | `ml/ash-webcam/model/model-ash-detector.pt` | bobot YOLO |

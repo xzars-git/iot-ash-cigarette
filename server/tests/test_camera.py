@@ -62,6 +62,89 @@ class CameraTest(unittest.TestCase):
 
 
 
+@mock.patch.object(camera_module, "WARMUP_FRAMES", 1)
+@mock.patch.object(camera_module, "TIMED_FRAMES", 4)
+class SleepTest(unittest.TestCase):
+    """An idle camera is released (the webcam's light goes off, the USB and the CPU rest); the next picture wakes it."""
+
+    def make(self, *captures):
+        self.opened = list(captures)
+        self.used = []
+
+        def opener(index, size):
+            self.used.append(self.opened.pop(0))
+            return self.used[-1]
+        return Camera(0, SIZE, opener=opener)
+
+    def idle_for(self, camera, seconds):
+        camera.last_used -= seconds   # pretend the last picture was asked for this long ago
+
+    def test_an_idle_camera_is_released_and_the_next_picture_wakes_it(self):
+        camera = self.make(FakeCapture(), FakeCapture())
+        camera.start()
+        self.idle_for(camera, 600)
+        camera.tend(idle_s=300)
+        self.assertTrue(self.used[0].released)
+        self.assertTrue(camera.sleeping)
+        self.assertEqual(camera.error, "")          # asleep is not a fault: the status stays green
+        frame_id, frame = camera.newest()           # asking for a picture wakes it
+        self.assertEqual(len(self.used), 2)
+        self.assertIsNotNone(frame)
+        self.assertFalse(camera.sleeping)
+        camera.stop()
+
+    def test_a_camera_that_was_asked_for_lately_stays_awake(self):
+        camera = self.make(FakeCapture())
+        camera.start()
+        camera.newest()
+        camera.tend(idle_s=300)
+        self.assertFalse(camera.sleeping)
+        self.assertEqual(len(self.used), 1)
+        camera.stop()
+
+    def test_idle_zero_never_sleeps(self):
+        camera = self.make(FakeCapture())
+        camera.start()
+        self.idle_for(camera, 10_000)
+        camera.tend(idle_s=0)
+        self.assertFalse(camera.sleeping)
+        camera.stop()
+
+    def test_no_stale_picture_is_served_while_asleep_or_after_a_failed_wake(self):
+        camera = self.make(FakeCapture(), FakeCapture(ok=False))
+        camera.start()
+        self.idle_for(camera, 600)
+        camera.tend(idle_s=300)
+        frame_id, frame = camera.newest()           # the wake fails: the picture from before the sleep must not come back
+        self.assertIsNone(frame)
+        self.assertIn("no picture", camera.error)
+        self.assertTrue(camera.sleeping)
+
+    def test_a_failed_wake_is_tried_again_by_the_next_tend_until_it_works(self):
+        camera = self.make(FakeCapture(), FakeCapture(ok=False), FakeCapture())
+        camera.start()
+        self.idle_for(camera, 600)
+        camera.tend(idle_s=300)
+        camera.newest()                             # fails, error set
+        camera.tend(idle_s=300)                     # the third camera works: the fault heals by itself
+        self.assertEqual(camera.error, "")
+        self.assertFalse(camera.sleeping)
+        self.assertIsNotNone(camera.newest()[1])
+        camera.stop()
+
+    def test_a_reader_that_died_is_restarted(self):
+        first = FakeCapture()
+        camera = self.make(first, FakeCapture())
+        camera.start()
+        first.ok = False                            # unplugged, or another app took the camera
+        camera.thread.join(2)
+        self.assertIn("stopped giving pictures", camera.error)
+        camera.tend(idle_s=300)
+        self.assertEqual(camera.error, "")
+        self.assertEqual(len(self.used), 2)
+        camera.stop()
+
+
 class PickIndexTest(unittest.TestCase):
     NAMES = ["Integrated Webcam", "OBS Virtual Camera", "Logitech HD Webcam C615"]
 

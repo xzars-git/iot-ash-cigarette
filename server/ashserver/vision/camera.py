@@ -124,7 +124,12 @@ def try_camera(index, size):
 
 
 class Camera:
-    """start() checks the camera and starts the reader thread; newest() is safe from any thread."""
+    """start() checks the camera and starts the reader thread; newest() is safe from any thread.
+
+    Sleep: a webcam that nobody asks for need not run all day (heat, CPU, USB traffic, the light, privacy). tend() puts
+    an idle camera to sleep (released), and newest() wakes it with the same start checks as the first start, so the
+    consumers (measure, the Live picture) need no change. The wake costs about a second, so the first picture after
+    a sleep is that much later."""
 
     def __init__(self, index, size, opener=open_capture):
         self.index, self.size, self.opener = index, tuple(size), opener
@@ -132,6 +137,9 @@ class Camera:
         self.frame, self.frame_id, self.fps, self.error = None, 0, 0.0, "not started"
         self.capture = self.thread = None
         self.running = False
+        self.sleeping = False
+        self.last_used = time.monotonic()   # when newest() was last called: what "idle" is measured from
+        self.wake_lock = threading.Lock()   # two threads asking for a picture must not both reopen the camera
 
     def start(self):
         """Open, check (raises CameraError), then keep reading on a daemon thread."""
@@ -160,7 +168,11 @@ class Camera:
             self.frame, self.frame_id = frame, self.frame_id + 1
 
     def newest(self):
-        """→ (frame id, BGR frame), or (0, None) before the first picture."""
+        """→ (frame id, BGR frame), or (0, None) before the first picture. Wakes a sleeping camera first (about 1 s);
+        when it cannot wake, there is no picture: the one from before the sleep is never handed out as new."""
+        self.last_used = time.monotonic()
+        if self.sleeping:
+            self._wake()
         with self.lock:
             return self.frame_id, self.frame
 
@@ -171,3 +183,33 @@ class Camera:
             self.thread.join(timeout=2)
         if self.capture is not None:
             self.capture.release()
+
+    def tend(self, idle_s):
+        """Housekeeping, called every ~30 s off the event loop (Vision.keep_camera): put a camera nobody asked for in
+        `idle_s` seconds to sleep (0 = never), and heal a fault: a wake that failed, or a reader that died because
+        the webcam was unplugged or another app took it, is tried again here, so closing that app is enough."""
+        if self.sleeping and self.error:
+            self._wake()
+        elif self.running and self.error:
+            self._sleep()
+            self._wake()
+        elif self.running and idle_s > 0 and time.monotonic() - self.last_used > idle_s:
+            self._sleep()
+
+    def _sleep(self):
+        self.stop()
+        with self.lock:
+            self.frame = None   # an old picture must not look new after the wake
+        self.sleeping = True
+
+    def _wake(self):
+        """Reopen with the start checks. On a refusal the reason stays in `error` (shown in /api/status) and the camera
+        stays asleep, so the next newest() or tend() tries again."""
+        with self.wake_lock:
+            if not self.sleeping:
+                return   # another thread woke it while this one waited
+            try:
+                self.start()
+            except CameraError:
+                return
+            self.sleeping = False

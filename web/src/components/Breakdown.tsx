@@ -6,7 +6,7 @@
  */
 import type { Insights } from "../api/types";
 
-const TRIGGER_NAMES: Record<string, string> = { manual: "Clean now button", phone: "Phone, after a photo" };
+const TRIGGER_NAMES: Record<string, string> = { manual: "Clean now button", phone: "Phone, after a photo", auto: "Patrol, by itself" };
 
 export function Breakdown({ data }: { data: Insights }) {
   const { jobs, by_trigger, failures } = data;

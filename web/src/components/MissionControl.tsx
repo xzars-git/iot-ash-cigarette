@@ -5,11 +5,13 @@
  * action is always the obvious one. Both go to the server's REST API (never straight to the robot), so the
  * mission's safety rules apply; a refusal shows the server's reason ("vision is off: ...") under the button.
  * In simulation, Reset demo puts the virtual robot back on the marker and the swept ash back on the desk.
+ * When the patrol is on, one line says the robot may start by itself, and when the next check is (state/patrol.ts).
  */
 import { useState } from "react";
 import { ApiError, cleanNow, resetSim, stopNow } from "../api/client";
 import type { LiveState } from "../state/live";
 import { jobOutcome } from "../state/outcome";
+import { patrolNote } from "../state/patrol";
 
 const PHASE_TEXT: Record<string, string> = {
   IDLE: "Ready", LOCATING: "Measuring", DRIVING: "Driving", SWEEPING: "Sweeping", PAUSED: "Paused",
@@ -64,6 +66,7 @@ export function MissionControl({ state, onCommand }: { state: LiveState; onComma
           <button className="button danger" disabled={busy} onClick={() => send(stopNow)}>Stop</button>
         )}
       </div>
+      {state.status?.patrol && <p className="patrol-note">{patrolNote(state.status.patrol)}</p>}
       {state.sim && idle && state.connected && (
         <button className="link" disabled={busy} onClick={() => send(resetSim)}>
           Reset demo: robot back on the marker, ash back on the desk

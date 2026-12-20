@@ -39,7 +39,7 @@ describe("live state", () => {
 
   it("takes the mission and the robot from a status reply", () => {
     const status = {
-      server_time: 1, broker: { connected: true, error: "" }, vision: { ok: true, reason: "" }, sim: true,
+      server_time: 1, broker: { connected: true, error: "" }, vision: { ok: true, reason: "" }, patrol: null, sim: true,
       mission: { phase: "IDLE", reason: "", job_id: null, robot_id: null, steps: 0 },
       robots: [{ id: "sim-1", online: true, state: "IDLE", ip: null, fw: null, last_seen: 1, telemetry: null }],
     } satisfies Status;
@@ -81,7 +81,7 @@ describe("what the 3D view needs", () => {
     expect(reduce(state, { kind: "unauthorized" })).toBe(state); // same object: no needless redraw
     state = reduce(state, { kind: "status", status: { server_time: 1, broker: { connected: true, error: "" },
       vision: { ok: true, reason: "" }, mission: { phase: "IDLE", reason: "", job_id: null, robot_id: null, steps: 0 },
-      sim: false, robots: [] } as Status });
+      sim: false, patrol: null, robots: [] } as Status });
     expect(state.authRequired).toBe(false);
   });
 });

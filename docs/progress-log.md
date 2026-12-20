@@ -1009,3 +1009,28 @@ this file is the diary of how it really went.
 - **Drift:** not built: an insight for "what time of day do jobs happen" and a per-job drill-down (Records has the list);
   the air number is the MQ-135's raw value, so only its change across the day is meaningful (the page says so).
 - **Next:** the idle camera. The owner suggested the webcam checks the desk every 15 minutes and sleeps in between.
+
+## 2026-12-20 · A desk patrol every N minutes, and a webcam that sleeps when nobody asks for a picture
+
+- **Plan (owner):** "the webcam is on all the time while I am away: maybe check the desk every 15 minutes", and when ash is
+  found, "clean by itself".
+- **Actual:** two opt-in settings, both off by default because they change what the machine does while nobody looks:
+  `ASH_PATROL_MINUTES` (`patrol.py`: every N minutes measure the desk with the same webcam + model as a job; `plan()` decides
+  clean / alert / skip) and `ASH_CAMERA_IDLE_S` (`Camera.tend`: a camera nobody asked for in N s is released, and the next
+  `newest()` wakes it with the start checks; a wake that failed, or a reader that died because the webcam was unplugged or taken
+  by another app, is retried every 30 s, so closing that app is enough). The robot starts by itself only when the desk is
+  measured with the marker in view and no hand in the way, nothing else uses the robot, camera or model (checked again after
+  the measurement), and the newest job was not stopped by the owner or aborted: then a patrol raises one alert and leaves
+  the robot alone until a job that someone started has run. The same ash raises one alert, not one every 15 minutes.
+  Jobs started by a patrol carry trigger `auto` (Insights counts them: "Patrol, by itself"). `/api/status` has `patrol`; the
+  Live page says in one line that the robot may start by itself, and when the next check is.
+- **Review (pstack) found, and I fixed:** the same ash would have raised an alert at every check (now one per stretch);
+  `Store.online_robot_id` replaces a copy of the "first online robot" rule in the patrol.
+- **Result:** 167 server tests (20 new: camera sleep, wake, failed wake, dead reader; the patrol's plan and checks; status),
+  67 web tests (4 new). **Not tried on the real C615:** how long a wake takes, and whether the first picture after a wake is
+  well exposed (the start checks read 5 warm-up frames and reject a black picture, so a bad one refuses instead of measuring).
+- **Drift:** a wake costs about a second on the first measurement; an open Live page keeps the camera awake (it polls the
+  picture). Not built: quiet hours, a patrol that waits for the marker to come into view, a "pause the patrol" button
+  (setting `ASH_PATROL_CLEAN=0` or stopping a job pauses the cleaning today).
+- **Next:** the owner turns both on at the laptop (`ASH_PATROL_MINUTES=15`, `ASH_CAMERA_IDLE_S=300`), lets a patrol find
+  ash, and reports the wake time and what the job log says.

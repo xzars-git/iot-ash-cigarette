@@ -37,12 +37,21 @@ export interface Robot {
   telemetry: TelemetryRow | null;
 }
 
+/** The patrol (server/ashserver/patrol.py): the desk is checked by itself every `minutes`. `last` is the newest check that looked at the desk. */
+export interface PatrolInfo {
+  minutes: number;
+  clean: boolean; // true: ash starts a job by itself (trigger "auto"); false: only an alert
+  next_ts: number | null;
+  last: { ts: number; action: "clean" | "alert" | "skip"; why: string } | null;
+}
+
 export interface Status {
   server_time: number;
   broker: { connected: boolean; error: string };
   vision: { ok: boolean; reason: string };
   mission: MissionSnapshot;
   sim: boolean;
+  patrol: PatrolInfo | null; // null when the patrol is off
   robots: Robot[];
 }
 

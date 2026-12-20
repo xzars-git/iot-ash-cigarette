@@ -39,7 +39,8 @@ router = APIRouter(prefix="/api", dependencies=[Depends(require_token)])
 
 @router.get("/status")
 async def status(request: Request):
-    """Broker link, vision (ok, or why not), the mission, and every robot with online / state / newest telemetry."""
+    """Broker link, vision (ok, or why not), the mission, the patrol (null when off) and every robot with online / state /
+    newest telemetry."""
     state = request.app.state
     robots = await asyncio.to_thread(state.store.robots)
     return {"server_time": time.time(),
@@ -47,6 +48,7 @@ async def status(request: Request):
             "vision": {"ok": not state.vision.reason, "reason": state.vision.reason},
             "mission": state.runner.snapshot(),
             "sim": state.settings.sim,
+            "patrol": state.patrol.info(),
             "robots": robots}
 
 
@@ -188,11 +190,10 @@ async def stop(request: Request):
 
 async def online_robot(state):
     """The robot to command: the first online one (one robot for now). 409 when none is online."""
-    robots = await asyncio.to_thread(state.store.robots)
-    online = [r["id"] for r in robots if r["online"]]
-    if not online:
+    robot = await asyncio.to_thread(state.store.online_robot_id)
+    if robot is None:
         raise HTTPException(status_code=409, detail="no robot online")
-    return online[0]
+    return robot
 
 
 @router.get("/map")

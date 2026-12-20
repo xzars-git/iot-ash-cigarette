@@ -24,7 +24,7 @@ CREATE INDEX IF NOT EXISTS telemetry_robot_ts ON telemetry (robot_id, ts);
 CREATE TABLE IF NOT EXISTS cleaning_jobs (
     id       INTEGER PRIMARY KEY,
     robot_id TEXT NOT NULL,
-    trigger  TEXT NOT NULL,               -- manual (Clean now); auto and phone come later
+    trigger  TEXT NOT NULL,               -- manual (Clean now), phone (after a photo check), auto (the patrol)
     started  REAL NOT NULL,
     ended    REAL,                        -- NULL while running
     result   TEXT,                        -- done / aborted / stopped

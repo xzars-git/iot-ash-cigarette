@@ -33,6 +33,11 @@ class Settings:
     marker_offset_left_mm: float = 0.0
     # simulation (needs vision and Mosquitto): a virtual robot cleans the real ash the webcam sees
     sim: bool = False
+    # both off by default: they change what the machine does while nobody is looking. Turn them on once the first
+    # real runs are trusted (ASH_PATROL_MINUTES=15, ASH_CAMERA_IDLE_S=300).
+    patrol_minutes: float = 0.0    # every N minutes the server checks the desk by itself; 0 = never
+    patrol_clean: bool = True      # a patrol that sees ash starts a job (trigger "auto"); false = only raise an alert
+    camera_idle_s: float = 0.0     # the webcam sleeps after this many seconds nobody asked for a picture; 0 = always on
 
     @property
     def marker_offset_mm(self):

@@ -93,6 +93,7 @@ main { padding: 0; }
 }
 .link:hover:not(:disabled) { color: var(--ink); text-decoration-color: var(--ink); }
 .error { color: var(--bad); margin-top: 12px; font-size: 15px; }
+.patrol-note { margin-top: 12px; color: var(--muted); font-size: 13.5px; text-wrap: pretty; }
 .outcome.ok { color: var(--ok); }
 .outcome.bad { color: var(--bad); }
 .outcome.accent { color: var(--accent-ink); }

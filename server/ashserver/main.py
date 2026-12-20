@@ -2,10 +2,11 @@
 
 Where it sits
 -------------
-    __main__.py ──▶ create_app(settings) ──▶ app.state: settings, store, hub, link, vision, runner (+ world, sim_vision)
+    __main__.py ──▶ create_app(settings) ──▶ app.state: settings, store, hub, link, vision, runner, patrol (+ world, sim_vision)
                                          ├─ routes: /api (REST), /ws, and / = the built web app (web/dist) when present
                                          └─ lifespan: start vision (ASH_VISION=1) off the event loop, then the
-                                            tasks: mqtt_link.run, the mission runner, and the sim robot (ASH_SIM=1);
+                                            tasks: mqtt_link.run, the mission runner, the patrol (ASH_PATROL_MINUTES), the
+                                            camera's sleep (ASH_CAMERA_IDLE_S) and the sim robot (ASH_SIM=1);
                                             cancel them and stop vision on shutdown
 
 Wiring: the link hands robot messages to the runner (a listener); the runner measures through `measure`, which
@@ -25,6 +26,7 @@ from . import mqtt_link
 from .api import routes, ws
 from .events import Hub
 from .mission.runner import Runner
+from .patrol import Patrol
 from .sim import robot as sim_robot
 from .sim.vision import SimVision
 from .sim.world import World
@@ -45,6 +47,10 @@ def create_app(settings):
         if settings.vision or settings.sim:
             await asyncio.to_thread(state.vision.start, settings)   # camera check + model load: seconds
         jobs = [mqtt_link.run(settings, state.store, state.link), state.runner.run()]
+        if settings.patrol_minutes > 0:
+            jobs.append(state.patrol.run())
+        if settings.camera_idle_s > 0 and not state.vision.reason:   # nothing to put to sleep when vision did not start
+            jobs.append(state.vision.keep_camera(settings.camera_idle_s))
         if settings.sim:
             state.sim_vision = SimVision(state.vision.service, state.world, state.hub)
             jobs.append(sim_robot.run(settings, sim_robot.SimRobot(state.world, state.hub)))
@@ -72,6 +78,7 @@ def create_app(settings):
         return await asyncio.to_thread(state.vision.frame_jpeg, JOB_PHOTO_WIDTH)
 
     state.runner = Runner(state.store, state.hub, state.link, measure, photo)
+    state.patrol = Patrol(settings, state, measure)
     state.link.listeners.append(state.runner.on_robot_message)
     app.include_router(routes.router)
     app.include_router(ws.router)

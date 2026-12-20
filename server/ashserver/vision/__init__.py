@@ -10,6 +10,7 @@ Modules:
 
 This file holds Vision, what the server keeps in app.state: the running parts, or the reason they are not running.
 """
+import asyncio
 import logging
 
 import cv2
@@ -21,6 +22,7 @@ from .photo import annotated_jpeg
 from .service import VisionService
 
 log = logging.getLogger(__name__)
+TEND_EVERY_S = 30   # how often the camera is checked for idleness or a fault (Camera.tend)
 
 
 class Vision:
@@ -80,6 +82,15 @@ class Vision:
         return {"size": list(service.finder.calibration.image_size),
                 "k": [float(k[0, 0]), float(k[1, 1]), float(k[0, 2]), float(k[1, 2])],
                 "rotation": [float(v) for v in rotation.ravel()], "tvec": [float(v) for v in pose.tvec]}
+
+    async def keep_camera(self, idle_s):
+        """Forever (a task from main.py, only when Settings.camera_idle_s > 0): let an idle camera sleep and heal a faulty
+        one (Camera.tend). Off the event loop, because waking opens the webcam and takes about a second."""
+        while True:
+            await asyncio.sleep(TEND_EVERY_S)
+            camera = self.camera   # stop() may clear it meanwhile: work on what we hold
+            if camera is not None:
+                await asyncio.to_thread(camera.tend, idle_s)
 
     def stop(self):
         """Release the camera and the worker (server shutdown, or a failed start)."""

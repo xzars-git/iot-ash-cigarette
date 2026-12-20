@@ -82,6 +82,11 @@ class Store:
                 robot["telemetry"] = dict(latest) if latest else None
         return robots
 
+    def online_robot_id(self):
+        """The first robot that is online (one robot for now), or None. The robot a command goes to."""
+        rows = self._read("SELECT id FROM robots WHERE online = 1 ORDER BY id LIMIT 1")
+        return rows[0]["id"] if rows else None
+
     def telemetry(self, robot_id, since=0.0, limit=1000):
         """Telemetry rows of one robot newer than since (unix seconds), oldest first, at most limit."""
         with self.lock:
