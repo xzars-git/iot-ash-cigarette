@@ -710,3 +710,20 @@ this file is the diary of how it really went.
   wrong at first; a few frames later it was right. The slide wording is mine from the docs: the owner should
   read it once and change anything they would not say.
 - **Next:** rehearse with it; replace "1 person" style facts with anything stronger once the robot runs.
+
+## 2026-12-20 · Deck: real pictures and the training curve
+
+- **Plan (owner):** the deck should show the real work, not only text: the dataset photos, the chessboard corner
+  map from the lens calibration, and a visualizer for the model.
+- **Actual:** `ml/tools/deck_figures.py` builds small committed copies from the git-ignored sources:
+  `web/public/deck/dataset.jpg` (12 training photos with the hand outlines in the app's orange, 2 clean desks),
+  `predictions.jpg` (run 5 on val photos), `chessboard.jpg` (54 corners × 93 photos) and
+  `web/src/deck/training.json` (run 5's val mask mAP50 / P / R per epoch). New slide 5 "The data", the model slide
+  shows the predictions plus `deck/TrainingChart.tsx` (plain SVG curve, best epoch marked), the localization
+  slide shows the corner map. Live page: the marker hint now asks for the whole marker (19b99c6).
+- **Result:** 14 slides; 30 Vitest tests (1 new: every picture file exists), tsc clean. Images 118-199 kB each.
+  Browser check at 800 px and 375 px, no sideways scroll.
+- **Drift:** in the processed set `LIVE_*` are the clean desks and `CAP_*` the webcam photos with ash, not
+  live vs old webcam as I first assumed. On a short window (600 px) the model slide's last number needs a scroll
+  in the figure; at 1080 px it fits.
+- **Next:** the owner finishes the laptop test with the marker fully in the picture.

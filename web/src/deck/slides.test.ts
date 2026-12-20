@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { SLIDES } from "./slides";
 
@@ -15,5 +16,11 @@ describe("interview deck", () => {
 
   it("keeps the 3D light: the robot appears on a few slides, not all", () => {
     expect(SLIDES.filter((slide) => slide.shot).length).toBeLessThanOrEqual(5);
+  });
+
+  it("points every picture at a committed file (built by ml/tools/deck_figures.py)", () => {
+    for (const slide of SLIDES.filter((item) => item.picture)) {
+      expect(existsSync(new URL(`../../public/${slide.picture!.src}`, import.meta.url)), slide.id).toBe(true);
+    }
   });
 });

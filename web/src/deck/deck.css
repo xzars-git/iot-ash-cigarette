@@ -70,3 +70,20 @@
   .evidence { padding: 24px 16px; }
   .deck-nav { position: sticky; bottom: 0; background: var(--paper); gap: 12px; padding: 8px 16px calc(8px + env(safe-area-inset-bottom)); }
 }
+
+/* real project pictures and the training curve: full width of the figure, captioned in pencil like a drawing */
+.picture { margin: 0; display: grid; gap: 8px; }
+.picture img { display: block; width: 100%; height: auto; max-height: 46vh; object-fit: contain; object-position: left; border: 1px solid var(--line-strong); }
+.picture figcaption, .training figcaption { font-size: 13.5px; color: var(--muted); line-height: 1.4; max-width: 62ch; }
+.training { margin: 0; display: grid; gap: 8px; }
+.training svg { width: 100%; height: auto; overflow: visible; }
+.training path { fill: none; stroke: var(--ink); stroke-width: 1.75; vector-effect: non-scaling-stroke; }
+.training circle { fill: var(--accent); }
+.training .grid { stroke: var(--line); vector-effect: non-scaling-stroke; }
+.training .axis { stroke: var(--line-strong); vector-effect: non-scaling-stroke; }
+.evidence:has(.picture) { align-self: start; gap: 28px; }
+/* the model slide carries a picture, the chart and three numbers: shrink the first two so the numbers stay on
+   screen, and let the figure scroll on a short window rather than cut them off */
+.evidence:has(.training) .picture img { max-height: 30vh; }
+.training svg { max-height: 16vh; }
+.slide-figure { overflow-y: auto; }

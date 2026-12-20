@@ -22,6 +22,13 @@ export interface Choice {
   why: string;
 }
 
+/** A real picture from the project (built by ml/tools/deck_figures.py into public/deck/). */
+export interface Picture {
+  src: string;
+  alt: string;
+  caption: string;
+}
+
 export interface Slide {
   id: string;
   title: string; // the claim, in one line
@@ -29,6 +36,8 @@ export interface Slide {
   choices?: Choice[];
   facts?: { value: string; label: string }[]; // measured, not hoped
   flow?: string[]; // a pipeline, drawn left to right
+  picture?: Picture;
+  chart?: boolean; // the model's val scores per epoch (deck/training.json)
   shot?: Shot;
 }
 
@@ -79,6 +88,20 @@ export const SLIDES: Slide[] = [
     shot: { position: [0.2, 3.1, 3.0], target: [0.2, 0.5, 0], xray: true },
   },
   {
+    id: "dataset", title: "The data: my own desk, outlined by hand",
+    lead: "Phone photos first, then photos from the real webcam, each ash patch outlined in my own annotator. " +
+      "Clean desks are in too: they teach the model what is not ash.",
+    choices: [
+      { pick: "Outlines (segmentation)", over: "boxes", why: "Ash is a loose, odd-shaped spread. An outline gives " +
+        "its real area and centre, which is where the robot has to drive." },
+      { pick: "A test set locked away", why: "61 photos from separate sessions are never trained on or tuned on, " +
+        "so the scores below are honest." },
+    ],
+    picture: { src: "deck/dataset.jpg", alt: "Twelve desk photos: ten with orange outlines around the ash, two clean desks",
+      caption: "Training photos with my outlines. Top: phone. Middle and bottom: webcam. Last two: clean desks." },
+    facts: [{ value: "353 / 123", label: "photos to train / to check (val)" }, { value: "61", label: "test photos, locked" }],
+  },
+  {
     id: "model", title: "Finding ash: a small YOLO model, trained on my desk",
     lead: "YOLO11n segmentation, labeled with my own annotator. The hard part was not training: it was the gap " +
       "between phone photos and the real webcam.",
@@ -93,6 +116,9 @@ export const SLIDES: Slide[] = [
       { value: "0.97", label: "live precision, run 5" },
       { value: "0 / 32", label: "false alarms on clean desks" },
     ],
+    picture: { src: "deck/predictions.jpg", alt: "Sixteen webcam photos, each with the ash filled in blue and a score of 0.8 to 0.9",
+      caption: "Run 5 on val photos it never trained on: the filled shape is the model's answer, the number its confidence." },
+    chart: true,
   },
   {
     id: "localization", title: "Where is the ash? Measured from a sheet of paper",
@@ -109,6 +135,9 @@ export const SLIDES: Slide[] = [
       { value: "15 mm", label: "95% of points 50 cm away (goal: 30 mm)" },
       { value: "0.56°", label: "median tilt error" },
     ],
+    picture: { src: "deck/chessboard.jpg", alt: "About five thousand blue dots spread over the whole camera frame, on a 3 by 3 grid",
+      caption: "Lens calibration: all 54 corners from each of 93 chessboard photos. Every zone of the picture is covered, " +
+        "so the edges are corrected too. Error: 0.46 px." },
   },
   {
     id: "driving", title: "Driving: stop, measure, go",
