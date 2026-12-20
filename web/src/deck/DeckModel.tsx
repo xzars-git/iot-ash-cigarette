@@ -10,7 +10,7 @@ import { Suspense, useRef } from "react";
 import * as THREE from "three";
 import { Robot } from "../scene/Robot";
 import { MAX_DPR, Studio } from "../scene/Studio";
-import type { Shot } from "./slides";
+import type { Shot } from "./types";
 
 const REST: Shot = { position: [2.4, 1.5, 2.6], target: [0.25, 0.45, 0] }; // where the camera waits between shots
 

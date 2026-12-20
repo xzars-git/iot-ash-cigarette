@@ -1,15 +1,16 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { SLIDES } from "./slides";
+import { hasEvidence } from "./types";
 
 describe("interview deck", () => {
   it("has unique slide ids (they key the slide and its animation)", () => {
     expect(new Set(SLIDES.map((slide) => slide.id)).size).toBe(SLIDES.length);
   });
 
-  it("gives every slide something to show beside its text, and every choice a reason", () => {
+  it("gives every slide a figure beside its text, and every choice a reason", () => {
     for (const slide of SLIDES) {
-      expect(slide.choices || slide.facts || slide.flow || slide.shot, slide.id).toBeTruthy();
+      expect(hasEvidence(slide) || slide.shot, slide.id).toBeTruthy();
       for (const choice of slide.choices ?? []) expect(choice.why.length, choice.pick).toBeGreaterThan(20);
     }
   });

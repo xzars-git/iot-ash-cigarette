@@ -727,3 +727,21 @@ this file is the diary of how it really went.
   live vs old webcam as I first assumed. On a short window (600 px) the model slide's last number needs a scroll
   in the figure; at 1080 px it fits.
 - **Next:** the owner finishes the laptop test with the marker fully in the picture.
+
+## 2026-12-20 · Deck: a figure on every slide, and what each field taught me
+
+- **Plan (owner):** every slide without a visual gets one; add what I learned per field (AI, IoT, backend,
+  frontend, cloud), with the tweaks that did not work the first time, to show the engineering calls behind a
+  project built with an AI pair. Cloud: the server will move to AWS later.
+- **Actual:** `deck/fields.ts` adds 5 field slides plus a new closing slide. Each field slide has the lessons on the
+  left and 4 real "tried → saw → changed" attempts on the right, all taken from this log's Drift lines. The cloud
+  slide is marked as a plan (not built) and lists what has to change: where vision runs, TLS on MQTT, start small.
+  Build slides got figures: the real desk photo (problem), flow diagrams with a loop line (driving, MQTT, the
+  mission's states on the server slide) and to-scale bars (206 → 31 draw calls). `deck/Evidence.tsx` draws the
+  figure (moved out of `pages/Deck.tsx`), `deck/types.ts` holds the shared types. pstack thermo-nuclear review:
+  fixed an import cycle, one duplicated rule (`hasEvidence`) and a non-null assertion.
+- **Result:** 19 slides, every one with a figure (the test now requires it); 30 Vitest tests, tsc clean.
+  Browser check at 800 px on slides 11, 13, 14, 18 and 19.
+- **Drift:** the attempts are worded in the first person from the log. Some were found by me (the AI pair)
+  while building, so the owner should keep only the ones they can tell as their own call.
+- **Next:** the owner reads slides 14-19 once and trims the attempts to the ones they will tell.

@@ -2,7 +2,7 @@
  * The Deck page: the project as a presentation for an interview, in build order, one decision per slide
  * (content: deck/slides.ts). Left: the claim, the sentence to say, and each choice with what it beat and why.
  * Right: the figure: the robot in 3D on the few slides where seeing it helps, otherwise the measured numbers or the
- * pipeline, or a real picture (the dataset, the model's answers, the lens calibration). Arrow keys, Page Up/Down, Home/End or the bar at the bottom move through it; the slide is in the URL
+ * pipeline, a real picture, or the attempts that failed first (deck/Evidence.tsx). Arrow keys, Page Up/Down, Home/End or the bar at the bottom move through it; the slide is in the URL
  * (#deck/4), so a reload or a shared link opens the same slide. Loaded lazily by App.tsx (it carries three.js).
  *
  * Data flow: URL hash ──▶ index ──▶ SLIDES[index] ──▶ slide text + DeckModel (its Shot) + facts / flow
@@ -10,8 +10,9 @@
 import { useCallback, useEffect, useState } from "react";
 import "../deck/deck.css";
 import { DeckModel } from "../deck/DeckModel";
-import { TrainingChart } from "../deck/TrainingChart";
-import { SLIDES, type Slide } from "../deck/slides";
+import { Evidence } from "../deck/Evidence";
+import { SLIDES } from "../deck/slides";
+import type { Slide } from "../deck/types";
 
 const indexFromHash = () => {
   const number = Number(window.location.hash.split("/")[1]);
@@ -84,33 +85,5 @@ function Choices({ slide }: { slide: Slide }) {
         </div>
       ))}
     </dl>
-  );
-}
-
-/** The slide's proof: a real picture from the project, the training curve, the pipeline, the measured numbers. */
-function Evidence({ slide }: { slide: Slide }) {
-  if (!slide.facts && !slide.flow && !slide.picture && !slide.chart) return null;
-  return (
-    <div className="evidence">
-      {slide.picture && (
-        <figure className="picture">
-          <img src={slide.picture.src} alt={slide.picture.alt} />
-          <figcaption>{slide.picture.caption}</figcaption>
-        </figure>
-      )}
-      {slide.chart && <TrainingChart />}
-      {slide.flow && (
-        <ol className="flow" aria-label="Pipeline">
-          {slide.flow.map((step, i) => <li key={`${step}-${i}`}>{step}</li>)}
-        </ol>
-      )}
-      {slide.facts && (
-        <dl className="facts-big">
-          {slide.facts.map((fact) => (
-            <div key={fact.label}><dt>{fact.label}</dt><dd className="num">{fact.value}</dd></div>
-          ))}
-        </dl>
-      )}
-    </div>
   );
 }

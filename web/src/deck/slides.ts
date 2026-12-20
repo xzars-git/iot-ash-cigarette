@@ -4,44 +4,16 @@
  * ("why MQTT?", "how accurate is it?") has its answer on screen. Content only: pages/Deck.tsx draws it,
  * deck/DeckModel.tsx draws the 3D shots.
  *
+ * The deck has two parts: the build story in order (this file), then what each engineering field taught me, with
+ * the attempts that failed first (deck/fields.ts). Every slide has a figure: a picture, a chart, a diagram, numbers
+ * or the attempts.
+ *
  * Every number here comes from docs/progress-log.md, docs/architecture.md or the model READMEs: update them together.
  */
-export type Vec3 = [number, number, number];
+import { FIELDS } from "./fields";
+import type { Slide } from "./types";
 
-/** A 3D view of the robot model: where the camera stands and looks (world units, 1 = 10 cm, robot at the origin). */
-export interface Shot {
-  position: Vec3;
-  target: Vec3;
-  sweep?: boolean; // the arm runs its stroke
-  xray?: boolean; // numbered callouts on the parts
-}
-
-export interface Choice {
-  pick: string;
-  over?: string; // the option it beat
-  why: string;
-}
-
-/** A real picture from the project (built by ml/tools/deck_figures.py into public/deck/). */
-export interface Picture {
-  src: string;
-  alt: string;
-  caption: string;
-}
-
-export interface Slide {
-  id: string;
-  title: string; // the claim, in one line
-  lead: string; // the one sentence to say first
-  choices?: Choice[];
-  facts?: { value: string; label: string }[]; // measured, not hoped
-  flow?: string[]; // a pipeline, drawn left to right
-  picture?: Picture;
-  chart?: boolean; // the model's val scores per epoch (deck/training.json)
-  shot?: Shot;
-}
-
-export const SLIDES: Slide[] = [
+const BUILD: Slide[] = [
   {
     id: "title", title: "Ash Sweeper Bot",
     lead: "A small robot that finds cigarette ash on my desk through a webcam and sweeps it into its dustpan. " +
@@ -59,6 +31,8 @@ export const SLIDES: Slide[] = [
       { pick: "Software first, robot later", why: "The parts ship slowly. The vision, server and web app can be " +
         "proven now against a simulated robot that speaks the real protocol." },
     ],
+    picture: { src: "deck/desk.jpg", alt: "My desk from the webcam above it: ash spread around the ashtray, outlined in orange",
+      caption: "The real desk, from the webcam above the monitor. The orange outlines are the ash the robot has to clear." },
   },
   {
     id: "architecture", title: "Brain on the PC, the robot only executes",
@@ -148,7 +122,8 @@ export const SLIDES: Slide[] = [
       { pick: "Stop with the ash 12 cm ahead", why: "Distances are from the turning centre. I first stopped at 5 cm " +
         "and the robot \"swept\" under itself; the number now comes from the dustpan's real position." },
     ],
-    flow: ["Measure", "Turn", "Drive ≤ 15 cm", "Measure", "Sweep"],
+    flow: ["Measure", "Turn", "Drive ≤ 15 cm", "Stop"],
+    loop: "measure again, until the ash is 12 cm ahead: then sweep",
   },
   {
     id: "sweeper", title: "The sweeper: one servo, like an excavator",
@@ -173,7 +148,8 @@ export const SLIDES: Slide[] = [
       { pick: "The web app never touches MQTT", why: "It talks only to the server, so every job goes through the " +
         "mission's safety rules." },
     ],
-    flow: ["Server", "Broker", "Robot", "ack / state / telemetry", "Server"],
+    flow: ["Server", "Broker", "Robot"],
+    loop: "the robot answers on its own topics: ack, state, telemetry, and its last will if it drops",
   },
   {
     id: "server", title: "The server: a modular monolith with a pure core",
@@ -187,6 +163,8 @@ export const SLIDES: Slide[] = [
       { pick: "FastAPI + SQLite", why: "REST and a live WebSocket in one small stack; jobs, events and the before " +
         "photo fit in one file database." },
     ],
+    flow: ["Idle", "Locating", "Driving", "Sweeping"],
+    loop: "back to Locating until the desk is clean; Paused if the marker is lost or the scene moves",
     facts: [{ value: "88", label: "server tests, incl. a full simulated job" }],
   },
   {
@@ -211,18 +189,9 @@ export const SLIDES: Slide[] = [
       { pick: "Merge the 3D model by material", why: "Draw calls are what a laptop GPU pays for: one mesh per " +
         "material instead of one per part." },
     ],
-    facts: [{ value: "206 → 31", label: "draw calls for the robot" }, { value: "< 1 MB", label: "robot model" }],
-  },
-  {
-    id: "next", title: "What I learned, and what is next",
-    lead: "Measure first, then decide. Every step has a plan, the actual result, and why they differ, in a progress log.",
-    choices: [
-      { pick: "Learned: data beats tuning", why: "The model's misses on the live webcam were a data gap, not a " +
-        "threshold problem." },
-      { pick: "Learned: write down the drift", why: "Wrong assumptions (stopping under the robot, the robot's size) " +
-        "were caught because the plan and the result sit side by side." },
-      { pick: "Next", why: "Build the robot, write the FreeRTOS firmware (safety, motion, comms, sensors as " +
-        "separate tasks), and collect more live data for recall." },
-    ],
+    bars: [{ value: 206, label: "draw calls: one mesh per part" }, { value: 31, label: "draw calls: merged by material" }],
+    facts: [{ value: "< 1 MB", label: "robot model" }],
   },
 ];
+
+export const SLIDES: Slide[] = [...BUILD, ...FIELDS];

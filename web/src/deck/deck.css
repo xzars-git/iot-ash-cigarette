@@ -36,11 +36,31 @@
 .with-model .facts-big dd { font-size: clamp(1.4rem, 1rem + 1vw, 2rem); }
 .facts-big dt { font-size: 13.5px; color: var(--muted); line-height: 1.35; }
 
-/* a pipeline as a dimensioned chain: each step on the line, joined by ticks */
-.flow { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px 0; counter-reset: step; }
-.flow li { position: relative; padding: 10px 16px 0 0; margin-right: 16px; font-size: 15px; font-weight: 500; border-top: 1.5px solid var(--ink); }
-.flow li::before { content: ""; position: absolute; left: 0; top: -6px; width: 1.5px; height: 11px; background: var(--ink); }
-.flow li:last-child { margin-right: 0; }
+/* a flow as a chain of boxes joined by arrows; a repeating one gets a return line under it, like a loop in a
+   block diagram */
+.flow-diagram { display: grid; gap: 14px; }
+.flow { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 0; }
+.flow li { position: relative; padding: 10px 14px; font-size: 15px; font-weight: 500; border: 1.5px solid var(--ink); background: var(--paper); }
+.flow li:not(:last-child) { margin-right: 32px; }
+.flow li:not(:last-child)::after { content: "→"; position: absolute; right: -24px; top: 50%; translate: 0 -50%; color: var(--muted); font-weight: 400; }
+.flow-loop { margin: 0; padding-top: 10px; border-top: 1.5px dashed var(--line-strong); font-size: 14px; color: var(--muted); max-width: 60ch; }
+
+/* before / after drawn to scale: the bar is the number */
+.bars { margin: 0; display: grid; gap: 18px; }
+.bars dt { font-size: 13.5px; color: var(--muted); }
+.bars dd { margin: 6px 0 0; display: flex; align-items: center; gap: 12px; }
+.bars span { display: block; height: 14px; background: var(--ink); }
+.bars div:last-child span { background: var(--accent); }
+.bars b { font-weight: 500; font-size: clamp(1.4rem, 1rem + 1vw, 2rem); letter-spacing: -0.04em; }
+
+/* attempts: numbered tries with a hanging label column; what I saw is the turning point, so its label is ember */
+.attempts { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; counter-reset: attempt; }
+.attempts li { counter-increment: attempt; display: grid; gap: 4px; padding: 14px 0 14px 40px; border-top: 1px solid var(--line); position: relative; }
+.attempts li::before { content: counter(attempt, decimal-leading-zero); position: absolute; left: 0; top: 15px; font-family: var(--f-num); font-size: 13px; color: var(--muted); }
+.attempts p { margin: 0; display: grid; grid-template-columns: 4.6rem minmax(0, 1fr); font-size: 14.5px; line-height: 1.45; }
+.attempts .caption { padding-top: 2px; font-size: 12px; color: var(--muted); }
+.attempts .saw .caption { color: var(--accent-ink); font-weight: 600; }
+.attempts .changed { font-weight: 600; }
 
 .deck-nav {
   grid-column: 1 / -1; display: flex; align-items: center; gap: 20px; padding: 10px var(--gutter);
@@ -81,7 +101,8 @@
 .training circle { fill: var(--accent); }
 .training .grid { stroke: var(--line); vector-effect: non-scaling-stroke; }
 .training .axis { stroke: var(--line-strong); vector-effect: non-scaling-stroke; }
-.evidence:has(.picture) { align-self: start; gap: 28px; }
+/* a picture or a list of attempts is read top-down, so it starts at the top instead of floating mid-panel */
+.evidence:has(.picture, .attempts) { align-self: start; gap: 28px; }
 /* the model slide carries a picture, the chart and three numbers: shrink the first two so the numbers stay on
    screen, and let the figure scroll on a short window rather than cut them off */
 .evidence:has(.training) .picture img { max-height: 30vh; }
