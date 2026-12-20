@@ -55,7 +55,7 @@ export function MissionControl({ state, onCommand }: { state: LiveState; onComma
           <li key={step} className={mission?.phase === step ? "now" : undefined}>{PHASE_TEXT[step]}</li>
         ))}
       </ol>
-      <div className="actions">
+      <div className={idle ? "actions" : "actions running"}>
         {idle ? (
           <button className="button primary" disabled={busy || !state.connected} onClick={() => send(cleanNow)}>
             Clean now

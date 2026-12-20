@@ -231,16 +231,32 @@ main { padding: 0; }
 @media (max-width: 960px) {
   .topbar { gap: 20px; padding: 0 16px; }
   .tabs { gap: 18px; }
-  .live, .system { display: block; height: auto; }
-  .stage { container-type: normal; display: block; padding: 12px 16px; }
+  .system { display: block; height: auto; }
+  /* Live on a phone: one column, photo first. The rail's sections join the page's flow (display: contents) so the
+     order can interleave them with the picture: Check the desk, status, picture, robot numbers, steps. */
+  .live { display: flex; flex-direction: column; height: auto; }
+  .rail { display: contents; }
+  .rail > .check { order: 1; border-top: 0; }
+  .rail > section.mission { order: 2; border-top: 1px solid var(--line); } /* as specific as the :first-child rule, and later */
+  .live[data-running] .check { display: none; } /* a running job: the status and the Stop bar are all you need */
+  .live[data-running] .mission { border-top: 0; }
+  .stage { order: 3; container-type: normal; display: block; padding: 12px 16px; border-top: 1px solid var(--line); }
+  .rail > .readout { order: 4; }
+  .rail > .story { order: 5; }
   .ar { width: 100%; }
   .strip { width: auto; }
-  .rail { border-left: 0; border-top: 1px solid var(--line); }
   .rail > section { padding: 20px 16px; }
+  .phase { font-size: 1.9rem; }
+  .phase.outcome { font-size: 1.45rem; }
+  .reason { margin-top: 8px; font-size: 15px; }
+  .phases { margin-top: 16px; }
   .world { height: 58svh; }
   .focus-card { border-left: 0; border-top: 1px solid var(--line); padding: 20px 16px; }
-  main.page-live { padding-bottom: 84px; }
-  .page-live .actions {
+  .live[data-running] { padding-bottom: 84px; }
+  /* idle: Clean now is the quiet second choice under the photo; only a running job pins Stop to the screen's foot */
+  .actions { margin-top: 16px; }
+  .live .actions:not(.running) .button.primary { min-height: 44px; background: transparent; color: var(--ink); } /* specific enough to beat the :hover fill */
+  .page-live .actions.running {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; margin: 0;
     padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--paper); border-top: 1px solid var(--line);
   }
@@ -266,6 +282,6 @@ main { padding: 0; }
 /* "Check the desk" (components/DeskCheck.tsx): a phone photo, then what the server found in it */
 .check .button { margin-top: 14px; }
 .check .error { margin-top: 12px; }
-.check-result img { display: block; width: 100%; height: auto; margin-top: 16px; border: 1px solid var(--line-strong); border-radius: var(--radius); }
+.check-photo { display: block; width: 100%; height: auto; margin-top: 16px; border: 1px solid var(--line-strong); border-radius: var(--radius); }
 .check-headline { margin: 12px 0 0; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
 .check-note { margin: 6px 0 0; color: var(--muted); font-size: 14.5px; }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CheckResult, Job } from "../api/types";
-import { checkSummary, jobOutcome, jobsSummary } from "./outcome";
+import { checkAction, checkSummary, jobOutcome, jobsSummary } from "./outcome";
 
 const job = (fields: Partial<Job>): Job => ({
   id: 1, robot_id: "sim-1", trigger: "manual", started: 100, ended: 172, result: "done", reason: "desk clean",
@@ -49,5 +49,20 @@ describe("checkSummary", () => {
   it("says plainly when there is nothing to clean", () => {
     expect(checkSummary(seen({ ash: false, patches: 0, best_conf: null }))).toEqual(
       { headline: "No ash found", detail: "Nothing to clean on this photo." });
+  });
+});
+
+describe("checkAction", () => {
+  const seen = (ash: boolean): CheckResult => ({ ash, patches: ash ? 2 : 0, best_conf: ash ? 0.9 : null, photo: "" });
+
+  it("offers the photo first, and Start cleaning only after a photo that shows ash", () => {
+    expect(checkAction(true, null)).toBe("take");
+    expect(checkAction(true, seen(false))).toBe("take");
+    expect(checkAction(true, seen(true))).toBe("start");
+  });
+
+  it("offers nothing while a job runs", () => {
+    expect(checkAction(false, null)).toBe("none");
+    expect(checkAction(false, seen(true))).toBe("none");
   });
 });

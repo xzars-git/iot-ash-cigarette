@@ -47,6 +47,13 @@ export function jobsSummary(jobs: Job[]): string {
   return found === 0 ? `${count} · the desk was already clean` : `${count} · ${found - left} of ${spots(found)} cleaned`;
 }
 
+/** The one big button of "Check the desk": the photo comes first, Start cleaning only after a photo that shows ash,
+ * and nothing while a job runs (the Stop bar is the only action then). */
+export function checkAction(idle: boolean, result: CheckResult | null): "take" | "start" | "none" {
+  if (!idle) return "none";
+  return result?.ash ? "start" : "take";
+}
+
 /** What a photo check found, in one headline and one detail line ("Found 2 ash spots", "Most sure: 91%"). */
 export function checkSummary(result: CheckResult): { headline: string; detail: string } {
   if (!result.ash) return { headline: "No ash found", detail: "Nothing to clean on this photo." };

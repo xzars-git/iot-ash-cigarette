@@ -963,3 +963,28 @@ this file is the diary of how it really went.
   `NUDGE_CM` stays at 2 cm (4 cm would skip two more measurements in the laptop log, at more trust in a robot that slips).
   The real gain has to come from the real robot: the servo's real stroke time and the real brush radius (fewer spots).
 - **Next:** the owner repeats the run, and reports the Records photo and the AR robot position.
+
+## 2026-12-20 · A photo-first Live page on the phone
+
+- **Plan (owner):** the first real phone test worked (Tailscale HTTPS, the app, a photo check), but "the UX and UI are bad on
+  a phone".
+- **Actual:** I looked at the page at 390 px (demo data) before changing it. The phone's main job, Check the desk, started
+  580 px down the 1449 px page, under the webcam picture and a large status headline; two equally large buttons (Take a
+  photo, Clean now) competed; the verdict, the photo and Start cleaning were spread over a long card.
+  Now the phone page is one column in a new order, by CSS alone (`.rail { display: contents }`, `order`): Check the desk,
+  the status, the picture, the robot numbers, the steps. Idle: one big **Take a photo**; after a photo that shows ash the
+  verdict and **Start cleaning** come first and the photo under them, so no scrolling is needed. Clean now is a quiet
+  outline button under the status. A running job hides the photo card and pins the Stop bar to the bottom (it was pinned
+  all the time, over a Clean now bar). The desktop layout is unchanged.
+  Code: `DeskCheck.tsx` is the view, `useDeskCheck.ts` holds the state and requests (moved, one behaviour change: the photo
+  and request try blocks became `checkPhoto`), `outcome.ts:checkAction` decides which one button shows (2 new tests).
+- **Review (pstack) found, and I fixed:** an unused `Step` export, a 48-line hook body (the photo step is now
+  `checkPhoto`), and a CSS rule that `.rail > section:first-child` would have overridden (the mission card's top line).
+- **Result:** 53 web tests, type check and build pass. Checked in the browser pane at 390 px with demo data: the running
+  and idle screens and the layout order (no horizontal overflow). The after-photo screen was checked in the DOM
+  (Start cleaning at 179 px, above the fold) with a faked server answer, not as a screenshot, because the demo starts a new
+  job by itself and drops the result. **Not tested on a real phone yet.**
+- **Drift:** none from the plan I gave the owner; Clean now stays on the phone as a quiet button, because a narrow desktop
+  window shares the same layout.
+- **Next:** the owner tries it on the phone. Open: an idle camera mode (the webcam runs 24/7 now), and an insights page
+  built from the Records data.
