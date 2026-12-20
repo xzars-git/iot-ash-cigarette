@@ -284,7 +284,7 @@ pilih satu jalur:
 | Jalur | Langkah | Bisa dipasang? |
 |---|---|---|
 | Wi-Fi yang sama | isi `ASH_API_TOKEN`, ubah `ASH_HTTP_HOST` ke alamat Wi-Fi PC, buka `http://<alamat>:8000/?token=<token>` di ponsel | tidak: alamat `http://` biasa tidak aman bagi browser, jadi tombol Install tidak muncul |
-| Tailscale (juga dari luar rumah) | pasang Tailscale di PC dan ponsel, lalu pasang HTTPS di depan `127.0.0.1:8000` dengan Tailscale Serve (perintahnya ada di dokumentasi Tailscale) | ya |
+| Tailscale (juga dari luar rumah) | pasang Tailscale di PC dan ponsel (satu akun); di konsol admin, halaman **DNS**, nyalakan MagicDNS dan **Enable HTTPS**; di PC jalankan `tailscale serve --bg 8000`, lalu buka alamat `https://<pc>.<tailnet>.ts.net` yang dicetak. Matikan dengan `tailscale serve --https=443 off`. Nama PC masuk ke log publik sertifikat: beri nama yang netral lebih dulu. Jangan pakai Funnel (membuka aplikasi ke seluruh internet) | ya |
 | Server di AWS | **(rencana)** | ya |
 
 Pasang: Android (Chrome) menu, **Install app**. iPhone (Safari) **Bagikan**, **Tambah ke Layar Utama**. Di iPhone, aplikasi

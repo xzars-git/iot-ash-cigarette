@@ -48,7 +48,7 @@ the server). Files: `public/manifest.webmanifest` (name, colours, icons), `publi
 | Way | Steps | Installable? |
 |---|---|---|
 | Same Wi-Fi | `ASH_API_TOKEN` first, then `ASH_HTTP_HOST` = the PC's Wi-Fi address; open `http://<address>:8000/?token=<token>` on the phone | no: a plain `http://` address is not a secure origin, so the browser shows the page but offers no Install |
-| Tailscale (also works away from home) | install Tailscale on the PC and the phone, then let Tailscale Serve put HTTPS in front of `127.0.0.1:8000` (the current command is in Tailscale's docs); keep `ASH_HTTP_HOST` at `127.0.0.1` | yes |
+| Tailscale (also works away from home) | install Tailscale on the PC and the phone (same account); in the admin console, **DNS** page, turn on MagicDNS and **Enable HTTPS**; on the PC run `tailscale serve --bg 8000`, then open the `https://<pc>.<tailnet>.ts.net` address it prints; keep `ASH_HTTP_HOST` at `127.0.0.1`. Stop with `tailscale serve --https=443 off`. Details: [Serve](https://tailscale.com/docs/reference/tailscale-cli/serve), [Enabling HTTPS](https://tailscale.com/docs/how-to/set-up-https-certificates). The certificate puts the PC's name in a public log: give the PC a neutral name first. Do not use Funnel (it opens the app to the whole internet) | yes |
 | The AWS server (planned) | HTTPS and a token come with that move ([docs/system-design.md](../docs/system-design.md)) | yes |
 
 **Install.** Android (Chrome): menu, **Install app**. iPhone (Safari): **Share**, **Add to Home Screen**.

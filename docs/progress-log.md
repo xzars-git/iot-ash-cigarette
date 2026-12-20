@@ -894,3 +894,14 @@ this file is the diary of how it really went.
   because `websockets` is not installed on this PC (as noted on 2026-12-19).
 - **Next:** the owner sets up HTTPS (Tailscale Serve is the simplest) and installs it on the phone; then a Kotlin
   companion app if they want the mobile skill.
+
+## 2026-12-20 · Phone app: HTTPS steps with Tailscale Serve
+
+- **Plan (owner):** "guide me" through HTTPS for the PWA.
+- **Actual:** read Tailscale's docs (Serve command, Enabling HTTPS) instead of writing the command from memory:
+  `tailscale serve --bg 8000` after MagicDNS and HTTPS are on in the admin console; stop with
+  `tailscale serve --https=443 off`; the certificate lists the PC's name in a public log, so rename a sensitively named PC
+  first; Funnel is the public-internet mode and is not used. Put the command in `web/README.md` and the README (4.5).
+- **Result:** docs only; not run, because it needs the owner's Tailscale account and a phone.
+- **Drift:** not checked that `/ws` passes through Serve (it should; the Live page must say "Live", not "Connecting").
+- **Next:** the owner follows the steps and reports the first thing that fails.
