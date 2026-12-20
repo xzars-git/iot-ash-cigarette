@@ -855,3 +855,16 @@ this file is the diary of how it really went.
   heartbeat; the robot would stop on its failsafe). The mission has its own guard (`Runner._safely`); the MQTT path has
   none. It is written in section 4.7 of the document.
 - **Next:** decide whether to fix the MQTT gap (catch `sqlite3.Error`, log, carry on; add a test).
+
+## 2026-12-20 · A locked database no longer ends the MQTT link
+
+- **Plan:** fix the gap the code-flow trace found: `apply_message` wrote to SQLite outside any `try`.
+- **Actual:** test first (`test_a_locked_database_does_not_lose_the_message_or_stop_the_link`; ack, telemetry and
+  online with a store that raises `sqlite3.OperationalError`). It failed with the error escaping, for all three. Fix in
+  `mqtt_link.py`: the writes moved into `_save`, called inside `try / except sqlite3.Error`; the error is logged and the
+  decoded message is still returned, so an ack reaches the mission. Without it a locked write ended the MQTT task while
+  `link.connected` stayed true (no messages, no heartbeat).
+- **Result:** 99 server tests pass (1 new). `docs/CODE_FLOW.md` section 4.7 and `docs/system-design.md` updated.
+- **Drift:** a failed write loses that one telemetry row or robot update; nothing retries it. Telemetry arrives every
+  2 s, so the next one fills the gap. Review: inline (about 12 changed lines, one branch), no separate pass.
+- **Next:** the owner runs the laptop test and tells me the sweeps and time for a real patch.

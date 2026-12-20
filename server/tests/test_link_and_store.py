@@ -48,6 +48,19 @@ class ApplyMessageTest(unittest.TestCase):
                 self.assertIsNone(send(self.store, topic, payload))
         self.assertEqual(self.store.robots(), [])
 
+    def test_a_locked_database_does_not_lose_the_message_or_stop_the_link(self):
+        # a robot's ack must still reach the mission when its row cannot be written: no ack means a stop after 10 s
+        def locked(*args, **kwargs):
+            raise sqlite3.OperationalError("database is locked")
+
+        self.store.update_robot = self.store.add_telemetry = locked
+        for topic, payload in (("ashbot/r1/ack", {"cmd_id": 7, "result": "done"}),
+                               ("ashbot/r1/telemetry", {"battery_v": 3.9}),
+                               ("ashbot/r1/online", {"online": False})):
+            with self.subTest(topic=topic):
+                decoded = send(self.store, topic, payload)
+                self.assertEqual(decoded[:2], (topic.split("/")[1], topic.split("/")[2]))
+
     def test_telemetry_since_filters_and_orders(self):
         for now in (10.0, 30.0, 20.0):
             send(self.store, "ashbot/r1/telemetry", {"battery_v": now / 10}, now=now)

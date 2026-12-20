@@ -10,12 +10,14 @@ Where it sits
 
 Why apply_message is a plain function: it holds every decode rule (topic check, JSON, payload model) and
 can be tested with no broker. run() only connects, reconnects and hands messages to it.
-Messages are a trust boundary: anything malformed is logged and dropped, never raised into the loop.
+Messages are a trust boundary: anything malformed is logged and dropped, never raised into the loop. A failed
+database write is logged too, and the message still goes on to the mission.
 Design: docs/backend-blueprint.md, sections 5, 6 and 9.
 """
 import asyncio
 import json
 import logging
+import sqlite3
 import time
 from dataclasses import dataclass, field
 
@@ -71,6 +73,17 @@ def apply_message(store, topic, payload, now):
     except (json.JSONDecodeError, UnicodeDecodeError, ValidationError) as error:
         log.warning("dropped bad %s from %s: %s", suffix, robot_id, error)
         return None
+    try:
+        _save(store, robot_id, suffix, message, now)
+    except sqlite3.Error as error:
+        # A locked or full database must neither end the MQTT task (the server would look connected yet hear nothing,
+        # and the heartbeat would stop) nor swallow the message: an ack the mission never sees aborts the job.
+        log.error("could not store %s from %s, passing it on: %s", suffix, robot_id, error)
+    return robot_id, suffix, message
+
+
+def _save(store, robot_id, suffix, message, now):
+    """Write what one decoded robot message says to the store."""
     if suffix == "telemetry":
         store.add_telemetry(robot_id, now, message.model_dump())
     elif suffix == "online":
@@ -79,7 +92,6 @@ def apply_message(store, topic, payload, now):
         store.update_robot(robot_id, now, state=message.state)
     else:
         store.update_robot(robot_id, now)   # event / ack: the mission acts on them; here they only mark the robot seen
-    return robot_id, suffix, message
 
 
 async def run(settings, store, link):

@@ -488,7 +488,7 @@ Tidak ada layanan identitas pihak ketiga. Akses dilindungi satu token (`ASH_API_
 | Server mati di tengah pekerjaan | robot berhenti sendiri tanpa detak (robot virtual sudah begitu; firmware **(rencana)**); saat mulai lagi pekerjaan menggantung ditutup | `Store.__init__` |
 | Perintah `stop` gagal terkirim | disimpan dan dikirim ulang tiap detik sampai broker menerimanya | `runner.unsent_stop` |
 | Browser lambat | peristiwa lama dibuang; misi tidak menunggu | `Hub.publish` |
-| Basis data terkunci | kesalahan dicatat dan misi lanjut, supaya `stop` tetap bisa dikirim | `runner._safely` |
+| Basis data terkunci | kesalahan dicatat dan misi lanjut, supaya `stop` tetap bisa dikirim; pada jalur MQTT pesan tetap diteruskan ke misi | `runner._safely`, `mqtt_link.apply_message` |
 
 ### 7.2 Batas desain hari ini
 
