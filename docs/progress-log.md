@@ -819,3 +819,21 @@ this file is the diary of how it really went.
 - **Drift:** one table cell says "no arrow points up" in the module diagram; that holds for the imports I read, but
   I did not run an import-graph tool. The firmware rows are plan, not code. Linked from `README.md`.
 - **Next:** the owner reads sections 4 and 9 once; they are the ones an interviewer will ask about.
+
+## 2026-12-20 · Development guide in Indonesian
+
+- **Plan (owner):** an inventory of features and routes, plus a contribution guide (coding conventions and how to
+  add a feature), from the patterns already in the repository, saved as `docs/DEVELOPMENT_GUIDE.md`.
+- **Actual:** three parts, each one mode: (1) reference: features with a status column, the 11 REST routes with
+  parameters and errors, `/ws` event types with the code that sends them, MQTT topics, commands, a test map;
+  (2) reference: the CLAUDE.md rules plus conventions the code follows (naming with units, the `Where it sits`
+  module docstring, frozen dataclasses, `to_thread` for the store, pure reducers, CSS rules, commit style);
+  (3) how-to: 11 recipes (REST endpoint, MQTT message, setting, mission rule, table or column, live event, web page,
+  Deck slide, AI model, 3D robot part, tool) each with the pattern file to copy and a check command, plus a closing
+  checklist. Every claim was matched to code: route list and errors from `api/routes.py`, event sources by grep of
+  `hub.publish`, test counts by listing the folders.
+- **Result:** `grep -c "@router" server/ashserver/api/routes.py` = 11; server tests 98 in 15 files; web tests 30 in
+  8 files. No code changed, so the test suites were not rerun for this entry.
+- **Drift:** the project has no formatter, linter or CI, so the conventions are what the code does, not what a tool
+  enforces; the guide says so. Line length "about 120" is measured (21 server lines are longer), not configured.
+- **Next:** the owner reads section 3 once and adds a recipe the next time a step surprised them.
