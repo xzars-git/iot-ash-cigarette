@@ -45,7 +45,7 @@ export function ArView({ state }: { state: LiveState }) {
       </figcaption>
       {!demo && (feed.problem || !camera.view) && (
         <p className="ar-problem" role="status">
-          {feed.problem || (camera.problem ? `${camera.problem}. Put the paper marker in view.` : "Finding the paper marker…")}
+          {feed.problem || (camera.problem ? `${camera.problem}. Put the whole marker in the picture, white border included, away from the edge.` : "Finding the paper marker…")}
         </p>
       )}
     </figure>
