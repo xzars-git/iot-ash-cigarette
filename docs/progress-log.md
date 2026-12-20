@@ -785,3 +785,18 @@ this file is the diary of how it really went.
   the list for when the robot has moved. (3) A job on a big patch is ~50 sweeps: slow on the real robot. The knobs
   are `BRUSH_RADIUS_CM` (measure the real brush) and `FACE_DEG`. Not checked on the real webcam yet.
 - **Next:** the owner runs it on the laptop with the marker fully in the picture and reports sweeps and time.
+
+## 2026-12-20 · README in Indonesian: usage guide
+
+- **Plan (owner):** scan the project and write a full usage README in Indonesian: summary and features,
+  prerequisites with versions, install and environment setup, how to run and build.
+- **Actual:** the root `README.md` is rewritten (the old English one was out of date: topics `ash/...`, "training,
+  server, app not started"). Versions come from `requirements*.txt`, `package.json`, `pyproject.toml` and the tools
+  installed on the dev PC. The environment section lists every `ASH_*` setting of `server/ashserver/config.py`.
+  The owner asked for a `.env` file, but the project has no `.env` loader (settings are read from environment
+  variables only); the README says so instead of describing a file that nothing reads.
+- **Result:** every command in it was run or read from the tool's own usage text: server tests (98 pass),
+  `unittest ... -t .`, `calibrate.py` usage, `fake_robot.py --help`.
+- **Drift:** not verified: a fresh clone on a clean PC (the install steps follow the READMEs and the dev PC), Linux
+  and macOS, and the Mosquitto version range.
+- **Next:** the owner follows it once on the laptop and reports any step that fails.
