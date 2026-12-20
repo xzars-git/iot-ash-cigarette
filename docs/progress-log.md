@@ -837,3 +837,21 @@ this file is the diary of how it really went.
 - **Drift:** the project has no formatter, linter or CI, so the conventions are what the code does, not what a tool
   enforces; the guide says so. Line length "about 120" is measured (21 server lines are longer), not configured.
 - **Next:** the owner reads section 3 once and adds a recipe the next time a step surprised them.
+
+## 2026-12-20 · Code flow document in Indonesian
+
+- **Plan (owner):** trace the main logic flow and write it as `docs/CODE_FLOW.md` in Indonesian: entry points, data
+  flow of each core feature from UI to storage or API, Mermaid sequence diagrams, error handling and edge cases.
+- **Actual:** a read-only subagent traced the code (pstack `how`) and returned the document; I checked a sample of
+  its claims against the code (the Windows selector event loop in `__main__.py`, the fake robot not subscribing to
+  `cmd/*`, the reconnect backoff reset, the alert text, the AR constants, the sim speeds, the JPEG quality, the
+  negative alert id) and fixed its wording (first person, the `rtk` command prefix). Contents: 6 entry points,
+  8 feature flows with numbered steps and `file:function` references, 5 diagrams (a full job, telemetry to screen,
+  startup, a failure with a lost stop, the mission states), 14 error-handling sections.
+- **Result:** all 5 Mermaid diagrams rendered (Mermaid 10.9.1, scratch page, not in the repo). Linked from README.
+  No code changed.
+- **Drift:** the trace found a real gap that is **not fixed**: `mqtt_link.apply_message` writes to SQLite outside any
+  `try`, so a `sqlite3.OperationalError` ends the MQTT task while `link.connected` stays true (no messages, no
+  heartbeat; the robot would stop on its failsafe). The mission has its own guard (`Runner._safely`); the MQTT path has
+  none. It is written in section 4.7 of the document.
+- **Next:** decide whether to fix the MQTT gap (catch `sqlite3.Error`, log, carry on; add a test).

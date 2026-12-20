@@ -7,7 +7,8 @@ memutuskan ke mana robot harus pergi, dan robot 2WD (ESP32-S3) menyapu abu itu k
 > Robot memakai sel litium 18650, dan bara dekat sel litium berisiko kebakaran.
 
 Dokumen ini berisi petunjuk penggunaan. Arsitektur, diagram, dan model data ada di
-[docs/system-design.md](docs/system-design.md). Alasan di balik setiap pilihan desain, dengan sumber, ada di
+[docs/system-design.md](docs/system-design.md). Alur eksekusi langkah demi langkah ada di
+[docs/CODE_FLOW.md](docs/CODE_FLOW.md). Alasan di balik setiap pilihan desain, dengan sumber, ada di
 [docs/architecture.md](docs/architecture.md), dan setiap pekerjaan yang selesai tercatat di
 [docs/progress-log.md](docs/progress-log.md).
 
