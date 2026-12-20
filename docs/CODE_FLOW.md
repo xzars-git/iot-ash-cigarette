@@ -193,7 +193,9 @@ Pemain: `web/src/components/MissionControl.tsx`, `api/client.ts`, `ashserver/api
     - `cmd_id` tidak cocok atau `mission.cmd_id is None` → diabaikan (duplikat QoS 1 atau ack terlambat).
     - `result == "edge"` → `_end("aborted", "robot found a desk edge")`.
     - `done` → `failures = 0`; `blocked`/`timeout` → `failures + 1`. `failures >= MAX_FAILURES (2)` → aborted.
-    - Selain itu kembali ke `LOCATING`, `cmd_id=None`, efek `[Measure()]`. Ulangi dari langkah 9.
+    - `done` untuk `goto` yang jaraknya paling banyak `NUDGE_CM` (2 cm; termasuk memutar di tempat) dan `mission.sweep_next` menyala:
+      `_sweep_now` langsung mengirim `cmd/sweep` (id baru, `steps + 1`), **tanpa** `Measure`. Abu sudah di depan dustpan.
+    - Selain itu kembali ke `LOCATING`, `cmd_id=None`, `sweep_next=False`, efek `[Measure()]`. Ulangi dari langkah 9.
 
 **F. Mengakhiri job**
 
@@ -277,7 +279,7 @@ Yang diubah oleh `ASH_SIM=1`:
 7. `sim/vision.py:SimVision.measure_async`:
    - Panggil `base.measure_async()` (webcam + YOLO + marker nyata).
    - Bila `seen.reason`: kembalikan apa adanya. Misi akan PAUSED sama seperti robot nyata.
-   - Marker kertas dianggap titik awal robot virtual, jadi target nyata (`Target.cover`) adalah titik meja. `World.from_robot` memutar dan menggeser titik itu ke kerangka robot virtual. Titik di dalam lingkaran sapuan (`World.is_swept`, radius `BRUSH_RADIUS_CM`) dianggap bersih. `plan_target(todo, conf)` dipanggil lagi untuk tiap patch dengan titik tersisa; patch tanpa titik tersisa menghilang dari daftar (dianggap bersih). Abu nyata tidak berubah.
+   - Marker kertas dianggap titik awal robot virtual, jadi target nyata (`Target.cover`) adalah titik meja. `World.from_robot` memutar dan menggeser titik itu ke kerangka robot virtual. Titik di dalam lingkaran sapuan (`World.is_swept`, radius `BRUSH_RADIUS_CM`) dianggap bersih. Titik sapu **direncanakan sekali** dan disimpan di `World.desk` sampai reset: kontur model berubah sedikit tiap pengukuran, jadi tanpa ini penghitung "x / y ash cleaned" naik turun. Patch yang baru muncul (tidak ada titiknya dalam jarak `COVER_SPACING_CM` dari titik yang sudah ada) ditambahkan; abu yang dituang di atas patch lama baru terlihat setelah reset. `plan_target(todo, conf)` dipanggil tiap pengukuran untuk titik yang belum tersapu; patch tanpa titik tersisa menghilang dari daftar (dianggap bersih). Abu nyata tidak berubah.
    - `hub.publish("world", ...)` dan `dataclasses.replace(seen, targets=...)`.
 8. `POST /api/sim/reset` (`routes.py:sim_reset`): hanya saat sim dan IDLE (409 lain), `world.reset()` dan event `world`. `GET /api/map` memberi snapshot yang sama (tidak dipakai web saat ini; tidak ada pemanggilnya di `web/src`).
 
@@ -491,6 +493,7 @@ stateDiagram-v2
     PAUSED --> DRIVING: observasi baik, kirim goto
     PAUSED --> SWEEPING: observasi baik, kirim sweep
     DRIVING --> LOCATING: ack done, blocked atau timeout
+    DRIVING --> SWEEPING: ack done setelah gerakan kecil, langsung sapu
     SWEEPING --> LOCATING: ack done, blocked atau timeout
     LOCATING --> IDLE: tidak ada target, done
     LOCATING --> IDLE: 200 langkah, aborted

@@ -935,3 +935,31 @@ this file is the diary of how it really went.
   check at most).
 - **Next:** the owner tries it on the real phone over HTTPS, and tells me the time per check on the laptop's CPU and
   whether "No ash found" is ever wrong on their desk.
+
+## 2026-12-20 · The first real-webcam job, then a steadier counter and a shortcut after small moves
+
+- **Plan (owner):** run the simulation on the laptop's real webcam; then "improve it".
+- **Actual (the laptop run):** job 18 cleaned all 10 spots of one patch in 53 s: 8 sweeps, 9 gotos, 17 commands, no
+  blocked or timeout. Two weak points in its log: the "x / y ash cleaned" counter went up and down and the total changed
+  between 9 and 10 (the real model's outline moves a little each measurement, so the sim re-planned the spots every time:
+  the re-anchoring the review had flagged), and about half the commands were small turn-and-nudge moves, each followed by a
+  new measurement.
+- **Fix 1 (sim only):** `World.desk` keeps the planned spots of each patch (a reset clears it), so the counter and the AR rings
+  are steady and every spot is swept once. A patch the first picture missed, or ash poured away from the old patch, is added
+  when a later picture shows it (ash poured onto an old patch needs a reset). The map is built from the plan, so it clears
+  with the reset. The real path is unchanged: it plans again from the remaining outline, because real ash disappears.
+- **Fix 2:** `rules.NUDGE_CM = 2`: after a goto of at most 2 cm (or a turn in place) the machine sends the sweep at once on the
+  ack (`Mission.sweep_next`, `_sweep_now`), without measuring again. A failed nudge, a stop or a long drive still go back to
+  measuring.
+- **Review (pstack) found, and I fixed:** the frozen plan would have hidden ash poured later without a reset (a regression: before,
+  it was cleaned), so new patches now join the plan; the nudge path skipped the step cap, and a sweep sent in the same
+  millisecond as its goto could reuse the id (now always above it); the comments claimed more than the code checks (the turn and
+  the scene are trusted after a nudge: now written down); the tests missed edge, timeout, stop, duplicate ack, boundary, zero,
+  failure reset and cap cases (all added).
+- **Result:** 131 server tests (16 new). Timed with the real runner and robot speeds, 12 spots, 1 s per measurement:
+  79 s → 73 s. **Only about 8 %**: my estimate of 35 s was wrong. The shortcut removes only the measurement after a nudge;
+  each spot still costs the 3 s sweep (a simulation assumption), a 1 s measurement after it, and a turn.
+- **Drift:** not done: ordering the spots by least turning (a turn is 0.4 to 0.9 s of 6 s a spot, so little to gain), and
+  `NUDGE_CM` stays at 2 cm (4 cm would skip two more measurements in the laptop log, at more trust in a robot that slips).
+  The real gain has to come from the real robot: the servo's real stroke time and the real brush radius (fewer spots).
+- **Next:** the owner repeats the run, and reports the Records photo and the AR robot position.

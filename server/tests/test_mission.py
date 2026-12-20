@@ -3,6 +3,8 @@
 No broker, camera or robot: the machine is a pure function (docs/backend-blueprint.md, sections 3 and 9).
 """
 import unittest
+from dataclasses import replace
+from unittest import mock
 
 from ashserver import contracts
 from ashserver.mission import rules
@@ -175,6 +177,100 @@ class SafetyTest(unittest.TestCase):
 
     def test_robot_problem_when_idle_changes_nothing(self):
         self.assertEqual(step(Mission(), RobotProblem("offline", ts=2.0)), (Mission(), []))
+
+
+class NudgeTest(unittest.TestCase):
+    """After a move of a centimetre or two the ash is already at the dustpan: sweep at once, do not measure again."""
+
+    def nudged(self, **target_fields):
+        mission, effects = step(locating(), Measured(observation(1.0, target(**target_fields))))
+        suffix, goto = sent(effects)
+        return mission, goto
+
+    def test_a_tiny_move_is_followed_by_the_sweep_without_a_new_measurement(self):
+        mission, goto = self.nudged(turn_deg=-25, dist_cm=rules.SWEEP_AT_CM + 1.0)   # a 1 cm nudge, turning 25 degrees
+        mission, effects = step(mission, Acked(contracts.Ack(cmd_id=goto.cmd_id, result="done"), ts=3.0))
+        suffix, sweep = sent(effects)
+        self.assertEqual((mission.phase, suffix), ("SWEEPING", "cmd/sweep"))
+        self.assertFalse([e for e in effects if isinstance(e, Measure)])
+        self.assertEqual((sweep.cmd_id, mission.cmd_id, mission.steps), (3000, 3000, 2))   # its own id, and one more step
+
+    def test_turning_in_place_toward_ash_that_is_already_in_reach_is_followed_by_the_sweep_too(self):
+        mission, goto = self.nudged(turn_deg=60, dist_cm=rules.SWEEP_AT_CM)
+        self.assertEqual(goto.dist_cm, 0)
+        _, effects = step(mission, Acked(contracts.Ack(cmd_id=goto.cmd_id, result="done"), ts=3.0))
+        self.assertEqual(sent(effects)[0], "cmd/sweep")
+
+    def test_a_real_drive_is_measured_again_first(self):
+        mission, cmd_id = driving()   # a 15 cm step
+        _, effects = step(mission, Acked(contracts.Ack(cmd_id=cmd_id, result="done"), ts=4.0))
+        self.assertEqual(effects, [Measure()])
+
+    def test_a_nudge_that_did_not_finish_is_not_followed_by_a_sweep(self):
+        mission, goto = self.nudged(turn_deg=-25, dist_cm=rules.SWEEP_AT_CM + 1.0)
+        mission, effects = step(mission, Acked(contracts.Ack(cmd_id=goto.cmd_id, result="blocked"), ts=3.0))
+        self.assertEqual((mission.phase, mission.failures, effects), ("LOCATING", 1, [Measure()]))
+
+    def test_an_edge_or_a_timeout_on_a_nudge_ends_or_retries_it_and_never_sweeps(self):
+        for result, phase in (("edge", "IDLE"), ("timeout", "LOCATING")):
+            with self.subTest(result):
+                mission, goto = self.nudged(turn_deg=-25, dist_cm=rules.SWEEP_AT_CM + 1.0)
+                mission, effects = step(mission, Acked(contracts.Ack(cmd_id=goto.cmd_id, result=result), ts=3.0))
+                self.assertEqual((mission.phase, mission.sweep_next), (phase, False))
+                self.assertFalse([e for e in effects if isinstance(e, Send) and e.suffix == "cmd/sweep"])
+
+    def test_the_flag_is_spent_by_the_sweep_and_a_late_copy_of_the_goto_ack_changes_nothing(self):
+        mission, goto = self.nudged(turn_deg=-25, dist_cm=rules.SWEEP_AT_CM + 1.0)
+        ack = Acked(contracts.Ack(cmd_id=goto.cmd_id, result="done"), ts=3.0)
+        mission, _ = step(mission, ack)
+        self.assertFalse(mission.sweep_next)
+        self.assertEqual(step(mission, ack), (mission, []))   # a QoS 1 duplicate of the goto ack: a different id, ignored
+
+    def test_the_sweep_never_reuses_the_gotos_command_id_even_in_the_same_millisecond(self):
+        mission, goto = self.nudged(turn_deg=-25, dist_cm=rules.SWEEP_AT_CM + 1.0)   # the goto was sent at ts 1.0 → id 1000
+        mission, effects = step(mission, Acked(contracts.Ack(cmd_id=goto.cmd_id, result="done"), ts=1.0))   # acked in that same ms
+        self.assertGreater(sent(effects)[1].cmd_id, goto.cmd_id)
+
+    def test_stop_or_a_silent_robot_during_a_nudge_leaves_nothing_behind(self):
+        mission, goto = self.nudged(turn_deg=-25, dist_cm=rules.SWEEP_AT_CM + 1.0)
+        stopped, _ = step(mission, StopPressed(ts=2.0))
+        self.assertEqual((stopped.phase, stopped.sweep_next), ("IDLE", False))
+        silent, _ = step(mission, Tick(ts=mission.sent_at + rules.ACK_TIMEOUT_S + 1))
+        self.assertEqual((silent.phase, silent.sweep_next), ("IDLE", False))
+
+    def test_the_boundary_is_exactly_the_nudge_size(self):
+        at_limit, goto = self.nudged(turn_deg=-25, dist_cm=rules.SWEEP_AT_CM + rules.NUDGE_CM)
+        self.assertTrue(at_limit.sweep_next)
+        above, goto = self.nudged(turn_deg=-25, dist_cm=rules.SWEEP_AT_CM + rules.NUDGE_CM + 0.1)
+        self.assertFalse(above.sweep_next)
+
+    def test_a_nudge_size_of_zero_turns_the_shortcut_off_even_for_a_turn_in_place(self):
+        with mock.patch.object(rules, "NUDGE_CM", 0):
+            mission, goto = self.nudged(turn_deg=60, dist_cm=rules.SWEEP_AT_CM)
+            _, effects = step(mission, Acked(contracts.Ack(cmd_id=goto.cmd_id, result="done"), ts=3.0))
+        self.assertEqual(effects, [Measure()])
+
+    def test_the_sweep_has_its_own_ack_timeout_and_a_done_nudge_resets_the_failure_count(self):
+        mission, goto = self.nudged(turn_deg=-25, dist_cm=rules.SWEEP_AT_CM + 1.0)
+        mission = replace(mission, failures=1)   # one step failed before this nudge
+        mission, _ = step(mission, Acked(contracts.Ack(cmd_id=goto.cmd_id, result="done"), ts=30.0))
+        self.assertEqual((mission.failures, mission.sent_at), (0, 30.0))
+        late, _ = step(mission, Tick(ts=30.0 + rules.ACK_TIMEOUT_S + 1))   # counted from the sweep, not from the goto
+        self.assertEqual(late.phase, "IDLE")
+        early, _ = step(mission, Tick(ts=30.0 + rules.ACK_TIMEOUT_S - 1))
+        self.assertEqual(early.phase, "SWEEPING")
+
+    def test_the_step_cap_still_holds_on_the_nudge_path(self):
+        mission, goto = self.nudged(turn_deg=-25, dist_cm=rules.SWEEP_AT_CM + 1.0)
+        mission = replace(mission, steps=rules.MAX_STEPS)
+        mission, effects = step(mission, Acked(contracts.Ack(cmd_id=goto.cmd_id, result="done"), ts=3.0))
+        self.assertEqual((mission.phase, effects), ("LOCATING", [Measure()]))   # measure, and the machine ends the job there
+
+    def test_the_sweep_that_follows_is_acked_like_any_other(self):
+        mission, goto = self.nudged(turn_deg=-25, dist_cm=rules.SWEEP_AT_CM + 1.0)
+        mission, effects = step(mission, Acked(contracts.Ack(cmd_id=goto.cmd_id, result="done"), ts=3.0))
+        mission, effects = step(mission, Acked(contracts.Ack(cmd_id=mission.cmd_id, result="done"), ts=7.0))
+        self.assertEqual((mission.phase, effects), ("LOCATING", [Measure()]))   # a sweep is always followed by a measurement
 
 
 if __name__ == "__main__":

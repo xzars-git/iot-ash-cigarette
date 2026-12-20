@@ -19,6 +19,11 @@ BRUSH_RADIUS_CM = 5.0 # the brush clears a circle this big around the spot SWEEP
 LANDING_ERROR_CM = math.hypot(REACH_CM - SWEEP_AT_CM, SWEEP_AT_CM * math.radians(FACE_DEG))
 COVER_SPACING_CM = round(math.sqrt(2) * (BRUSH_RADIUS_CM - LANDING_ERROR_CM), 1)   # a square grid: node to point <= s / sqrt 2
 MIN_REACH_CM = SWEEP_AT_CM - BRUSH_RADIUS_CM   # ash nearer than this is under the chassis: the brush cannot reach it
+NUDGE_CM = 2.0        # after a drive this short (or a turn in place) the ash is at the dustpan: the sweep follows the ack at once,
+                      # with no new measurement (saves ~1 s a spot). It trusts two things the old measure-first step checked:
+                      # the turn (the gyro stops it: "done" means the heading was reached; the grid spacing assumes it is within
+                      # FACE_DEG) and the scene (a hand that enters during the turn is not seen before the brush runs: the
+                      # firmware's own guards cover that). 0 turns the shortcut off
 MAX_STEPS = 200       # commands per job: a 25 x 20 cm patch is ~40 spots at ~2 commands each, so two big patches fit
 MAX_FAILURES = 2      # failed steps (blocked / timeout) in a row before the job aborts
 ACK_TIMEOUT_S = 10.0  # a goto of 15 cm plus a half turn takes ~6 s on the robot

@@ -18,11 +18,13 @@ class World:
     y: float = 0.0
     heading: float = 0.0
     swept: list = field(default_factory=list)   # (x, y) brush centres, desk frame
+    desk: list = field(default_factory=list)    # [(spots of one patch, conf)]: planned once; new patches join, a reset clears it
 
     def reset(self):
         """Robot back on the marker, nothing swept: after you pour new ash."""
         self.x = self.y = self.heading = 0.0
         self.swept.clear()
+        self.desk.clear()   # the ash may have changed: the next measurement plans the spots again
 
     def ahead(self, cm):
         """The desk point cm straight ahead of the robot → (x, y)."""

@@ -176,6 +176,7 @@ stateDiagram-v2
     PAUSED --> DRIVING: pengukuran pulih
     PAUSED --> SWEEPING: pengukuran pulih
     DRIVING --> LOCATING: ack done
+    DRIVING --> SWEEPING: ack done setelah gerakan kecil (2 cm atau kurang), tanpa mengukur lagi
     SWEEPING --> LOCATING: ack done
     LOCATING --> IDLE: tidak ada target, done
     PAUSED --> IDLE: lebih dari 30 detik, aborted

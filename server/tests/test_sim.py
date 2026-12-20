@@ -84,6 +84,42 @@ class WidePatchTest(unittest.IsolatedAsyncioTestCase):
         world.swept.append((37.0, 0.0))
         self.assertEqual((await vision.measure_async()).targets, ())
 
+    async def test_the_spots_stay_as_first_planned_until_the_desk_is_reset(self):
+        # the real model's outline moves a little between measurements; the simulation keeps its spots, so the counter
+        # and the rings stay steady and every spot is swept exactly once
+        camera, world = StillCamera(PATCH), World()
+        vision = SimVision(camera, world, Hub())
+        spots = lambda: sorted((a["x"], a["y"]) for a in vision.snapshot()["ash"])   # noqa: E731
+        await vision.measure_async()
+        camera.points = (tuple((x + 1.0, y) for x, y in PATCH),)   # the outline drifted a centimetre
+        await vision.measure_async()
+        self.assertEqual(spots(), sorted(PATCH))
+        world.reset()
+        await vision.measure_async()
+        self.assertEqual(spots(), sorted((x + 1.0, y) for x, y in PATCH))   # a new plan from the new picture
+
+    async def test_ash_poured_later_is_added_to_the_plan_without_a_reset(self):
+        # a patch the first picture missed, or new ash poured away from the old patch, must still be cleaned
+        camera, world = StillCamera(PATCH), World()
+        vision = SimVision(camera, world, Hub())
+        await vision.measure_async()
+        elsewhere = ((30.0, 40.0), (30.0, 47.0))
+        camera.points = (tuple((x + 1.0, y) for x, y in PATCH), elsewhere)   # the old patch (drifted) and a new one
+        measured = await vision.measure_async()
+        self.assertEqual(len(world.desk), 2)   # the drifted patch is the same patch, the other one is new
+        self.assertEqual(len(measured.targets), 2)
+
+    async def test_an_empty_first_picture_plans_nothing_and_the_map_is_empty_after_a_reset(self):
+        camera, world = StillCamera(), World()
+        vision = SimVision(camera, world, Hub())
+        await vision.measure_async()
+        self.assertEqual((world.desk, vision.snapshot()["ash"]), ([], []))   # nothing frozen: the next picture plans
+        camera.points = (PATCH,)
+        await vision.measure_async()
+        self.assertEqual(len(vision.snapshot()["ash"]), len(PATCH))
+        world.reset()
+        self.assertEqual(vision.snapshot()["ash"], [])   # the rings and the map clear with the reset, not at the next measurement
+
     async def test_the_map_lists_every_spot_with_its_own_cleaned_flag(self):
         world = World()
         world.swept.append((30.0, 0.0))

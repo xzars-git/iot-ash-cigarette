@@ -96,7 +96,7 @@ webcam ─▶ camera thread ─▶ newest frame
                                  │            until the ash is 12 cm ahead (just past the dustpan lip)
                                  ├─ CONFIRMING: fetch robot camera JPEG → model → ash here?
                                  │            no → mark "false alarm", save image for training
-                                 ├─ SWEEPING: publish sweep → wait ack → re-measure the patch
+                                 ├─ SWEEPING: publish sweep → wait ack → re-measure the patch (a goto of at most rules.NUDGE_CM goes straight to SWEEPING on its ack: no new measurement)
                                  └─ next target, or DONE → IDLE
  every transition ─▶ store (job_events) ─▶ WebSocket ─▶ dashboard
 ```

@@ -7,6 +7,7 @@ Where it sits
             Measure → vision, Send → MQTT, BeginJob / EndJob → store, every phase change → job_events + /ws
 
 Phases: IDLE → LOCATING → DRIVING or SWEEPING → (ack) → LOCATING → ... → desk clean → IDLE.
+A goto of at most rules.NUDGE_CM goes straight to SWEEPING on its ack (the ash is then at the dustpan): no new measurement.
 PAUSED is LOCATING while the measurement is unusable (marker lost, hand in view); it gives up after 30 s.
 Why pure: each safety rule in docs/backend-blueprint.md section 9 is then a plain test (tests/test_mission.py),
 and the runner, the only part with I/O, stays thin. It is also the only part that ever sends a command.
@@ -28,6 +29,7 @@ class Mission:
     paused_since: float | None = None
     steps: int = 0
     failures: int = 0                  # failed steps in a row
+    sweep_next: bool = False           # the goto in flight leaves the ash at the dustpan: sweep when it is done, no new measurement
     reason: str = ""
 
 
@@ -132,8 +134,9 @@ def _command(mission, target, ts):
         _, turn_deg, dist_cm = command
         goto = contracts.Goto(cmd_id=cmd_id, turn_deg=turn_deg, dist_cm=dist_cm)
         phase, send, reason = "DRIVING", Send("cmd/goto", goto), f"turn {turn_deg:+.0f}°, drive {dist_cm:.1f} cm"
+    nudge = command[0] == "goto" and 0 < rules.NUDGE_CM and command[2] <= rules.NUDGE_CM
     return replace(mission, phase=phase, cmd_id=cmd_id, sent_at=ts, paused_since=None, steps=mission.steps + 1,
-                   reason=reason), [send]
+                   sweep_next=nudge, reason=reason), [send]
 
 
 def _acked(mission, event):
@@ -145,8 +148,18 @@ def _acked(mission, event):
     failures = 0 if ack.result == "done" else mission.failures + 1
     if failures >= rules.MAX_FAILURES:
         return _end("aborted", f"{failures} failed steps in a row ({ack.result})")
+    if ack.result == "done" and mission.sweep_next and mission.steps < rules.MAX_STEPS:   # at the cap: measure, and end the job
+        return _sweep_now(mission, event.ts)
     reason = "step done" if ack.result == "done" else f"step {ack.result}, trying again"
-    return replace(mission, phase="LOCATING", cmd_id=None, failures=failures, reason=reason), [Measure()]
+    return replace(mission, phase="LOCATING", cmd_id=None, failures=failures, sweep_next=False, reason=reason), [Measure()]
+
+
+def _sweep_now(mission, ts):
+    """The nudge is done and the ash is at the dustpan: sweep without measuring again. The id is always above the goto's, so a
+    repeated copy of the goto's ack can never pass for the sweep's."""
+    cmd_id = max(int(ts * 1000), mission.cmd_id + 1)
+    return replace(mission, phase="SWEEPING", cmd_id=cmd_id, sent_at=ts, failures=0, steps=mission.steps + 1,
+                   sweep_next=False, reason="ash in place: sweep"), [Send("cmd/sweep", contracts.Sweep(cmd_id=cmd_id))]
 
 
 def _robot_problem(mission, event):
