@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Job } from "../api/types";
-import { jobOutcome, jobsSummary } from "./outcome";
+import type { CheckResult, Job } from "../api/types";
+import { checkSummary, jobOutcome, jobsSummary } from "./outcome";
 
 const job = (fields: Partial<Job>): Job => ({
   id: 1, robot_id: "sim-1", trigger: "manual", started: 100, ended: 172, result: "done", reason: "desk clean",
@@ -35,5 +35,19 @@ describe("jobsSummary", () => {
     expect(jobsSummary(jobs)).toBe("3 jobs · 2 of 3 ash spots cleaned");
     expect(jobsSummary([job({ ash_found: 0, ash_left: 0 })])).toBe("1 job · the desk was already clean");
     expect(jobsSummary([])).toBe("");
+  });
+});
+
+describe("checkSummary", () => {
+  const seen = (fields: Partial<CheckResult>): CheckResult => ({ ash: true, patches: 3, best_conf: 0.912, photo: "", ...fields });
+
+  it("says how many ash spots the photo shows and how sure the model is", () => {
+    expect(checkSummary(seen({}))).toEqual({ headline: "Found 3 ash spots", detail: "Most sure: 91%. Check the outlines, then clean." });
+    expect(checkSummary(seen({ patches: 1 })).headline).toBe("Found 1 ash spot");
+  });
+
+  it("says plainly when there is nothing to clean", () => {
+    expect(checkSummary(seen({ ash: false, patches: 0, best_conf: null }))).toEqual(
+      { headline: "No ash found", detail: "Nothing to clean on this photo." });
   });
 });

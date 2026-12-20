@@ -302,6 +302,24 @@ Satu hal yang sengaja berbeda dari robot nyata: robot virtual tidak mengirim `ev
 - Panel kanan: `deck/Evidence.tsx` menggambar gambar, grafik (`TrainingChart`), alur (`flow`), batang, tabel, percobaan gagal, dan angka, sesuai field yang diisi slide. `deck/DeckModel.tsx` memuat `robot.glb` dan menggerakkan kamera ke `slide.shot`; tanpa `shot` kanvas berhenti (`frameloop="never"`).
 - `deck/slides.test.ts` menjaga id unik, setiap slide punya gambar atau `shot`, dan file gambar ada.
 
+### 2.7b Cek foto dari ponsel ("Check the desk")
+
+1. `web/src/components/DeskCheck.tsx`: **Take a photo** membuka `<input type="file" accept="image/*" capture="environment">`. Tombol mati
+   saat ada pekerjaan, saat memeriksa, atau saat memulai. Hasil lama dibuang begitu pekerjaan dimulai.
+2. `components/deskPhoto.ts:shrinkPhoto`: `createImageBitmap(..., {imageOrientation: "from-image"})`, digambar ke canvas paling panjang 1920 px,
+   disimpan JPEG 0,85 (sekitar 0,3 sampai 0,5 MB). Format yang tak bisa dibaca (HEIC di Android) menjadi "This photo could not be read here".
+3. `api/client.ts:checkDesk` → `POST /api/check`, badan JPEG mentah, header token.
+4. `api/routes.py:check_desk`: tolak 409 bila vision mati atau ada pekerjaan; `read_capped` membaca badan per potongan dan berhenti di 8 MB
+   (header `Content-Length` hanya petunjuk); kosong → 400; bila `state.checking` sudah menyala → 409; lalu menyalakan `state.checking`
+   **hanya selama pemanggilan model** (upload yang macet tidak menahan Clean now), dan mematikannya di `finally`.
+5. `vision/service.py:check_photo_async` → thread pekerja vision (satu) → `check_photo`: `vision/photo.py:decode_photo` membaca ukuran
+   dari header lewat Pillow (tolak lebih dari 50 megapiksel atau kurang dari 320 px **sebelum** dekode), `cv2.imdecode`
+   (rotasi EXIF diterapkan), `Detector.predict`, `annotated_jpeg` (960 px) → `PhotoCheck`.
+6. Jawaban `{ash, patches, best_conf, photo}`; `state/outcome.ts:checkSummary` membuat kalimatnya. Ada abu: tombol **Start cleaning** →
+   `cleanNow("phone")` → `POST /api/jobs?trigger=phone` → `Runner.clean_now(robot, trigger)` → `CleanNow(ts, trigger)` → `BeginJob(trigger)`
+   → `Store.start_job(..., trigger)`. Pemicu ikut di dalam event, bukan di state bersama, jadi dua ketukan serentak tidak saling menimpa.
+7. Server **tidak** mengaitkan cek dengan pekerjaan sesudahnya: `phone` adalah label untuk Records, bukan kunci. `Clean now` manual tetap ada.
+
 ### 2.8 Mode demo (`?demo`)
 
 - `useLive` memanggil `demo/player.ts:playDemo(dispatch)` dan tidak membuka WebSocket atau REST apa pun.

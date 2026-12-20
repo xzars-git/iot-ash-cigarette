@@ -905,3 +905,33 @@ this file is the diary of how it really went.
 - **Result:** docs only; not run, because it needs the owner's Tailscale account and a phone.
 - **Drift:** not checked that `/ws` passes through Serve (it should; the Live page must say "Live", not "Connecting").
 - **Next:** the owner follows the steps and reports the first thing that fails.
+
+## 2026-12-20 · Check the desk from the phone
+
+- **Plan (owner):** the phone takes a photo of the desk, the system checks it for ash first, so the webcam model does
+  not run on a clean desk; the phone can also trigger the cleaning.
+- **Actual:** `POST /api/check` (body: a photo): the same ash model on one photo, no marker or robot needed, the live
+  outlines untouched; returns {ash, patches, best_conf, photo with the ash outlined}. New `vision/photo.py` (safe decode,
+  one drawing function shared with the Live picture). The Live rail has **Check the desk**: photo (camera on a phone),
+  shrunk to 1920 px JPEG in the browser, checked, and only if ash is found **Start cleaning** appears
+  (`POST /api/jobs?trigger=phone`; the job stores `phone`, the schema already reserved it). Honest scope: the webcam model
+  runs only during a job today, so this saves wasted jobs now and a scan loop later; it does not make an idle PC lighter.
+- **Measured (real model, phone photos it never trained on, shrunk like the app does):** ash found in 75 of 76 photos
+  that have ash (val 56/57, test 19/19), 0 false alarms on 24 clean desks; 0.03 s per check on this PC's GPU (the laptop's CPU
+  is not measured). End to end through the route and in the browser: "Found 3 ash spots, most sure 89%" and "No ash found".
+- **Review (pstack thermo-nuclear) found, and I fixed:** the size cap trusted `Content-Length` (a chunked or lying upload
+  was buffered whole): now counted as it arrives; a small file could declare a huge picture: the size is read from the header
+  and refused over 50 MP before decoding (Pillow, in `requirements-vision.txt`); a slow check could hold the single vision
+  worker in front of a job: one check at a time, and Clean now says 409 while the model works; the trigger was shared mutable
+  state: it now rides in the `CleanNow` and `BeginJob` events; plus a stale result after a job, double taps and late answers,
+  a live region that re-read the whole photo, and `shrinkPhoto` details (explicit orientation, canvas freed). Each server fix
+  was checked by mutation (removing it fails a test).
+- **Result:** 115 server tests (16 new), 51 web tests (4 new), tsc clean, build ok.
+- **Drift:** (1) the first button was "Clean now" next to the existing Clean now bar: renamed **Start cleaning**.
+  (2) The button first needed the live `/ws` stream; the check is plain REST, so that condition was removed.
+  (3) `phone` is a label, not a lock: the server does not link a check to the job after it. (4) Not covered by tests:
+  `shrinkPhoto` and `DeskCheck` (no browser test setup here; I checked them by hand in the browser pane with the real
+  model), and a job that starts in the few milliseconds between the 409 guard and the model call (it waits behind one
+  check at most).
+- **Next:** the owner tries it on the real phone over HTTPS, and tells me the time per check on the laptop's CPU and
+  whether "No ash found" is ever wrong on their desk.

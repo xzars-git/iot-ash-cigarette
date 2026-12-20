@@ -3,14 +3,20 @@
 The frame is the synthetic camera's picture of the marker; a fake detector puts one ash patch at a known desk
 point, so the target must come back at that point. No webcam, no model.
 """
+import io
+import struct
 import unittest
+import zlib
 from unittest import mock
+
+from PIL import Image
 
 import cv2
 import numpy as np
 
 from ashserver.vision import service as service_module
 from ashserver.vision.localize import Calibration, MarkerFinder
+from ashserver.vision.photo import PhotoError, annotated_jpeg, decode_photo
 from ashserver.vision.service import VisionService
 from tests import synthetic
 
@@ -118,3 +124,77 @@ class MarkerPoseTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def photo_jpeg(width=640, height=480):
+    ok, jpeg = cv2.imencode(".jpg", np.full((height, width, 3), 200, np.uint8))
+    return jpeg.tobytes()
+
+
+class CheckPhotoTest(unittest.TestCase):
+    """A phone photo is checked for ash with the same model: no marker, no robot, no effect on the live view."""
+
+    def test_counts_the_ash_and_returns_the_photo_with_it_outlined(self):
+        service = service_with([(np.float32([[10, 10], [100, 10], [100, 100]]), 0.9),
+                                (np.float32([[200, 200], [250, 200], [250, 260]]), 0.6)])
+        result = service.check_photo(photo_jpeg())
+        self.assertEqual((result.patches, result.best_conf), (2, 0.9))
+        drawn = cv2.imdecode(np.frombuffer(result.jpeg, np.uint8), cv2.IMREAD_COLOR)
+        self.assertEqual(drawn.shape[:2], (480, 640))
+        self.assertGreater(int(np.abs(drawn.astype(int) - 200).sum()), 0)   # something was drawn on the grey photo
+        self.assertEqual(service.last_patches, ())   # the live picture's outlines are the webcam's, not the phone's
+
+    def test_a_clean_desk_has_no_patches_and_no_best_confidence(self):
+        result = service_with([]).check_photo(photo_jpeg())
+        self.assertEqual((result.patches, result.best_conf), (0, None))
+
+    def test_a_big_photo_comes_back_shrunk_to_a_size_a_phone_can_show(self):
+        result = service_with([]).check_photo(photo_jpeg(width=3000, height=2000))
+        self.assertEqual(cv2.imdecode(np.frombuffer(result.jpeg, np.uint8), 1).shape[1], 960)
+
+    def test_unreadable_and_tiny_and_huge_photos_are_refused_with_a_reason(self):
+        service = service_with([])
+        for name, data, status in (("junk", b"not a picture", 400), ("tiny", photo_jpeg(100, 80), 400),
+                                   ("huge", bytes([0xFF, 0xD8]) + bytes(9 * 1024 * 1024), 413)):
+            with self.subTest(name), self.assertRaises(PhotoError) as raised:
+                service.check_photo(data)
+            self.assertEqual(raised.exception.status, status)
+
+
+def png_header_only(width, height):
+    """The first bytes of a PNG that claims width x height: about 60 bytes, no pixels. What a decompression bomb looks like."""
+    def chunk(kind, body):
+        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+    header = chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+    return bytes.fromhex("89504e470d0a1a0a") + header + chunk(b"IDAT", zlib.compress(b"")) + chunk(b"IEND", b"")
+
+
+class DecodePhotoTest(unittest.TestCase):
+    def test_a_photo_that_claims_too_many_pixels_is_refused_before_it_is_decoded(self):
+        for name, data in (("72 MP", png_header_only(12000, 6000)), ("400 MP bomb", png_header_only(20000, 20000))):
+            with self.subTest(name), mock.patch.object(cv2, "imdecode", side_effect=AssertionError("decoded")):
+                with self.assertRaises(PhotoError) as raised:
+                    decode_photo(data)
+                self.assertEqual(raised.exception.status, 413)
+
+    def test_a_small_claimed_size_is_refused_from_the_header_too(self):
+        with mock.patch.object(cv2, "imdecode", side_effect=AssertionError("decoded")):
+            with self.assertRaises(PhotoError) as raised:
+                decode_photo(png_header_only(200, 150))
+        self.assertEqual(raised.exception.status, 400)
+
+    def test_a_png_is_read_like_a_jpeg(self):
+        ok, png = cv2.imencode(".png", np.full((480, 640, 3), 120, np.uint8))
+        self.assertEqual(decode_photo(png.tobytes()).shape, (480, 640, 3))
+
+    def test_a_photo_taken_with_the_phone_on_its_side_comes_out_upright(self):
+        exif = Image.Exif()
+        exif[0x0112] = 6   # EXIF Orientation 6: "rotate 90 degrees clockwise to show it right"
+        buffer = io.BytesIO()
+        Image.new("RGB", (640, 480), (200, 200, 200)).save(buffer, "JPEG", exif=exif)
+        self.assertEqual(decode_photo(buffer.getvalue()).shape[:2], (640, 480))   # stored 640 wide, shown 480 wide
+
+    def test_drawing_the_outlines_leaves_the_original_picture_alone(self):
+        frame = np.full((480, 640, 3), 200, np.uint8)
+        annotated_jpeg(frame, [(np.float32([[10, 10], [100, 10], [100, 100]]), 0.9)], width=320)
+        self.assertTrue((frame == 200).all())

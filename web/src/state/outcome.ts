@@ -5,7 +5,7 @@
  *
  * Data flow: Job (from /api/jobs or a /ws "job" event) ──jobOutcome──▶ { headline, detail, tone }
  */
-import type { Job } from "../api/types";
+import type { CheckResult, Job } from "../api/types";
 import { duration } from "./format";
 
 export interface Outcome {
@@ -45,4 +45,11 @@ export function jobsSummary(jobs: Job[]): string {
   const count = `${jobs.length} ${jobs.length === 1 ? "job" : "jobs"}`;
   if (measured.length === 0) return count;
   return found === 0 ? `${count} · the desk was already clean` : `${count} · ${found - left} of ${spots(found)} cleaned`;
+}
+
+/** What a photo check found, in one headline and one detail line ("Found 2 ash spots", "Most sure: 91%"). */
+export function checkSummary(result: CheckResult): { headline: string; detail: string } {
+  if (!result.ash) return { headline: "No ash found", detail: "Nothing to clean on this photo." };
+  const best = result.best_conf === null ? "" : `Most sure: ${Math.round(result.best_conf * 100)}%. `;
+  return { headline: `Found ${spots(result.patches)}`, detail: `${best}Check the outlines, then clean.` };
 }

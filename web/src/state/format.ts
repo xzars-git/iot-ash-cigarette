@@ -5,6 +5,12 @@ export function clock(ts: number): string {
   return new Date(ts * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
 }
 
+/** The size that fits a picture inside `limit` px on its longer side. A smaller picture keeps its size. */
+export function fitWithin(width: number, height: number, limit: number): { width: number; height: number } {
+  const scale = Math.min(1, limit / Math.max(width, height));
+  return { width: Math.round(width * scale), height: Math.round(height * scale) };
+}
+
 /** Seconds → "14 s", "2 min 05 s", "1 h 03 min". */
 export function duration(seconds: number): string {
   const s = Math.max(0, Math.round(seconds));

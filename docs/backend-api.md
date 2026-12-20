@@ -77,7 +77,8 @@ To poll for new data, send the `ts` of the last row you have as the next `since`
 
 | Method | Path | Does |
 |---|---|---|
-| POST | `/api/jobs` | "Clean now" → `202`. `409` with the reason: vision not ready, broker not connected, a job already running, no robot online |
+| POST | `/api/jobs?trigger=manual\|phone` | "Clean now" → `202`. `trigger` (default `manual`) is stored with the job: the phone sends `phone` after a photo check; it is a label, not a lock. `409` with the reason: vision not ready, broker not connected, a job already running, a photo being checked, no robot online. `422` for another trigger |
+| POST | `/api/check` | "Is there ash?" The body is a photo (JPEG or PNG, up to 8 MB and 50 megapixels; the app sends 1920 px). The same model as the webcam looks at it; no marker or robot is needed, nothing moves, the live outlines are untouched. → `{"ash": bool, "patches": n, "best_conf": 0..1 or null, "photo": "<base64 JPEG, 960 px, ash outlined>"}`. `409`: vision not ready, a job running, another photo being checked. `400`: no photo, unreadable, under 320 px a side. `413`: over 8 MB (counted as it arrives, not from the header) or over 50 megapixels (read from the file header, before decoding) |
 | POST | `/api/stop` | stop at once → `202`, sent even when no job runs. `409` only when no robot is online |
 | GET | `/api/jobs?limit=20` | `{"jobs": [...]}` newest first: `id, robot_id, trigger, started, ended, result, reason, ash_found, ash_left, sweeps, has_photo` |
 | GET | `/api/jobs/{id}/photo.jpg` | the job's "before" picture (webcam at its first good measurement, ash outlined, 640 px). `404` when it has none |

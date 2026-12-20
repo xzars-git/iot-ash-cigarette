@@ -44,11 +44,11 @@ class Runner:
         self.unsent_stop = None  # a stop the broker did not take: resent every tick until it goes out
 
     # ---- inputs (called on the event loop) ----
-    def clean_now(self, robot_id):
-        """Start a job with this robot; ignored by the machine while a job runs."""
+    def clean_now(self, robot_id, trigger="manual"):
+        """Start a job with this robot; ignored by the machine while a job runs. trigger travels in the event to the job."""
         if self.mission.phase == "IDLE":
             self.robot_id = robot_id
-        self.queue.put_nowait(CleanNow(time.time()))
+        self.queue.put_nowait(CleanNow(time.time(), trigger))
 
     def stop(self, robot_id):
         """Stop at once: always sent, even when idle (to this robot, unless a job runs with another)."""
@@ -114,7 +114,7 @@ class Runner:
         elif isinstance(effect, BeginJob):
             self.ash_found = self.ash_left = None
             self.sweeps, self.has_photo = 0, False
-            self.job_id = await asyncio.to_thread(self.store.start_job, self.robot_id, time.time())
+            self.job_id = await asyncio.to_thread(self.store.start_job, self.robot_id, time.time(), effect.trigger)
             self.hub.publish("job", id=self.job_id, robot=self.robot_id, result=None, reason="")
         elif isinstance(effect, EndJob):
             await self._end_job(effect)

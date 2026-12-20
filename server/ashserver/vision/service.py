@@ -20,6 +20,7 @@ from ashvision.scene import change_fraction, small_gray
 
 from .coverage import cover_points, plan_target
 from .localize import MarkerFinder, desk_point
+from .photo import SHOWN_WIDTH, PhotoCheck, annotated_jpeg, decode_photo
 
 STILL_GAP_S = 0.5    # long enough for a moving hand to change the picture, short enough not to slow a job
 MOTION = 0.01        # share of changed pixels that counts as moving: the live demo's tested default
@@ -76,6 +77,18 @@ class VisionService:
         self.last_pose = pose or self.last_pose
         reason = "scene moving" if not still else "marker not seen" if pose is None else ""
         return Observation(time.time(), still, pose is not None, self._targets(patches, pose), patches, reason)
+
+    def check_photo(self, data):
+        """Blocking: is there ash in this photo (a phone's, say)? Same model as the webcam, but no marker and no robot are
+        needed, and `last_patches` (the live picture's outlines) is left alone. → PhotoCheck. Raises PhotoError."""
+        frame = decode_photo(data)
+        patches = list(self.detector.predict(frame))
+        best = max((conf for _points, conf in patches), default=None)
+        return PhotoCheck(len(patches), best, annotated_jpeg(frame, patches, SHOWN_WIDTH))
+
+    async def check_photo_async(self, data):
+        """check_photo() on the vision worker thread: one model call at a time, the event loop stays free."""
+        return await asyncio.get_running_loop().run_in_executor(self.worker, self.check_photo, data)
 
     def marker_pose(self):
         """Blocking (one marker search): the marker in the newest picture, else the last one a measurement saw,

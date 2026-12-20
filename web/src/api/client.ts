@@ -5,7 +5,7 @@
  * Token: the server checks one only when ASH_API_TOKEN is set. The app has no login (a LAN tool), so a token,
  * when needed, is kept in this browser: open the app once with ?token=<token> and it is remembered.
  */
-import type { Alert, CameraView, Job, Status, TelemetryRow } from "./types";
+import type { Alert, CameraView, CheckResult, Job, Status, TelemetryRow } from "./types";
 
 const TOKEN_KEY = "ashToken";
 
@@ -36,9 +36,11 @@ export class ApiError extends Error {
   }
 }
 
-async function send(method: "GET" | "POST", path: string): Promise<Response> {
+async function send(method: "GET" | "POST", path: string, photo?: Blob): Promise<Response> {
   const token = apiToken();
-  const reply = await fetch(path, { method, headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
+  if (photo) headers["Content-Type"] = "image/jpeg";
+  const reply = await fetch(path, { method, headers, body: photo });
   if (!reply.ok) {
     const body = await reply.json().catch(() => ({}));
     throw new ApiError(reply.status, body.detail ?? `${reply.status} ${reply.statusText}`);
@@ -46,7 +48,8 @@ async function send(method: "GET" | "POST", path: string): Promise<Response> {
   return reply;
 }
 
-const call = <T>(method: "GET" | "POST", path: string): Promise<T> => send(method, path).then((reply) => reply.json());
+const call = <T>(method: "GET" | "POST", path: string, photo?: Blob): Promise<T> =>
+  send(method, path, photo).then((reply) => reply.json());
 
 export const getStatus = () => call<Status>("GET", "/api/status");
 export const getJobs = () => call<{ jobs: Job[] }>("GET", "/api/jobs?limit=10").then((r) => r.jobs);
@@ -54,7 +57,11 @@ export const getAlerts = () => call<{ alerts: Alert[] }>("GET", "/api/alerts?lim
 export const getTelemetry = (robot: string, since: number) =>
   call<{ rows: TelemetryRow[] }>("GET", `/api/telemetry?robot=${encodeURIComponent(robot)}&since=${since}&limit=300`)
     .then((r) => r.rows);
-export const cleanNow = () => call<{ accepted: boolean }>("POST", "/api/jobs");
+/** Start a job. `trigger` is stored with it: the phone passes "phone" after a photo check. */
+export const cleanNow = (trigger: "manual" | "phone" = "manual") =>
+  call<{ accepted: boolean }>("POST", `/api/jobs?trigger=${trigger}`);
+/** Is there ash in this photo (a JPEG)? The server looks; nothing moves. */
+export const checkDesk = (photo: Blob) => call<CheckResult>("POST", "/api/check", photo);
 export const stopNow = () => call<{ accepted: boolean }>("POST", "/api/stop");
 /** Simulation only, between jobs: robot back on the marker, every swept spot forgotten, so the ash counts again. */
 export const resetSim = () => call<{ reset: boolean }>("POST", "/api/sim/reset");

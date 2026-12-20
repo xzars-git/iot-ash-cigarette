@@ -44,6 +44,11 @@ class StartTest(unittest.TestCase):
         self.assertEqual(mission.phase, "LOCATING")
         self.assertEqual(effects, [BeginJob(), Measure()])
 
+    def test_the_job_remembers_what_asked_for_it_and_a_second_tap_cannot_change_that(self):
+        mission, effects = step(Mission(), CleanNow(ts=0.0, trigger="phone"))
+        self.assertEqual(effects, [BeginJob("phone"), Measure()])   # the trigger rides in the event, not in shared state
+        self.assertEqual(step(mission, CleanNow(ts=1.0, trigger="manual")), (mission, []))
+
     def test_clean_now_during_a_job_is_ignored(self):
         mission, _ = driving()
         self.assertEqual(step(mission, CleanNow(ts=2.0)), (mission, []))

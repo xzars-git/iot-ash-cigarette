@@ -10,10 +10,14 @@ Where it sits
 The token check is the trust boundary for the LAN.
 """
 import asyncio
+import base64
 import secrets
 import time
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+
+from ..vision.photo import MAX_BYTES, PhotoError
 
 
 def token_ok(app, sent):
@@ -91,18 +95,68 @@ async def camera(request: Request):
 
 
 @router.post("/jobs", status_code=202)
-async def clean_now(request: Request):
-    """"Clean now": start a job. 409 with the reason when it cannot start (no vision, no broker, a job runs,
-    no robot). Checked up front so the button says why, instead of a job that aborts 10 s later."""
+async def clean_now(request: Request, trigger: Literal["manual", "phone"] = "manual"):
+    """"Clean now": start a job. `trigger` says what asked for it (the phone sends "phone" after a photo check). 409
+    with the reason when it cannot start (no vision, no broker, a job runs, no robot). Checked up front so the button
+    says why, instead of a job that aborts 10 s later."""
     state = request.app.state
-    if state.vision.reason:
-        raise HTTPException(status_code=409, detail=f"vision not ready: {state.vision.reason}")
+    require_vision(state)
     if not state.link.connected:
         raise HTTPException(status_code=409, detail="broker not connected")
     if state.runner.mission.phase != "IDLE":
         raise HTTPException(status_code=409, detail="a job is already running")
-    state.runner.clean_now(await online_robot(state))
+    if state.checking:
+        raise HTTPException(status_code=409, detail="a photo is being checked: try again in a moment")
+    state.runner.clean_now(await online_robot(state), trigger)
     return {"accepted": True}
+
+
+@router.post("/check")
+async def check_desk(request: Request):
+    """Is there ash on the desk? The body is a photo (JPEG or PNG, whatever its Content-Type says), e.g. from the phone.
+    The same model as the webcam looks at it; nothing moves. → {ash, patches, best_conf, photo}: `photo` is the picture
+    with the ash outlined, as base64 JPEG. 409 when vision is not ready, a job runs, or another photo is being checked
+    (the model is one at a time and a job's measurement must not wait behind a check), 400 for a photo that cannot be
+    read, 413 for one that is too big. It starts no job: the phone asks for one next. While a photo is checked,
+    Clean now says 409 too."""
+    state = request.app.state
+    require_vision(state)
+    if state.runner.mission.phase != "IDLE":
+        raise HTTPException(status_code=409, detail="a job is running: check again when it ends")
+    data = await read_capped(request, MAX_BYTES)
+    if state.checking:
+        raise HTTPException(status_code=409, detail="another photo is being checked: try again in a moment")
+    state.checking = True   # only around the model call: a stalled upload must not block Clean now
+    try:
+        result = await state.vision.service.check_photo_async(data)
+    except PhotoError as error:
+        raise HTTPException(status_code=error.status, detail=str(error)) from error
+    finally:
+        state.checking = False
+    return {"ash": result.patches > 0, "patches": result.patches, "best_conf": result.best_conf,
+            "photo": base64.b64encode(result.jpeg).decode()}
+
+
+def require_vision(state):
+    """409 with the reason when the camera and model are not running."""
+    if state.vision.reason:
+        raise HTTPException(status_code=409, detail=f"vision not ready: {state.vision.reason}")
+
+
+async def read_capped(request, limit):
+    """The request body, refused with 413 as soon as it passes `limit` bytes. Read in pieces and counted: the Content-Length
+    header is only a hint (a chunked body has none, and a client can lie), so it is not what the cap trusts."""
+    declared = request.headers.get("content-length", "")
+    if declared.isdigit() and int(declared) > limit:
+        raise HTTPException(status_code=413, detail="photo is too big")
+    body = bytearray()
+    async for piece in request.stream():
+        body += piece
+        if len(body) > limit:
+            raise HTTPException(status_code=413, detail="photo is too big")
+    if not body:
+        raise HTTPException(status_code=400, detail="no photo in the request")
+    return bytes(body)
 
 
 @router.get("/jobs/{job_id}/photo.jpg")

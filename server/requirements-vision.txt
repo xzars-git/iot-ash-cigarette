@@ -1,2 +1,3 @@
 ultralytics==8.3.227
+pillow>=10   # reads a photo's size from its header before decoding it (vision/photo.py); ultralytics brings it too
 pygrabber==0.2; sys_platform == "win32"   # camera names in DirectShow order (pick the C615 by name)

@@ -17,6 +17,7 @@ import numpy as np
 
 from .camera import Camera, CameraError, camera_names, pick_index
 from .localize import Calibration
+from .photo import annotated_jpeg
 from .service import VisionService
 
 log = logging.getLogger(__name__)
@@ -62,14 +63,7 @@ class Vision:
         _, frame = camera.newest()
         if frame is None:
             return None
-        frame = frame.copy()   # the reader thread owns the original: never draw on it
-        for points, _conf in service.last_patches:
-            cv2.polylines(frame, [np.int32(points)], True, (61, 138, 255), 3)   # BGR of the app's ember accent
-        if width and width < frame.shape[1]:
-            height = round(frame.shape[0] * width / frame.shape[1])
-            frame = cv2.resize(frame, (width, height), interpolation=cv2.INTER_AREA)   # AREA: no aliasing
-        ok, jpeg = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 75])
-        return jpeg.tobytes() if ok else None
+        return annotated_jpeg(frame, service.last_patches, width)
 
     async def camera_view(self):
         """What the browser needs to draw 3D onto the webcam picture: the lens (pixels) and the marker's pose

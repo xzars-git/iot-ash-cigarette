@@ -49,6 +49,7 @@ Webcam ──▶ PC: YOLO menemukan abu ──▶ marker ArUco memberi posisi ro
 | Simulasi | robot virtual `sim-1` memakai kontrak MQTT yang sama dengan robot asli | satu pekerjaan penuh diuji tanpa perangkat keras |
 | Server | FastAPI, MQTT (aiomqtt), SQLite, WebSocket `/ws` | API di [docs/backend-api.md](docs/backend-api.md) |
 | Aplikasi web | **Live** (AR di atas gambar webcam), **How it works** (dunia 3D), **Records** (riwayat pekerjaan), **Deck** (slide wawancara) | mode `?demo` berjalan tanpa server |
+| Cek foto dari ponsel | foto meja dari ponsel diperiksa model abu yang sama; hanya bila ada abu, tombol **Start cleaning** muncul | pada foto ponsel yang tidak dipakai melatih: abu ditemukan di 75 dari 76 foto, 0 dari 24 meja bersih salah terdeteksi |
 | Kontrak MQTT | satu file AsyncAPI, [contracts/asyncapi.yaml](contracts/asyncapi.yaml); server dan firmware mengikutinya | sebuah tes memeriksa kecocokannya dengan kode |
 
 ### Status
@@ -97,6 +98,7 @@ Webcam lain butuh kalibrasi lensa baru (`server/tools/calibrate.py`, papan catur
 | `opencv-python-headless` | >=4.8 | `shared/pyproject.toml`, `server/requirements-vision.txt` | vision |
 | `numpy` | tanpa batas | `shared/pyproject.toml`, `server/requirements-vision.txt` | vision |
 | `ultralytics` | 8.3.227 (membawa torch) | `server/requirements-vision.txt`, `ml/tools/requirements-train.txt` | deteksi abu, pelatihan |
+| `pillow` | >=10 | `server/requirements-vision.txt` | membaca ukuran foto dari header sebelum dibuka |
 | `pygrabber` | 0.2, hanya Windows | `server/requirements-vision.txt` | memilih webcam lewat nama |
 | `PySide6` | 6.12.1 | `ml/tools/requirements.txt` | aplikasi anotasi dan live demo |
 
@@ -286,6 +288,9 @@ pilih satu jalur:
 | Wi-Fi yang sama | isi `ASH_API_TOKEN`, ubah `ASH_HTTP_HOST` ke alamat Wi-Fi PC, buka `http://<alamat>:8000/?token=<token>` di ponsel | tidak: alamat `http://` biasa tidak aman bagi browser, jadi tombol Install tidak muncul |
 | Tailscale (juga dari luar rumah) | pasang Tailscale di PC dan ponsel (satu akun); di konsol admin, halaman **DNS**, nyalakan MagicDNS dan **Enable HTTPS**; di PC jalankan `tailscale serve --bg 8000`, lalu buka alamat `https://<pc>.<tailnet>.ts.net` yang dicetak. Matikan dengan `tailscale serve --https=443 off`. Nama PC masuk ke log publik sertifikat: beri nama yang netral lebih dulu. Jangan pakai Funnel (membuka aplikasi ke seluruh internet) | ya |
 | Server di AWS | **(rencana)** | ya |
+
+Dari ponsel, di halaman **Live**, **Check the desk** memotret meja: server memeriksa foto itu dengan model yang sama, dan tombol
+**Start cleaning** hanya muncul bila ada abu (pekerjaan dicatat dengan pemicu `phone`).
 
 Pasang: Android (Chrome) menu, **Install app**. iPhone (Safari) **Bagikan**, **Tambah ke Layar Utama**. Di iPhone, aplikasi
 yang terpasang punya penyimpanan sendiri, jadi saat pertama kali dibuka ia meminta token akses: ketik sekali. Detail:

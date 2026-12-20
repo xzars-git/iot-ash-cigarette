@@ -35,6 +35,7 @@ class Mission:
 @dataclass(frozen=True)
 class CleanNow:
     ts: float
+    trigger: str = "manual"            # what asked for the job: "manual" (the button) or "phone" (after a photo check)
 
 
 @dataclass(frozen=True)
@@ -78,7 +79,7 @@ class Send:
 
 @dataclass(frozen=True)
 class BeginJob:
-    pass
+    trigger: str = "manual"            # stored with the job
 
 
 @dataclass(frozen=True)
@@ -95,7 +96,7 @@ def step(mission, event):
 def _clean_now(mission, event):
     if mission.phase != "IDLE":
         return mission, []
-    return Mission(phase="LOCATING", reason="clean now"), [BeginJob(), Measure()]
+    return Mission(phase="LOCATING", reason="clean now"), [BeginJob(event.trigger), Measure()]
 
 
 def _stop_pressed(mission, event):

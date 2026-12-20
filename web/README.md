@@ -6,7 +6,7 @@ never to the MQTT broker, so the mission's safety rules apply to every button. P
 Look and feel (concept, palette, type, layout): [DESIGN.md](DESIGN.md).
 
 Four pages (installable on a phone, see [On a phone](#on-a-phone-installable-app)):
-- **Live** (home): the webcam picture with the virtual robot drawn on the real desk (AR), the 5 cm grid, a
+- **Live** (home), with **Check the desk** in the rail (a phone photo is checked for ash by the server; **Start cleaning** appears only when it finds some): the webcam picture with the virtual robot drawn on the real desk (AR), the 5 cm grid, a
   dimension line to the ash, a ring at every measurement; its caption line is the health of each part and the
   sensors. Beside it: what is happening, one action that follows the state (Clean now or Stop), the robot in
   three numbers, and the steps.

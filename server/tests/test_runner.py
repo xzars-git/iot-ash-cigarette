@@ -98,3 +98,20 @@ class RetryAndTimeoutTest(unittest.IsolatedAsyncioTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TriggerTest(unittest.IsolatedAsyncioTestCase):
+    async def test_the_job_remembers_what_started_it(self):
+        store = Store(":memory:")
+        runner = Runner(store, Hub(), RecordingLink(), measure=lambda: asyncio.sleep(3600))
+        task = asyncio.create_task(runner.run())
+        try:
+            runner.clean_now("r1", trigger="phone")
+            for _ in range(100):
+                await asyncio.sleep(0.01)
+                if store.jobs():
+                    break
+            self.assertEqual(store.jobs()[0]["trigger"], "phone")
+        finally:
+            task.cancel()
+            store.close()

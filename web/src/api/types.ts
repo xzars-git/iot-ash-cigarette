@@ -76,6 +76,14 @@ export interface Target {
   cover: [number, number][]; // every spot of the patch still to sweep, from the robot (the target is the nearest)
 }
 
+/** POST /api/check: what the server saw in a photo. `photo` is the same picture with the ash outlined, base64 JPEG. */
+export interface CheckResult {
+  ash: boolean;
+  patches: number;
+  best_conf: number | null; // the most sure patch, 0 to 1; null when there is none
+  photo: string;
+}
+
 /** Simulation: one spot the brush must visit on the desk (desk frame = the paper marker, cm); a patch has several. */
 export interface AshPoint {
   x: number;

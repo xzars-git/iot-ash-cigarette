@@ -40,6 +40,7 @@ Kolom **Keadaan**: `jalan` berarti ada kode dan tes; `rencana` berarti belum ada
 | Halaman **Records**: pekerjaan dengan foto sebelum, peringatan | `pages/Records.tsx` | jalan |
 | Halaman **Deck**: slide wawancara | `pages/Deck.tsx`, `deck/` | jalan |
 | Mode `?demo` tanpa server | `web/src/demo/` | jalan |
+| Cek foto meja dari ponsel: model abu yang sama memeriksa satu foto, lalu **Start cleaning** | `server/ashserver/vision/photo.py`, `api/routes.py` (`/api/check`), `web/src/components/DeskCheck.tsx` | jalan |
 | Aplikasi PWA di ponsel: manifest, ikon, service worker, isian token | `web/public/`, `web/src/components/TokenPrompt.tsx` | jalan |
 | Aplikasi anotasi, dedupe, pelatihan, live demo | `ml/tools/` | jalan |
 | Model 3D robot dan dunia dari skrip Blender | `models/` | jalan |
@@ -51,14 +52,15 @@ Kolom **Keadaan**: `jalan` berarti ada kode dan tes; `rencana` berarti belum ada
 
 Semua rute ada di `server/ashserver/api/routes.py`, di bawah awalan `/api`. Setiap rute meminta token bila
 `ASH_API_TOKEN` diisi (`Authorization: Bearer <token>`). Perintah ini menghitung rute: `grep -c "@router" server/ashserver/api/routes.py`
-(11 rute REST).
+(12 rute REST).
 
 | Metode | Path | Parameter | Jawaban sukses | Galat |
 |---|---|---|---|---|
 | GET | `/api/status` | | `server_time`, `broker`, `vision`, `mission`, `sim`, `robots` | 401 |
 | GET | `/api/telemetry` | `robot` (wajib), `since`, `limit` 1 sampai 10000 | `{"robot", "rows"}` | 401, 422 |
 | GET | `/api/jobs` | `limit` 1 sampai 500, bawaan 20 | `{"jobs"}` terbaru dahulu | 401, 422 |
-| POST | `/api/jobs` | | 202 `{"accepted": true}` | 409: vision belum siap, broker putus, pekerjaan sedang berjalan, tidak ada robot online |
+| POST | `/api/jobs` | `trigger` `manual` (bawaan) atau `phone` | 202 `{"accepted": true}` | 409: vision belum siap, broker putus, pekerjaan sedang berjalan, foto sedang dicek, tidak ada robot online; 422 untuk trigger lain |
+| POST | `/api/check` | badan: foto JPEG atau PNG | `{"ash", "patches", "best_conf", "photo"}`: foto dengan garis abu, base64 | 409: vision belum siap, pekerjaan berjalan, foto lain sedang dicek; 400: kosong, tak terbaca, terlalu kecil; 413: lebih dari 8 MB atau 50 megapiksel |
 | GET | `/api/jobs/{job_id}/photo.jpg` | | JPEG foto sebelum | 404 bila tidak ada foto |
 | POST | `/api/stop` | | 202 `{"accepted": true}` | 409 bila tidak ada robot online |
 | GET | `/api/alerts` | `limit` 1 sampai 500 | `{"alerts"}` terbaru dahulu | 401, 422 |
@@ -119,7 +121,7 @@ Variabel lingkungan `ASH_*` ada di [README.md](../README.md#35-konfigurasi-lingk
 
 ### 1.6 Peta tes
 
-Perintah: `ls server/tests | grep -c "^test_"` dan `find web/src -name "*.test.ts"` (server: 98 tes dalam 15 berkas; web: 30 tes dalam 8 berkas).
+Perintah: `ls server/tests | grep -c "^test_"` dan `find web/src -name "*.test.ts"` (server: 115 tes dalam 15 berkas; web: 51 tes dalam 9 berkas).
 
 | Area | Berkas tes | Memeriksa |
 |---|---|---|

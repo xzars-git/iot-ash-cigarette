@@ -62,6 +62,7 @@ def create_app(settings):
     state = app.state
     state.settings, state.store, state.hub, state.vision = settings, Store(settings.db_path), Hub(), Vision()
     state.world, state.sim_vision = World(), None
+    state.checking = False   # a phone photo is on the model: Clean now waits (api/routes.py check_desk)
     state.link = mqtt_link.Link(state.hub)
 
     async def measure():

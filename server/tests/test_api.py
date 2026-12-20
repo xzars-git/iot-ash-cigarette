@@ -1,7 +1,9 @@
 """REST API and /ws with a temporary database and no broker (TestClient outside `with` skips the lifespan;
 inside `with`, the runner runs and the MQTT link keeps retrying a broker that is not there)."""
+import base64
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -12,6 +14,7 @@ from starlette.websockets import WebSocketDisconnect
 
 from ashserver.config import Settings
 from ashserver.main import create_app
+from ashserver.vision.photo import PhotoCheck, PhotoError
 
 
 class ApiTest(unittest.TestCase):
@@ -99,6 +102,89 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(view, {"size": [1920, 1080], "k": [1400.0, 1400.0, 960.0, 540.0],
                                 "rotation": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], "tvec": [0.0, 0.0, 600.0],
                                 "roof_mm": 0.0})
+
+    def test_check_says_why_it_cannot_run_and_checks_a_photo_when_it_can(self):
+        photo = {"Authorization": "Bearer secret", "Content-Type": "image/jpeg"}
+        self.assertIn("vision not ready", self.client.post("/api/check", content=b"x", headers=photo).json()["detail"])
+        vision = self.app.state.vision
+        vision.problem = ""
+        vision.camera = SimpleNamespace(error="")
+        seen = []
+
+        async def check_photo_async(data):
+            seen.append(data)
+            if data == b"bad":
+                raise PhotoError(400, "not a readable photo")
+            return PhotoCheck(2, 0.91, b"jpeg-bytes")
+
+        vision.service = SimpleNamespace(check_photo_async=check_photo_async)
+        reply = self.client.post("/api/check", content=b"a photo", headers=photo).json()
+        self.assertEqual((reply["ash"], reply["patches"], reply["best_conf"]), (True, 2, 0.91))
+        self.assertEqual(base64.b64decode(reply["photo"]), b"jpeg-bytes")
+        self.assertEqual(seen, [b"a photo"])
+        refused = self.client.post("/api/check", content=b"bad", headers=photo)
+        self.assertEqual((refused.status_code, refused.json()["detail"]), (400, "not a readable photo"))
+        self.assertEqual(self.client.post("/api/check", content=b"", headers=photo).status_code, 400)   # nothing sent
+        self.assertEqual(self.client.post("/api/check", content=b"x", headers={"Content-Type": "image/jpeg"}).status_code, 401)
+
+    def test_check_waits_for_a_running_job_and_a_clean_desk_is_not_an_error(self):
+        photo = {"Authorization": "Bearer secret", "Content-Type": "image/jpeg"}
+        vision = self.app.state.vision
+        vision.problem, vision.camera = "", SimpleNamespace(error="")
+
+        async def clean_desk(data):
+            return PhotoCheck(0, None, b"jpeg")
+
+        vision.service = SimpleNamespace(check_photo_async=clean_desk)
+        reply = self.client.post("/api/check", content=b"p", headers=photo).json()
+        self.assertEqual((reply["ash"], reply["patches"], reply["best_conf"]), (False, 0, None))
+        self.app.state.runner.mission = replace(self.app.state.runner.mission, phase="DRIVING")
+        busy = self.client.post("/api/check", content=b"p", headers=photo)
+        self.assertEqual((busy.status_code, busy.json()["detail"]), (409, "a job is running: check again when it ends"))
+
+    def test_the_size_cap_counts_what_arrives_not_what_the_header_says(self):
+        photo = {"Authorization": "Bearer secret", "Content-Type": "image/jpeg"}
+        vision = self.app.state.vision
+        vision.problem, vision.camera = "", SimpleNamespace(error="")
+        called = []
+
+        async def check_photo_async(data):
+            called.append(len(data))
+            return PhotoCheck(0, None, b"jpeg")
+
+        vision.service = SimpleNamespace(check_photo_async=check_photo_async)
+        chunked = (b"x" * 1024 for _ in range(9 * 1024))   # 9 MB with no Content-Length: sent in pieces
+        reply = self.client.post("/api/check", content=chunked, headers=photo)
+        self.assertEqual((reply.status_code, reply.json()["detail"]), (413, "photo is too big"))
+        self.assertEqual(self.client.post("/api/check", content=bytes(9 * 1024 * 1024), headers=photo).status_code, 413)
+        self.assertEqual(called, [])   # the model never saw either
+
+    def test_one_photo_is_checked_at_a_time_and_clean_now_waits_for_it(self):
+        photo = {"Authorization": "Bearer secret", "Content-Type": "image/jpeg"}
+        state = self.app.state
+        state.vision.problem, state.vision.camera = "", SimpleNamespace(error="")
+        state.link.connected = True
+        during = {}
+
+        async def check_photo_async(data):
+            if during:   # a nested call that was let through: stop here, so a broken guard fails the test instead of looping
+                return PhotoCheck(0, None, b"jpeg")
+            during["checking"] = state.checking
+            during["clean_now"] = self.client.post("/api/jobs", headers=self.auth).json()["detail"]   # a tap while the model works
+            during["second_check"] = self.client.post("/api/check", content=b"x", headers=photo).json()["detail"]
+            raise PhotoError(400, "not a readable photo")
+
+        state.vision.service = SimpleNamespace(check_photo_async=check_photo_async)
+        self.assertEqual(self.client.post("/api/check", content=b"x", headers=photo).status_code, 400)
+        self.assertEqual(during, {"checking": True, "clean_now": "a photo is being checked: try again in a moment",
+                                  "second_check": "another photo is being checked: try again in a moment"})
+        self.assertFalse(state.checking)   # released, even though the check failed
+
+    def test_a_job_started_from_the_phone_is_recorded_as_such(self):
+        self.app.state.vision.problem = ""
+        self.app.state.link.connected = True
+        self.assertEqual(self.client.post("/api/jobs?trigger=bogus", headers=self.auth).status_code, 422)
+        self.assertEqual(self.client.post("/api/jobs?trigger=phone", headers=self.auth).json()["detail"], "no robot online")
 
     def test_clean_now_needs_the_broker(self):
         self.app.state.vision.problem = ""   # vision fine: the next check is the broker
