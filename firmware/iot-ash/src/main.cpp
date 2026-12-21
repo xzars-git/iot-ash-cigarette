@@ -34,10 +34,24 @@ static void printReadingEachSecond() {
   Serial.printf("gas %4d  %s\n", gas.reading(), state);
 }
 
+/** A one-time colour test at power-up: red, green, blue, then the gas pink, half a second each. It proves the LED pin works and
+ * shows if the colours come out right (if "red" looks green, the LED uses another colour order). delay() is fine here:
+ * it runs once, before loop() starts, so nothing else is waiting. */
+static void colourTest() {
+  Serial.println("LED test: red, green, blue, pink");
+  const Rgb colours[] = {{60, 0, 0}, {0, 60, 0}, {0, 0, 60}, COLOR_GAS};
+  for (const Rgb &colour : colours) {
+    led.turnOn(colour);
+    delay(500);
+  }
+  led.turnOff();
+}
+
 void setup() {
   Serial.begin(115200);
   gas.begin();
   led.begin();
+  colourTest();
   wifi.begin(WIFI_SSID, WIFI_PASSWORD);
   Serial.printf("Warming up the sensor for %lu s. The LED stays blue until it is ready.\n", WARM_UP_MS / 1000);
 }

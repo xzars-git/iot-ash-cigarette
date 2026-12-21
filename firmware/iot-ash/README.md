@@ -85,9 +85,13 @@ Leave the module's DO pin unconnected (it is a 5 V on/off output). The program r
    **BOOT**. Click **Refresh** in Devices (the port may change, for example to `COM4`), upload again, and press **EN/RST** once
    when it finishes. After this first upload, the next uploads usually work by themselves.
    If you use the other USB-C port (the one with the USB-to-serial chip), delete the `build_flags` line in `platformio.ini`.
-4. The RGB LED stays **dim blue** for 60 seconds while the sensor warms up. Keep the sensor in clean air. Then it goes **off**.
+4. At power-up the RGB LED shows a **colour test**: red, green, blue, pink, half a second each. If you see them, the LED pin is right and the
+   colours are right. If "red" looks green or blue, the LED uses another colour order. If nothing lights, try `LED_PIN` 38 in `include/pins.h`.
+   **The board has several small LEDs: only the one marked `48` is the RGB LED.** The single-colour ones (`ON`, `TX`, `RX`, `IO2`)
+   cannot show pink.
+5. Then the RGB LED stays **dim blue** for 60 seconds while the sensor warms up. Keep the sensor in clean air. Then it goes **off**.
    If it never lights, your board's RGB LED may be on GPIO38 instead of GPIO48: change `LED_PIN` in `include/pins.h`.
-5. The monitor prints one line a second:
+6. The monitor prints one line a second:
 
 ```text
 Wi-Fi: connecting to "your-wifi-name"...
@@ -98,7 +102,7 @@ gas  805  clean
 gas  452  GAS
 ```
 
-6. Bring a smoke source or an alcohol swab near the sensor (do not touch it). The number rises above 400, and the LED **blinks pink**.
+7. Bring a smoke source or an alcohol swab near the sensor (do not touch it). The number rises above 400, and the LED **blinks pink**.
    Move it away: when the number falls below 300 the LED goes off.
 
 ## Tune it (in `include/settings.h`)
