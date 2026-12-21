@@ -1251,3 +1251,11 @@ this file is the diary of how it really went.
 - **Result:** `tsc` clean, 108 web tests pass, build OK. Checked in the browser pane on desktop (all demo states, chart hover and keyboard) and at 390px (no overflow).
 - **Drift:** the blink is 2 Hz on the page, not the board's 4 Hz (web pages should stay under 3 flashes a second). The live animation could not be watched in a background pane; the colour keyframes were stepped through the Web Animations API instead.
 - **Next:** look at it with a real board once the gas sensor is wired.
+
+## 2026-12-21 · LED shows "warming up" (orange, slow blink)
+
+- **Plan (owner):** the MQ-135 needs time to heat, so the LED should show a different state while it warms up.
+- **Actual:** `StatusDisplay::update` got a `warmingUp` flag (true until the clean-air baseline exists, about 70 s). While it is true and no part is broken, the LED blinks `COLOR_WARMING` (orange)
+  every 500 ms; a broken part or a gas alarm still wins. Colour and speed are in `include/settings.h`; README table and step 5 updated.
+- **Result:** the firmware compiles (scratch copy, dummy `config.h`). Not run on the board yet. The web page has no warm-up state: the board does not report it, so it shows the normal cycle.
+- **Next:** upload and watch for 70 s of orange. If the web page should show it too, add a `warming_up` field to the status message (contract, server and page).

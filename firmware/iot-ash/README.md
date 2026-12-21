@@ -95,7 +95,7 @@ Leave the module's DO pin unconnected (it is a 5 V on/off output). The program r
    colours are right. If "red" looks green or blue, the LED uses another colour order. If nothing lights, try `LED_PIN` 38 in `include/pins.h`.
    **The board has several small LEDs: only the one marked `48` is the RGB LED.** The single-colour ones (`ON`, `TX`, `RX`, `IO2`)
    cannot show colours.
-5. Then the LED starts the colour cycle (white, yellow, blue, purple). For the first 70 seconds the sensor warms up (60 s) and measures clean air (10 s): keep it in clean air.
+5. For the first 70 seconds the LED **blinks orange slowly**: the sensor warms up (60 s) and measures clean air (10 s). Keep it in clean air. Then the LED starts the colour cycle (white, yellow, blue, purple).
    If it never lights, your board's RGB LED may be on GPIO38 instead of GPIO48: change `LED_PIN` in `include/pins.h`.
 6. The monitor prints one line a second:
 
@@ -154,6 +154,7 @@ One RGB LED shows the state of the whole board, so you can read it from across t
 | What you see | What it means |
 |---|---|
 | **white → yellow → blue → purple → ...** one solid colour a second | **Everything is fine.** This cycle is the "all safe" signal: white = camera, yellow = gas sensor, blue = Wi-Fi, purple = the server link. |
+| **orange blinking slowly** (twice a second) | the gas sensor is **warming up** (60 s) and measuring clean air (10 s): do not trust the gas reading yet. It stops by itself after about 70 s. A broken part still blinks its own colour over it. |
 | **white blinking fast** (and nothing else) | the **camera** is not working (not connected, loose ribbon cable, or no pictures for 5 seconds) |
 | **yellow blinking fast** | the **gas sensor** gives no believable reading (a wire off or shorted) |
 | **blue blinking fast** | the **Wi-Fi** is not connected |

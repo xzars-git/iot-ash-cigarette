@@ -2,7 +2,7 @@
 
 #include <Arduino.h>
 
-void StatusDisplay::update(const PartStatus *parts, int count, bool gasAlarm) {
+void StatusDisplay::update(const PartStatus *parts, int count, bool gasAlarm, bool warmingUp) {
   if (gasAlarm) {
     led_.blink(alarmColor_, alarmBlinkMs_);
     led_.update();
@@ -13,6 +13,11 @@ void StatusDisplay::update(const PartStatus *parts, int count, bool gasAlarm) {
     if (!parts[i].ok) {
       broken++;
     }
+  }
+  if (warmingUp && broken == 0) {   // a broken part is more urgent than "still warming up", so it wins
+    led_.blink(warmColor_, warmBlinkMs_);
+    led_.update();
+    return;
   }
   const int slot = static_cast<int>((millis() / slotMs_) % (broken > 0 ? broken : count));   // which colour this second
   if (broken == 0) {

@@ -6,6 +6,7 @@
  *     LED, all fine:    white → yellow → blue → purple → ...  one solid colour a second (camera, gas sensor, Wi-Fi, server)
  *     LED, a part is broken:  that part's colour BLINKS fast (white = camera, yellow = gas sensor, blue = Wi-Fi, purple = server)
  *     LED, gas alarm:   red, blinking fast
+ *     LED, warming up: orange, blinking slowly, for the first 70 s (heating, then measuring clean air)
  *
  * Each part lives in its own file, so this one only says WHAT happens:
  *     lib/GasSensor        how the sensor is read and when it says "gas"
@@ -36,7 +37,7 @@ static const char *FIRMWARE_VERSION = "0.4.0-status";
 
 GasSensor gas(GAS_PIN, GAS_RISE_ON, GAS_RISE_OFF, WARM_UP_MS, GAS_BASELINE_MS, GAS_VALID_MIN, GAS_VALID_MAX, GAS_FAULT_HOLD_MS);
 StatusLed led(LED_PIN);
-StatusDisplay display(led, STATUS_SLOT_MS, FAULT_BLINK_MS, ALARM_BLINK_MS, COLOR_ALARM);
+StatusDisplay display(led, STATUS_SLOT_MS, FAULT_BLINK_MS, ALARM_BLINK_MS, COLOR_ALARM, COLOR_WARMING, WARM_BLINK_MS);
 WifiConnection wifi;
 ServerLink serverLink(MQTT_HOST, MQTT_PORT, FIRMWARE_VERSION);
 NodeReporter reporter(serverLink, REPORT_QUIET_MS, REPORT_ALARM_MS);
@@ -132,7 +133,7 @@ void loop() {
   const bool serverOk = serverLink.isConnected();
   reporter.update({gas.reading(), gas.isGasDetected(), sensorOk, cameraOk, wifiOk, serverOk, WiFi.RSSI()});
   const PartStatus parts[] = {{COLOR_CAMERA, cameraOk}, {COLOR_GAS_SENSOR, sensorOk}, {COLOR_WIFI, wifiOk}, {COLOR_SERVER, serverOk}};
-  display.update(parts, 4, gas.isGasDetected());
+  display.update(parts, 4, gas.isGasDetected(), !gas.isCalibrated());
 
   printReadingEachSecond();
 }

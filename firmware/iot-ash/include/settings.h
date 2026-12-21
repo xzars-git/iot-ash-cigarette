@@ -29,6 +29,8 @@ constexpr Rgb COLOR_GAS_SENSOR = {80, 55, 0};    // yellow
 constexpr Rgb COLOR_WIFI = {0, 0, 90};           // blue
 constexpr Rgb COLOR_SERVER = {60, 0, 80};        // purple
 constexpr Rgb COLOR_ALARM = {130, 0, 0};         // red
+constexpr Rgb COLOR_WARMING = {90, 25, 0};       // orange: the gas sensor is still warming up (slow blink)
+constexpr unsigned long WARM_BLINK_MS = 500;     // blink speed while warming up: slow, so it is not mistaken for a fault
 // Colours are red, green, blue, 0 to 255 each. The LED is very bright, so these are dim. Tune them by eye.
 
 // ---- what is sent to the server ----
