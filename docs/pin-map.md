@@ -3,7 +3,9 @@
 Status: **proposed**, 2026-12-21. It comes from the Freenove ESP32-S3 pinout in `references/esp32-s3-cam-board/`.
 Your board is the CNC STORE "ESP32-S3 WROOM N16R8 CAM OV5640". Its camera pins match the Freenove layout, but
 **check the numbers printed next to the pin headers of your own board** before you wire anything.
-The same map is in code: `firmware/ashbot/src/pins.h`.
+There is no `pins.h` yet: `firmware/iot-ash/src/main.cpp` sets its own two pins (the gas sensor on GPIO1, the LED on GPIO2, the same as below). When the robot firmware grows, the map becomes a `pins.h` there.
+
+**Arduino pin names:** `A0` to `A19` are GPIO1 to GPIO20 on the ESP32-S3, so `A18` is **GPIO19** (the USB D- line, and an ADC2 pin that does not work with Wi-Fi). Always write the GPIO number.
 
 ## 1. Pins you cannot use
 
@@ -56,4 +58,4 @@ Rules:
 1. Each 18650 reads 3.6 to 4.2 V on the multimeter.
 2. The battery polarity matches the markings on the shield.
 3. No short between 5 V and GND (multimeter in continuity mode, shield switched off).
-4. Wire the motors, the servo and the sensors **one group at a time**. After each group, run the test in `firmware/ashbot/README.md` (when it exists).
+4. Wire the motors, the servo and the sensors **one group at a time**. After each group, run its test (the gas sensor group already has one: `firmware/iot-ash/README.md`).

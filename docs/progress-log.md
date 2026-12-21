@@ -1070,3 +1070,20 @@ this file is the diary of how it really went.
 - **Drift:** GPIO2 is also the pin map's front-left edge sensor (`docs/pin-map.md`): the on-board LED will follow that sensor's
   output, which is harmless, but it is a shared pin.
 - **Next:** the owner runs Part A, then Test 1 in `firmware/ashbot/README.md`.
+
+## 2026-12-21 · One firmware project: `iot-ash`, with the MQ-135 gas sensor, Wi-Fi and an LED
+
+- **Plan (owner):** "I connected the gas sensor to the ESP32; I want to learn the basics of a sensor and Wi-Fi, and make the LED
+  blink when the gas sensor is active." Then: "keep iot-ash" (the PlatformIO wizard project the owner made in `firmware/`,
+  replacing `firmware/ashbot`, which the owner deleted).
+- **Actual:** `firmware/iot-ash/`: reads the MQ-135 on GPIO1 (ADC1) through a 10 k + 20 k divider, smooths it, compares it with a
+  clean-air baseline measured after a warm-up (hysteresis: on above +150 counts, off below +75), blinks the on-board LED while
+  gas is active, and serves a web page and `/gas` JSON over Wi-Fi. The README holds the wiring, the tuning guide and a reference
+  of the PlatformIO folders. `firmware/ashbot` is removed from git (its code is in commit `ab5b26b`); `CLAUDE.md`,
+  `docs/pin-map.md` and a test docstring now point to `iot-ash`.
+- **Found in the owner's wiring:** the sensor was on "A18", which is GPIO19: an ADC2 pin (does not work with Wi-Fi) and the USB D- line.
+  Move it to GPIO1. The pin map now lists the Arduino names (`A0` to `A19` = GPIO1 to GPIO20).
+- **Result:** not compiled and not run on a board (PlatformIO is not installed on this PC). The contract test for the robot's
+  `online` message stays: it pins the exact strings any robot firmware must send.
+- **Next:** the owner moves the wire, builds, and reports the monitor lines (baseline, and the `above` column while smoke or an
+  alcohol swab is near). Then the same Wi-Fi code gets the MQTT `online` message and the robot's motors, step by step.

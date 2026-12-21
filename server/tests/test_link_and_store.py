@@ -38,7 +38,8 @@ class ApplyMessageTest(unittest.TestCase):
                          (False, "DRIVING", "192.168.1.40", 102.0))
 
     def test_the_robot_firmwares_first_messages_are_accepted(self):
-        """firmware/ashbot/src/main.cpp builds these two strings byte for byte (the id is the board's MAC, lowercase): the
+        """The first robot firmware (git commit ab5b26b, since removed) built these two strings byte for byte, and the robot firmware
+        to come must too (the id is the board's MAC, lowercase): the
         server must read them, or the first real robot would never show as online."""
         topic = "ashbot/a1b2c3d4e5f6/online"
         send(self.store, topic, b'{"online":true,"ip":"192.168.1.37","fw":"0.1.0-online"}')
