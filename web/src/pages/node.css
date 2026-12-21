@@ -70,6 +70,9 @@
 .tick { animation: node-tick 500ms var(--ease); }
 @keyframes node-tick { from { opacity: 0.3; translate: 0 6px; } }
 
+.gas-detail { margin-top: 8px; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+.gas-fault { margin-top: 10px; max-width: 58ch; color: var(--bad); font-size: 14.5px; text-wrap: pretty; }
+
 .parts-row { list-style: none; display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 22px 0 0; padding: 0; }
 .parts-row li { display: flex; align-items: center; gap: 8px; font-size: 15px; }
 .part-state { color: var(--muted); font-size: 13.5px; }

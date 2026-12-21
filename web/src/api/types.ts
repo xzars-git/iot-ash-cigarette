@@ -20,6 +20,9 @@ export interface Telemetry {
   temp_c: number | null;
   humidity: number | null;
   gas_raw: number | null;
+  gas_adc?: number | null; // the newest single ADC reading (gas_raw is smoothed)
+  gas_base?: number | null; // the clean-air counts the board measured
+  gas_ppm?: number | null; // an estimate from the MQ-135 CO2 curve: rough and relative
 }
 
 export interface TelemetryRow extends Telemetry {
@@ -35,6 +38,7 @@ export interface NodeHealth {
   camera_ok: boolean; // the camera delivers pictures
   gas_alarm: boolean; // the board's gas alarm is on right now (the board decides: its own threshold, not a copy here)
   wifi_dbm: number | null;
+  gas_fault?: string | null; // why the gas sensor is not working: below_min or above_max
 }
 
 export interface Robot {

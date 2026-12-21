@@ -17,7 +17,10 @@ CREATE TABLE IF NOT EXISTS telemetry (
     battery_v REAL,
     temp_c    REAL,
     humidity  REAL,
-    gas_raw   INTEGER
+    gas_raw   INTEGER,
+    gas_adc   INTEGER,                    -- the newest single ADC reading (gas_raw is smoothed)
+    gas_base  INTEGER,                    -- the clean-air counts
+    gas_ppm   REAL                        -- an estimate, see contracts.Telemetry
 );
 CREATE INDEX IF NOT EXISTS telemetry_robot_ts ON telemetry (robot_id, ts);
 

@@ -80,7 +80,10 @@ components:
         battery_v: {type: number}
         temp_c: {type: number}
         humidity: {type: number}
-        gas_raw: {type: integer, description: MQ-135 raw ADC value (relative to a clean-air baseline)}
+        gas_raw: {type: integer, description: MQ-135 ADC value, smoothed (the counts the board's alarm works on)}
+        gas_adc: {type: integer, description: the newest single ADC reading, not smoothed}
+        gas_base: {type: integer, description: the clean-air counts the board measured after its warm-up}
+        gas_ppm: {type: number, description: an estimate from the MQ-135 CO2 curve; rough and relative, not a lab number}
     State:
       type: object
       required: [state]
@@ -105,7 +108,7 @@ components:
       required: [kind]
       properties:
         kind: {type: string, enum: [gas, camera_fault, sensor_fault, wifi_fault, server_fault]}
-        reading: {type: integer, description: the gas reading at the alarm (kind gas)}
+        reading: {type: integer, description: the gas reading at the alarm (kind gas), or the reading that made the sensor look broken (kind sensor_fault)}
         seconds: {type: integer, description: how long the part was down (a wifi_fault or server_fault is told after it came back)}
     Health:
       type: object
@@ -116,6 +119,7 @@ components:
         camera_ok: {type: boolean, description: the camera delivers pictures}
         gas_alarm: {type: boolean, description: the gas alarm is on right now (the board decides, with its own threshold)}
         wifi_dbm: {type: integer, description: the Wi-Fi signal strength}
+        gas_fault: {type: string, description: "why the gas sensor is not working: below_min or above_max (left out while it works)"}
     Ack:
       type: object
       required: [cmd_id, result]

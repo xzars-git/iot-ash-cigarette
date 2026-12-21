@@ -21,7 +21,9 @@ SCHEMA = Path(__file__).with_name("schema.sql")
 ROBOT_FIELDS = ("online", "state", "ip", "fw")
 # a column added to robots after the first release: an older database gets it in Store.__init__ (keep in step with schema.sql)
 ROBOT_HEALTH_COLUMN = "health"
-TELEMETRY_FIELDS = ("battery_v", "temp_c", "humidity", "gas_raw")
+TELEMETRY_FIELDS = ("battery_v", "temp_c", "humidity", "gas_raw", "gas_adc", "gas_base", "gas_ppm")
+# telemetry columns added after the first release (an older database gets them in Store.__init__; keep in step with schema.sql)
+TELEMETRY_ADDED_COLUMNS = {"gas_adc": "INTEGER", "gas_base": "INTEGER", "gas_ppm": "REAL"}
 # columns added to cleaning_jobs after the first release: CREATE TABLE IF NOT EXISTS skips a table that exists, so
 # an older database (the laptop's) gets them here. Keep in step with schema.sql.
 JOB_RESULT_COLUMNS = {"ash_found": "INTEGER", "ash_left": "INTEGER", "sweeps": "INTEGER NOT NULL DEFAULT 0",
@@ -50,6 +52,10 @@ class Store:
             for column, kind in JOB_RESULT_COLUMNS.items():
                 if column not in have:
                     self.conn.execute(f"ALTER TABLE cleaning_jobs ADD COLUMN {column} {kind}")
+            have = {row["name"] for row in self.conn.execute("PRAGMA table_info(telemetry)")}
+            for column, kind in TELEMETRY_ADDED_COLUMNS.items():
+                if column not in have:
+                    self.conn.execute(f"ALTER TABLE telemetry ADD COLUMN {column} {kind}")
             if ROBOT_HEALTH_COLUMN not in {row["name"] for row in self.conn.execute("PRAGMA table_info(robots)")}:
                 self.conn.execute(f"ALTER TABLE robots ADD COLUMN {ROBOT_HEALTH_COLUMN} TEXT")
             # blueprint section 9: a crash mid-job leaves it open; the robot already stopped (no heartbeat)
@@ -82,12 +88,12 @@ class Store:
             self.conn.execute("UPDATE robots SET health = ? WHERE id = ?", (json.dumps({"ts": now, **status}), robot_id))
 
     def add_telemetry(self, robot_id, now, values):
-        """One telemetry row (values: dict with battery_v, temp_c, humidity, gas_raw); also marks the robot seen."""
+        """One telemetry row (values: dict with the TELEMETRY_FIELDS); also marks the robot seen."""
         self.update_robot(robot_id, now)
         row = [values.get(f) for f in TELEMETRY_FIELDS]
         with self.lock, self.conn:
             self.conn.execute(f"INSERT INTO telemetry (robot_id, ts, {', '.join(TELEMETRY_FIELDS)}) "
-                              "VALUES (?, ?, ?, ?, ?, ?)", (robot_id, now, *row))
+                              f"VALUES (?, ?{', ?' * len(TELEMETRY_FIELDS)})", (robot_id, now, *row))
 
     def robots(self):
         """Every robot with its newest telemetry row (or None) → list of dicts."""

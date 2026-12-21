@@ -31,7 +31,10 @@ class Telemetry(Payload):
     battery_v: float | None = None   # a node without a battery monitor (firmware/iot-ash) leaves it out
     temp_c: float | None = None
     humidity: float | None = None
-    gas_raw: int | None = None
+    gas_raw: int | None = None   # the smoothed ADC counts the board's alarm works on
+    gas_adc: int | None = None   # the newest single ADC reading, not smoothed: the raw truth
+    gas_base: int | None = None  # the clean-air counts the board measured after its warm-up
+    gas_ppm: float | None = None   # an ESTIMATE from the MQ-135 CO2 curve: rough and relative, not a lab number
 
 
 class State(Payload):
@@ -53,7 +56,7 @@ class Event(Payload):
 class Alarm(Payload):
     """Something a sensor node wants the owner to know at once: a gas alarm, or a part of the node that stopped working."""
     kind: Literal["gas", "camera_fault", "sensor_fault", "wifi_fault", "server_fault"]
-    reading: int | None = None   # the gas reading (kind "gas")
+    reading: int | None = None   # the gas reading (kind "gas"), or the reading that made the sensor look broken (kind "sensor_fault")
     seconds: int | None = None   # how long the part was down (a wifi_fault or server_fault is told after it came back)
 
 
@@ -64,6 +67,7 @@ class Health(Payload):
     camera_ok: bool    # the camera delivers pictures
     gas_alarm: bool = False   # the gas alarm is on right now: the board decides (its own threshold), the web page only shows it
     wifi_dbm: int | None = None   # the Wi-Fi signal strength
+    gas_fault: str | None = None  # why the gas sensor is not working: "below_min" or "above_max" (left out while it works)
 
 
 class Ack(Payload):

@@ -25,6 +25,7 @@ import { isDemo } from "../demo/player";
 import { ago } from "../state/format";
 import { healthLine } from "../state/health";
 import type { LiveState } from "../state/live";
+import { gasDetailLine, gasFaultText } from "../state/gas";
 import { alertKind, downsample, ledState, ledSummary, mergeReadings, nodeSentence, pickNode } from "../state/node";
 import "./node.css";
 
@@ -80,6 +81,7 @@ export default function SensorNode({ state }: { state: LiveState }) {
 /** The board's light, what it means, the newest reading and the parts. The class sets `--lamp` for everything inside. */
 function Hero({ node, latest }: { node: Robot; latest: TelemetryRow | undefined }) {
   const led = ledState({ online: node.online, health: node.health });
+  const gasFault = gasFaultText(node.health);
   return (
     <section className={`node-hero ${lampClass(led)}`} aria-label="Board status">
       <NodeLed state={led} />
@@ -93,6 +95,8 @@ function Hero({ node, latest }: { node: Robot; latest: TelemetryRow | undefined 
             <span className="muted">{ago(Date.now() / 1000 - latest.ts)}</span>
           </p>
         )}
+        {latest && <p className="gas-detail num">{gasDetailLine(latest)}</p>}
+        {gasFault && <p className="gas-fault">{gasFault}</p>}
         <NodeParts node={node} />
         {node.health && <p className="hero-meta num">{healthLine(node.id, node.health)}</p>}
       </div>

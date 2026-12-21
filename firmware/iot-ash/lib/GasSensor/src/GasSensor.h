@@ -46,6 +46,16 @@ class GasSensor {
   /** False when the reading has been outside the valid range for the hold time. True from the start until proven otherwise. */
   bool isWorking() const { return working_; }
 
+  /** The newest single ADC reading, not smoothed: the raw number, for finding out what the sensor really does. */
+  int rawSample() const { return rawSample_; }
+
+  /** An ESTIMATE of the gas level in ppm, or -1 until the clean-air baseline exists. It is the datasheet curve of the MQ-135 for CO2
+   * (clean air counts as 400 ppm), so it is only a rough, relative number: another gas (a lighter's butane) reads differently on this curve. */
+  float ppm() const;
+
+  /** Why the sensor is "not working": "below_min" (reading under the valid range), "above_max", or "" while it works. */
+  const char *faultReason() const;
+
   /** The smoothed reading in ADC counts (0 to 4095), and the clean-air baseline (0 until calibrated). */
   int reading() const { return static_cast<int>(average_ + 0.5f); }
   int baseline() const { return static_cast<int>(baseline_ + 0.5f); }
@@ -64,6 +74,7 @@ class GasSensor {
   unsigned long faultHoldMs_;
   unsigned long lastSampleMs_ = 0;
   float average_ = 0;
+  int rawSample_ = 0;
   bool firstReading_ = true;
   float baseline_ = 0;
   float baselineSum_ = 0;

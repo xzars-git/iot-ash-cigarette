@@ -19,7 +19,11 @@
 
 /** What the board knows right now. */
 struct NodeFacts {
-  int gasReading;   // ADC counts
+  int gasReading;   // ADC counts, smoothed
+  int gasAdc;       // the newest single ADC reading
+  int gasBaseline;  // clean-air counts, -1 until measured
+  float gasPpm;     // estimated ppm, -1 unknown
+  const char *gasFault;   // why the gas sensor is not working ("" = it works)
   bool gasAlarm;    // the gas sensor is over its limit
   bool gasOk;       // the gas sensor gives a believable reading
   bool cameraOk;    // the camera delivers pictures
@@ -46,6 +50,7 @@ class NodeReporter {
   unsigned long alarmMs_;
   int pending_ = 0;
   int gasReadingAtAlarm_ = 0;
+  int gasReadingAtFault_ = 0;   // the reading when the sensor was judged broken: it shows WHY
   unsigned long wifiDownSinceMs_ = 0;   // when the Wi-Fi went down (0 = it is up)
   int wifiDownSeconds_ = 0;
   unsigned long serverDownSinceMs_ = 0; // when the server link went down while the Wi-Fi was fine (0 = it is up)

@@ -35,8 +35,9 @@ def alarm_text(robot_id, alarm):
     if alarm.kind == "gas":
         reading = f" (reading {alarm.reading})" if alarm.reading is not None else ""
         return f"Gas detected by {robot_id}{reading}"
+    reading = f" (reading {alarm.reading})" if alarm.reading is not None else ""
     down = f" for {alarm.seconds} s" if alarm.seconds is not None else ""
-    parts = {"camera_fault": "the camera is not working", "sensor_fault": "the gas sensor gives no believable reading",
+    parts = {"camera_fault": "the camera is not working", "sensor_fault": f"the gas sensor gives no believable reading{reading}",
              "wifi_fault": f"the Wi-Fi was down{down}", "server_fault": f"the link to the server was down{down}"}
     return f"{robot_id}: {parts[alarm.kind]}"
 

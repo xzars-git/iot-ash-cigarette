@@ -33,7 +33,7 @@ export function demoNode(scenario: DemoScenario, now: number): { node: Robot; re
   }));
   const node: Robot = {
     id: ID, online: scenario !== "offline", state: null, ip: "192.168.1.50", fw: "demo", last_seen: now, telemetry: null,
-    health: { ts: now - 1200, uptime_s: 5 * 3600 + 120, gas_ok: scenario !== "sensor", camera_ok: scenario !== "camera", gas_alarm: scenario === "alarm", wifi_dbm: -54 },
+    health: { ts: now - 1200, uptime_s: 5 * 3600 + 120, gas_ok: scenario !== "sensor", camera_ok: scenario !== "camera", gas_alarm: scenario === "alarm", wifi_dbm: -54, gas_fault: scenario === "sensor" ? "below_min" : null },
   };
   const text = ALERT_TEXT[scenario];
   return { node, readings: scenario === "alarm" ? [...hourly, ...alarming] : hourly, alerts: text ? [{ id: 1, ts: now - 5, text }] : [] };

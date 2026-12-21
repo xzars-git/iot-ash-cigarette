@@ -14,6 +14,7 @@ void NodeReporter::noticeChanges(const NodeFacts &facts) {
   }
   if (!facts.gasOk && gasWasOk_) {
     pending_ |= SENSOR;
+    gasReadingAtFault_ = facts.gasReading;
   }
   if (!facts.cameraOk && cameraWasOk_) {
     pending_ |= CAMERA;
@@ -60,7 +61,7 @@ void NodeReporter::sendPending(const NodeFacts &facts) {
   if ((pending_ & GAS) && link_.sendAlarm("gas", gasReadingAtAlarm_, -1)) {
     pending_ &= ~GAS;
   }
-  if ((pending_ & SENSOR) && link_.sendAlarm("sensor_fault", -1, -1)) {
+  if ((pending_ & SENSOR) && link_.sendAlarm("sensor_fault", gasReadingAtFault_, -1)) {
     pending_ &= ~SENSOR;
   }
   if ((pending_ & CAMERA) && link_.sendAlarm("camera_fault", -1, -1)) {
@@ -79,12 +80,12 @@ void NodeReporter::sendRegular(const NodeFacts &facts) {
   const unsigned long every = facts.gasAlarm ? alarmMs_ : quietMs_;
   const unsigned long now = millis();
   if (!sentFirst_ || readingDirty_ || now - lastReadingMs_ >= every) {
-    link_.sendGas(facts.gasReading);
+    link_.sendGas(facts.gasReading, facts.gasAdc, facts.gasBaseline, facts.gasPpm);
     lastReadingMs_ = now;
     readingDirty_ = false;
   }
   if (healthDirty_ || !sentFirst_ || now - lastHealthMs_ >= quietMs_) {
-    if (link_.sendHealth(now / 1000, facts.gasOk, facts.cameraOk, facts.gasAlarm, facts.wifiOk ? facts.wifiDbm : 0)) {
+    if (link_.sendHealth(now / 1000, facts.gasOk, facts.cameraOk, facts.gasAlarm, facts.wifiOk ? facts.wifiDbm : 0, facts.gasFault)) {
       healthDirty_ = false;
       lastHealthMs_ = now;
     }

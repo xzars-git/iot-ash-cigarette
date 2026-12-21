@@ -1259,3 +1259,13 @@ this file is the diary of how it really went.
   every 500 ms; a broken part or a gas alarm still wins. Colour and speed are in `include/settings.h`; README table and step 5 updated.
 - **Result:** the firmware compiles (scratch copy, dummy `config.h`). Not run on the board yet. The web page has no warm-up state: the board does not report it, so it shows the normal cycle.
 - **Next:** upload and watch for 70 s of orange. If the web page should show it too, add a `warming_up` field to the status message (contract, server and page).
+
+## 2026-12-21 · Raw gas data, estimated ppm and the reason for "sensor not working" go to the server
+
+- **Plan (owner):** the sensor reacts to lighter gas, yet the board says "not working": send the raw data and a processed ppm, so the numbers and the cause are visible.
+- **Actual, firmware:** `GasSensor` gained `rawSample()` (newest single reading), `ppm()` (estimate: 400 ppm x (Rs_clean / Rs)^2.769, the usual MQ-135 CO2 fit; the load resistor cancels, the 2/3 divider and 3.1 V ADC range are constants) and `faultReason()` (`below_min` / `above_max`).
+  Telemetry now carries `gas_raw, gas_adc, gas_base, gas_ppm`; the status carries `gas_fault`; a `sensor_fault` alarm carries the reading that made it look broken. The serial line prints them too.
+- **Actual, server and web:** contract (`asyncapi.yaml`, `contracts.py`), three new `telemetry` columns with a migration for an older database, alert text "(reading N)". The Sensor node page shows "raw · smoothed · clean air · about N ppm (estimate)" and the fault reason in words (`state/gas.ts`).
+- **Result:** firmware compiles; 191 server tests (3 new; one expectation updated), 114 web tests (6 new), tsc clean. Not run on the board.
+- **Limit:** ppm is an estimate for CO2, not lighter gas; with a clean-air reading of only a few counts it is meaningless. The likely cause of "not working" with a reacting sensor: clean air reads under `GAS_VALID_MIN` (20).
+- **Next:** the owner uploads, reads `raw` in clean air and in lighter gas, and we set `GAS_VALID_MIN` and `GAS_RISE_ON` from those numbers.

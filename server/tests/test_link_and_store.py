@@ -37,6 +37,28 @@ class ApplyMessageTest(unittest.TestCase):
         self.assertEqual(node["telemetry"]["gas_raw"], 412)
         self.assertIsNone(node["telemetry"]["battery_v"])
 
+    def test_the_raw_baseline_and_ppm_of_a_gas_reading_are_stored(self):
+        send(self.store, "ashbot/a1b2c3/telemetry", {"gas_raw": 41, "gas_adc": 39, "gas_base": 12, "gas_ppm": 530.5})
+        row = self.store.robots()[0]["telemetry"]
+        self.assertEqual((row["gas_raw"], row["gas_adc"], row["gas_base"], row["gas_ppm"]), (41, 39, 12, 530.5))
+
+    def test_the_reason_a_gas_sensor_is_not_working_is_kept_and_named_in_the_alert(self):
+        send(self.store, "ashbot/a1b2c3/health", {"uptime_s": 5, "gas_ok": False, "camera_ok": True, "gas_fault": "below_min"})
+        send(self.store, "ashbot/a1b2c3/alarm", {"kind": "sensor_fault", "reading": 3})
+        self.assertEqual(self.store.robots()[0]["health"]["gas_fault"], "below_min")
+        self.assertIn("(reading 3)", self.store.alerts(1)[0]["text"])
+
+    def test_a_database_from_before_the_raw_columns_gets_them(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "old.db"
+            old = sqlite3.connect(path)
+            old.execute("CREATE TABLE telemetry (robot_id TEXT NOT NULL, ts REAL NOT NULL, battery_v REAL, temp_c REAL, humidity REAL, gas_raw INTEGER)")
+            old.close()
+            store = Store(path)
+            columns = {row["name"] for row in store.conn.execute("PRAGMA table_info(telemetry)")}
+            store.close()
+        self.assertTrue({"gas_adc", "gas_base", "gas_ppm"} <= columns)
+
     def test_a_gas_alarm_becomes_an_alert_that_names_the_node_and_the_reading(self):
         send(self.store, "ashbot/a1b2c3/alarm", {"kind": "gas", "reading": 520})
         (alert,) = self.store.alerts()
@@ -72,7 +94,7 @@ class ApplyMessageTest(unittest.TestCase):
     def test_the_hourly_status_is_kept_with_the_time_it_arrived(self):
         send(self.store, "ashbot/a1b2c3/health", {"uptime_s": 18000, "gas_ok": True, "camera_ok": False, "gas_alarm": True, "wifi_dbm": -52}, now=500.0)
         (node,) = self.store.robots()
-        self.assertEqual(node["health"], {"ts": 500.0, "uptime_s": 18000, "gas_ok": True, "camera_ok": False, "gas_alarm": True, "wifi_dbm": -52})
+        self.assertEqual(node["health"], {"ts": 500.0, "uptime_s": 18000, "gas_ok": True, "camera_ok": False, "gas_alarm": True, "wifi_dbm": -52, "gas_fault": None})
         self.assertEqual(node["last_seen"], 500.0)
 
     def test_a_status_without_the_alarm_flag_means_no_alarm(self):

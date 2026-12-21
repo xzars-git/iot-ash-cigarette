@@ -34,15 +34,16 @@ class ServerLink {
 
   bool isConnected() { return client_.connected(); }
 
-  /** Sends one gas reading (ADC counts) as telemetry. Does nothing while not connected. */
-  void sendGas(int gasRaw);
+  /** Sends one gas reading as telemetry: gasRaw (the smoothed ADC counts the alarm works on), gasAdc (the newest single reading),
+   * baseline (clean-air counts, -1 = not measured yet) and ppm (an estimate, -1 = unknown). Does nothing while not connected. */
+  void sendGas(int gasRaw, int gasAdc, int baseline, float ppm);
 
   /** Sends an alarm at once. kind: "gas", "camera_fault", "sensor_fault" or "wifi_fault". reading / seconds: sent when not negative.
    * → false when not connected (nothing was sent: the caller keeps it and tries again). */
   bool sendAlarm(const char *kind, int reading, int seconds);
 
-  /** Sends the node's status. gasAlarm: the board's gas alarm is on. wifiDbm: the Wi-Fi signal strength. → false when not connected. */
-  bool sendHealth(unsigned long uptimeS, bool gasOk, bool cameraOk, bool gasAlarm, int wifiDbm);
+  /** Sends the node's status. gasAlarm: the board's gas alarm is on. wifiDbm: the Wi-Fi signal strength. gasFault: why the gas sensor is not working ("" = it works). → false when not connected. */
+  bool sendHealth(unsigned long uptimeS, bool gasOk, bool cameraOk, bool gasAlarm, int wifiDbm, const char *gasFault);
 
   /** This board's id as the server sees it, for example "a1b2c3d4e5f6". */
   const String &id() const { return id_; }

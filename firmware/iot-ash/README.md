@@ -252,3 +252,13 @@ Two quick tests with the multimeter (board powered):
 - Readings drift with temperature, humidity and the heater's age. The thresholds are fixed numbers you chose by hand.
 - Next steps, each as one more module in `lib/` and a few lines in `main.cpp`: measure the clean-air baseline automatically
   after the warm-up, show the reading on a small web page, send it to the server over MQTT.
+
+## The raw numbers, and why the sensor says "not working"
+
+The board sends the server (and prints on the serial monitor, once a second) more than one number:
+
+- `gas` = the **smoothed** counts the alarm works on, `raw` = the newest **single** reading (not smoothed), `clean air` = the baseline measured after the warm-up.
+- `~N ppm est.` = an **estimate** from the MQ-135 datasheet curve for CO2 (clean air counts as 400 ppm). It is rough and relative: a lighter's gas is butane, which this curve does not describe, and if the clean-air counts are tiny (a few counts) the estimate swings wildly. It becomes useful when clean air reads in the hundreds.
+- `sensor: below_min` / `above_max` = **why** the sensor counts as not working: the smoothed reading is under `GAS_VALID_MIN` (20) or over `GAS_VALID_MAX` (4000) for 3 s. The Sensor node page shows the same reason and the numbers.
+
+If the sensor reacts to gas but still says `below_min`, its clean-air reading is simply under 20 counts (AO through the divider gives a weak signal). Look at `raw` in clean air and in gas, then set `GAS_VALID_MIN` in `include/settings.h` below the clean-air value.

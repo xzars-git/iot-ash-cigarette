@@ -54,9 +54,11 @@ static void printReadingEachSecond() {
   }
   lastPrint = millis();
   const char *state = !gas.isWarmedUp() ? "warming up" : !gas.isCalibrated() ? "measuring clean air" : gas.isGasDetected() ? "GAS" : "clean";
-  Serial.printf("gas %4d (clean air %4d, rise %+4d)  %-19s camera %-5s sensor %-5s wifi %-5s server %s\n", gas.reading(), gas.baseline(),
-                gas.isCalibrated() ? gas.reading() - gas.baseline() : 0, state, recorder.isHealthy() ? "ok" : "DOWN",
-                gas.isWorking() ? "ok" : "DOWN", wifi.isConnected() ? "ok" : "DOWN", serverLink.isConnected() ? "ok" : "DOWN");
+  Serial.printf("gas %4d raw %4d (clean air %4d, rise %+4d, ~%.0f ppm est.)  %-19s camera %-5s sensor %-5s wifi %-5s server %s%s%s\n",
+                gas.reading(), gas.rawSample(), gas.baseline(), gas.isCalibrated() ? gas.reading() - gas.baseline() : 0,
+                gas.ppm() < 0 ? 0.0f : gas.ppm(), state, recorder.isHealthy() ? "ok" : "DOWN", gas.isWorking() ? "ok" : "DOWN",
+                wifi.isConnected() ? "ok" : "DOWN", serverLink.isConnected() ? "ok" : "DOWN", gas.isWorking() ? "" : "  <- sensor: ",
+                gas.faultReason());
 }
 
 /** A one-time colour test at power-up: every colour of the cycle, then the alarm colour, half a second each. It proves the LED pin
@@ -131,7 +133,7 @@ void loop() {
   const bool sensorOk = gas.isWorking();
   const bool wifiOk = wifi.isConnected();
   const bool serverOk = serverLink.isConnected();
-  reporter.update({gas.reading(), gas.isGasDetected(), sensorOk, cameraOk, wifiOk, serverOk, WiFi.RSSI()});
+  reporter.update({gas.reading(), gas.rawSample(), gas.isCalibrated() ? gas.baseline() : -1, gas.ppm(), gas.faultReason(), gas.isGasDetected(), sensorOk, cameraOk, wifiOk, serverOk, WiFi.RSSI()});
   const PartStatus parts[] = {{COLOR_CAMERA, cameraOk}, {COLOR_GAS_SENSOR, sensorOk}, {COLOR_WIFI, wifiOk}, {COLOR_SERVER, serverOk}};
   display.update(parts, 4, gas.isGasDetected(), !gas.isCalibrated());
 
