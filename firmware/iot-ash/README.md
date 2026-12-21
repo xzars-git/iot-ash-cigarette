@@ -1,6 +1,6 @@
 # MQ-135 gas sensor + Wi-Fi + LED (ESP32-S3)
 
-A learning project, kept simple: read a gas sensor, join the Wi-Fi, and blink the LED while there is gas or smoke in the air.
+A learning project, kept simple: read a gas sensor, join the Wi-Fi, and blink the board's RGB LED **pink** while the reading is above 400 (gas or smoke in the air).
 
 **Status:** it compiles and links with PlatformIO (checked on the PC that wrote it: `SUCCESS`, 14.5 % of the flash). It has **not
 been run on a board yet**.
@@ -8,13 +8,13 @@ been run on a board yet**.
 ## Architecture: small modules, one job each
 
 ```text
-src/main.cpp           the story: "warming up → LED on, clean → off, gas → blink"        (about 40 lines)
+src/main.cpp           the story: "warming up → blue, clean → off, gas → pink blinking"   (about 60 lines)
    │ uses
    ├── lib/GasSensor        reads the MQ-135, smooths it, answers "gas" or "no gas"       ┐ independent parts:
-   ├── lib/StatusLed        one LED: on, off or blinking                                   │ none includes another,
+   ├── lib/StatusLed        the RGB LED: a colour, off or blinking                         │ none includes another,
    └── lib/WifiConnection   joins the Wi-Fi and reports what happens                       ┘ none includes include/
    │ is configured by
-   └── include/             pins.h (which wire goes where), settings.h (the numbers you tune),
+   └── include/             pins.h (which wire goes where), settings.h (the numbers and colours you tune),
                             config.h (your Wi-Fi name and password: copy config.example.h, git ignores it)
 ```
 
@@ -85,26 +85,30 @@ Leave the module's DO pin unconnected (it is a 5 V on/off output). The program r
    **BOOT**. Click **Refresh** in Devices (the port may change, for example to `COM4`), upload again, and press **EN/RST** once
    when it finishes. After this first upload, the next uploads usually work by themselves.
    If you use the other USB-C port (the one with the USB-to-serial chip), delete the `build_flags` line in `platformio.ini`.
-4. The LED stays **on** for 60 seconds while the sensor warms up. Keep the sensor in clean air. Then the LED goes **off**.
+4. The RGB LED stays **dim blue** for 60 seconds while the sensor warms up. Keep the sensor in clean air. Then it goes **off**.
+   If it never lights, your board's RGB LED may be on GPIO38 instead of GPIO48: change `LED_PIN` in `include/pins.h`.
 5. The monitor prints one line a second:
 
 ```text
 Wi-Fi: connecting to "your-wifi-name"...
-Warming up the sensor for 60 s. The LED stays on until it is ready.
+Warming up the sensor for 60 s. The LED stays blue until it is ready.
 Wi-Fi: connected, ip 192.168.1.37, signal -52 dBm
 gas  812  warming up
 gas  805  clean
-gas 1650  GAS
+gas  452  GAS
 ```
 
-6. Bring a smoke source or an alcohol swab near the sensor (do not touch it). The number rises, and the LED **blinks fast**.
-   Move it away: the number falls slowly and the LED goes off.
+6. Bring a smoke source or an alcohol swab near the sensor (do not touch it). The number rises above 400, and the LED **blinks pink**.
+   Move it away: when the number falls below 300 the LED goes off.
 
 ## Tune it (in `include/settings.h`)
 
-1. Run once and read the number in clean air after the warm-up (for example 805).
-2. Set `GAS_ON_ABOVE` to about that number plus 300, and `GAS_OFF_BELOW` to about plus 150. Upload again.
-3. Try making both the same number and watch the LED flicker near the line: that is why there are two thresholds (hysteresis).
+1. `GAS_ON_ABOVE` is 400: above it the LED blinks pink. `GAS_OFF_BELOW` is 300: below it the LED goes off. The gap between them
+   (hysteresis) stops the LED from flickering when the number sits near 400.
+2. Watch the monitor in clean air. If the number often goes above 400 with no gas, raise both numbers (for example 600 and 500).
+   The MQ-135 also reacts to your breath, to humidity and to a heater that is still settling, so breathe away from it when you test.
+3. `COLOR_GAS` is the pink: `{red, green, blue}`, 0 to 255 each. More green makes it whiter, more blue makes it purple.
+   `COLOR_WARMING_UP` is the blue. `BLINK_MS` is the blink speed.
 4. `WARM_UP_MS` is 60 s to try it quickly. The datasheet wants minutes to hours of heating before the numbers are stable.
 
 ## Limits, and what comes next

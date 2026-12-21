@@ -1,7 +1,7 @@
 /**
  * The story of the program, in one screen: read the gas sensor, join the Wi-Fi, and blink the LED while there is gas.
  *
- *     LED on = the sensor is warming up      LED off = clean air      LED blinking = gas detected
+ *     blue = the sensor is warming up      off = clean air      pink, blinking = gas detected
  *
  * Each part lives in its own file, so this one only says WHAT happens:
  *     lib/GasSensor        how the sensor is read and when it says "gas"
@@ -39,7 +39,7 @@ void setup() {
   gas.begin();
   led.begin();
   wifi.begin(WIFI_SSID, WIFI_PASSWORD);
-  Serial.printf("Warming up the sensor for %lu s. The LED stays on until it is ready.\n", WARM_UP_MS / 1000);
+  Serial.printf("Warming up the sensor for %lu s. The LED stays blue until it is ready.\n", WARM_UP_MS / 1000);
 }
 
 void loop() {
@@ -47,9 +47,9 @@ void loop() {
   wifi.update();
 
   if (!gas.isWarmedUp()) {
-    led.turnOn();
+    led.turnOn(COLOR_WARMING_UP);
   } else if (gas.isGasDetected()) {
-    led.blink(BLINK_MS);
+    led.blink(COLOR_GAS, BLINK_MS);
   } else {
     led.turnOff();
   }

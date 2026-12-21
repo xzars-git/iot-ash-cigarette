@@ -2,42 +2,48 @@
 
 #include <Arduino.h>
 
-void StatusLed::write(bool lit) {
-  lit_ = lit;
-  digitalWrite(pin_, lit ? HIGH : LOW);   // a pin is 0 V (LOW) or 3.3 V (HIGH)
+namespace {
+constexpr Rgb DARK = {0, 0, 0};
+}
+
+void StatusLed::show(Rgb color) {
+  lit_ = color.r != 0 || color.g != 0 || color.b != 0;
+  rgbLedWrite(pin_, color.r, color.g, color.b);   // one pin carries all three colours to the WS2812 as a timed pulse train
 }
 
 void StatusLed::begin() {
-  pinMode(pin_, OUTPUT);
-  write(false);
+  show(DARK);
 }
 
-void StatusLed::turnOn() {
-  if (mode_ != Mode::ON) {
+void StatusLed::turnOn(Rgb color) {
+  const bool same = mode_ == Mode::ON && color.r == color_.r && color.g == color_.g && color.b == color_.b;
+  if (!same) {
     mode_ = Mode::ON;
-    write(true);
+    color_ = color;
+    show(color);
   }
 }
 
 void StatusLed::turnOff() {
   if (mode_ != Mode::OFF) {
     mode_ = Mode::OFF;
-    write(false);
+    show(DARK);
   }
 }
 
-void StatusLed::blink(unsigned long halfPeriodMs) {
+void StatusLed::blink(Rgb color, unsigned long halfPeriodMs) {
   halfPeriodMs_ = halfPeriodMs;
+  color_ = color;
   if (mode_ != Mode::BLINK) {
     mode_ = Mode::BLINK;
     lastToggleMs_ = millis();
-    write(true);   // start with the LED on, so a short gas event is visible at once
+    show(color);   // start with the LED on, so a short gas event is visible at once
   }
 }
 
 void StatusLed::update() {
   if (mode_ == Mode::BLINK && millis() - lastToggleMs_ >= halfPeriodMs_) {   // unsigned subtraction survives the 50-day millis() wrap
     lastToggleMs_ = millis();
-    write(!lit_);
+    show(lit_ ? DARK : color_);
   }
 }

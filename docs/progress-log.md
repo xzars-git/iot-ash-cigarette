@@ -1103,3 +1103,16 @@ this file is the diary of how it really went.
   `config.h`. I found the PlatformIO install on this PC (`~/.platformio`) only after the first version was written, so the
   earlier "not compiled" notes for `firmware/*` no longer apply to this project. **Not run on a board.**
 - **Next:** the owner moves the sensor wire to GPIO1 (with the divider), copies `config.h`, uploads, and reports the clean-air number.
+
+## 2026-12-21 · `iot-ash`: the first real run, and a pink blinking RGB LED above 400
+
+- **Plan (owner):** after the first upload, with readings between about 90 and 510 in clean air: "above 400 the LED should turn
+  pink and blink".
+- **Actual:** the upload first failed ("No serial data received"): the owner uses the native USB port (COM3, VID 303A) and the chip
+  ran a program that ignores uploads; fixed by BOOT + EN/RST, and `-DARDUINO_USB_CDC_ON_BOOT=1` so Serial uses that port.
+  Then: `StatusLed` drives the on-board WS2812 (GPIO48, `rgbLedWrite`) in a colour; `settings.h` has `GAS_ON_ABOVE = 400`,
+  `GAS_OFF_BELOW = 300`, the pink and the warm-up blue. The old plain LED (GPIO2) is no longer used.
+- **Result:** compiles and links (flash 14.3 %). Not yet seen on the board: whether GPIO48 is this board's RGB pin, and how the pink looks.
+- **Finding:** the clean-air numbers swing by hundreds within seconds (92 to 514). Breath near the sensor, a heater that has not settled,
+  or an unsteady input would all do this; the threshold of 400 may fire without gas. The next step is to read the number with the
+  sensor undisturbed, and to move to an automatic baseline if the drift stays.
