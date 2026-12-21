@@ -15,6 +15,8 @@ void ServerLink::begin() {
   id_ = mac;
   onlineTopic_ = "ashbot/" + id_ + "/online";
   telemetryTopic_ = "ashbot/" + id_ + "/telemetry";
+  alarmTopic_ = "ashbot/" + id_ + "/alarm";
+  healthTopic_ = "ashbot/" + id_ + "/health";
   net_.setTimeout(1);              // seconds: an unreachable broker must not freeze the program for long
   client_.begin(host_, port_, net_);
 }
@@ -60,4 +62,27 @@ void ServerLink::sendGas(int gasRaw) {
     return;
   }
   client_.publish(telemetryTopic_, "{\"gas_raw\":" + String(gasRaw) + "}", false, 0);
+}
+
+bool ServerLink::sendAlarm(const char *kind, int reading, int seconds) {
+  if (!client_.connected()) {
+    return false;
+  }
+  String json = String("{\"kind\":\"") + kind + "\"";
+  if (reading >= 0) {
+    json += ",\"reading\":" + String(reading);
+  }
+  if (seconds >= 0) {
+    json += ",\"seconds\":" + String(seconds);
+  }
+  return client_.publish(alarmTopic_, json + "}", false, 1);   // QoS 1: the broker confirms it arrived
+}
+
+bool ServerLink::sendHealth(unsigned long uptimeS, bool gasOk, bool cameraOk, int wifiDbm) {
+  if (!client_.connected()) {
+    return false;
+  }
+  const String json = "{\"uptime_s\":" + String(uptimeS) + ",\"gas_ok\":" + (gasOk ? "true" : "false") +
+                      ",\"camera_ok\":" + (cameraOk ? "true" : "false") + ",\"wifi_dbm\":" + String(wifiDbm) + "}";
+  return client_.publish(healthTopic_, json, false, 1);
 }

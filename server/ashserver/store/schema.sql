@@ -7,7 +7,8 @@ CREATE TABLE IF NOT EXISTS robots (
     state     TEXT,                       -- last ashbot/{id}/state
     ip        TEXT,
     fw        TEXT,
-    last_seen REAL                        -- server clock, unix seconds
+    last_seen REAL,                       -- server clock, unix seconds
+    health    TEXT                        -- a sensor node's newest status, JSON with its ts (ashserver/contracts.py Health)
 );
 
 CREATE TABLE IF NOT EXISTS telemetry (

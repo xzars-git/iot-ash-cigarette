@@ -100,8 +100,9 @@ class ClipRouteTest(unittest.TestCase):
     def test_a_clip_raises_an_alert_that_points_to_the_replay(self):
         self.post(clip(jpeg(), jpeg()))
         (alert,) = self.client.get("/api/alerts", headers=self.auth).json()["alerts"]
-        self.assertIn("Gas detected", alert["text"])
-        self.assertIn("612", alert["text"])
+        self.assertIn("Replay #1", alert["text"])          # the gas alarm itself was announced when it happened (mqtt alarm)
+        self.assertIn("a1b2c3d4e5f6", alert["text"])
+        self.assertNotIn("Gas detected", alert["text"])
 
     def test_bad_clips_and_bad_parameters_are_refused(self):
         self.assertEqual(self.post(b"not a clip").status_code, 400)

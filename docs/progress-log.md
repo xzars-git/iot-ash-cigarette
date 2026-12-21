@@ -1158,3 +1158,25 @@ this file is the diary of how it really went.
   which exposes its buttons to the Wi-Fi, so a token is needed (documented); a frame that does not decode is skipped, which shifts the
   alarm marker by one; the clip is not tied to a job.
 - **Next:** the owner seats the camera cable, starts the server on the network with a token, uploads, triggers the sensor, and reports the monitor lines.
+
+## 2026-12-21 · One LED for the whole board, an alarm sent at once, and a status once an hour
+
+- **Plan (owner):** the LED should cycle one colour per part when all is fine (camera white, gas yellow, Wi-Fi blue, as examples), blink
+  that part's colour when it is not working, and blink red when the gas reaches its limit; the server should get an alert at once on a
+  gas alarm, every reading should carry a time, and after hours of quiet only an hourly status should be sent.
+- **Actual, firmware:** `StatusDisplay` (the LED: a solid colour a second in the order camera white, gas yellow, Wi-Fi blue, server
+  purple = all fine; a blinking colour = that part is broken, taking turns if several; red blinking fast over everything for a gas
+  alarm), `NodeReporter` (decides when to send: an alarm at once on a gas alarm, a broken part, or the Wi-Fi coming back with how
+  long it was down; kept and sent when the link is up; readings every 2 s during an alarm or a fault, otherwise one reading and one
+  status per hour), `GasSensor::isWorking` (a reading outside 20 to 4000 counts as a broken sensor), `ClipRecorder::isHealthy` (no picture for
+  5 s, or never started, counts as a broken camera), `ServerLink::sendAlarm/sendHealth`. I added the server link as a fourth part (purple): a board that
+  cannot reach the server cannot raise an alert, so it is worth showing.
+- **Actual, server and web:** two new MQTT messages in the contract (`alarm`, `health`, in `asyncapi.yaml` and `contracts.py`); an alarm
+  becomes an alert (stored, and published to `/ws` as it arrives); `robots.health` keeps the newest status with its time (a migration for
+  older databases); Records shows it under "Sensor nodes". The clip upload's alert now says the replay is ready (the alarm itself was
+  announced when it happened). Times: the server stamps each message on arrival (the board has no clock), which is how every reading has a time.
+- **Result:** 184 server tests (5 new or changed), 78 web tests (4 new), the firmware compiles and links (flash 17.8 %). **Not run on the
+  board:** the colours and the cycle, how the camera fault is judged on real hardware, and the real hourly cycle.
+- **Limits:** a gas wire left floating can still read a believable number (only clear cases such as ground or a short are caught); the camera
+  is not retried after a failed start (reset the board); a long upload pauses the LED for a few seconds.
+- **Next:** the owner uploads it, watches the colour cycle, unplugs the camera or the Wi-Fi to see the blinking, and triggers the gas alarm.

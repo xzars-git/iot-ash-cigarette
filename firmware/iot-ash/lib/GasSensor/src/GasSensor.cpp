@@ -7,8 +7,8 @@ constexpr unsigned long SAMPLE_MS = 50;   // one reading every 50 ms
 constexpr float SMOOTHING = 0.1f;         // each reading moves the average 10 % of the way: about half a second of memory
 }  // namespace
 
-GasSensor::GasSensor(int pin, int onAbove, int offBelow, unsigned long warmUpMs)
-    : pin_(pin), onAbove_(onAbove), offBelow_(offBelow), warmUpMs_(warmUpMs) {}
+GasSensor::GasSensor(int pin, int onAbove, int offBelow, unsigned long warmUpMs, int validMin, int validMax)
+    : pin_(pin), onAbove_(onAbove), offBelow_(offBelow), warmUpMs_(warmUpMs), validMin_(validMin), validMax_(validMax) {}
 
 void GasSensor::begin() {
   analogReadResolution(12);                  // readings from 0 to 4095

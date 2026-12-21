@@ -96,8 +96,7 @@ async def add_clip(request: Request, node: str = Query(pattern=r"^[a-z0-9-]{1,32
         raise HTTPException(status_code=400, detail=f"trigger_frame {trigger_frame} is past the last of {frames} frames")
     state, now = request.app.state, time.time()
     clip_id = await asyncio.to_thread(state.store.add_clip, node, now, fps, frames, trigger_frame, gas, body)
-    reading = f" (reading {gas})" if gas is not None else ""
-    text = f"Gas detected by {node}{reading}: replay #{clip_id} is on Records"
+    text = f"Replay #{clip_id} of the gas alarm from {node} is on Records"   # the alarm itself was announced when it happened
     await asyncio.to_thread(state.store.add_alert, now, text)
     state.hub.publish("alert", text=text)
     return {"id": clip_id}

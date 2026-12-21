@@ -41,7 +41,7 @@ describe("live state", () => {
     const status = {
       server_time: 1, broker: { connected: true, error: "" }, vision: { ok: true, reason: "" }, patrol: null, sim: true,
       mission: { phase: "IDLE", reason: "", job_id: null, robot_id: null, steps: 0 },
-      robots: [{ id: "sim-1", online: true, state: "IDLE", ip: null, fw: null, last_seen: 1, telemetry: null }],
+      robots: [{ id: "sim-1", online: true, state: "IDLE", ip: null, fw: null, last_seen: 1, telemetry: null, health: null }],
     } satisfies Status;
     const state = reduce(initialState, { kind: "status", status });
     expect(state.mission?.phase).toBe("IDLE");

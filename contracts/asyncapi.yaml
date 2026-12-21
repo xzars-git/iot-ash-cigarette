@@ -37,6 +37,16 @@ channels:
     parameters: {robotId: {}}
     description: robot → server, QoS 1. Result of one command.
     messages: {ack: {payload: {$ref: '#/components/schemas/Ack'}}}
+  alarm:
+    address: ashbot/{robotId}/alarm
+    parameters: {robotId: {}}
+    description: robot or sensor node → server, QoS 1. Something the owner should know at once, such as a gas alarm or a part that stopped working. The server turns it into an alert.
+    messages: {alarm: {payload: {$ref: '#/components/schemas/Alarm'}}}
+  health:
+    address: ashbot/{robotId}/health
+    parameters: {robotId: {}}
+    description: sensor node → server, QoS 1. Its status, when it starts, when a part's state changes, and once an hour while all is quiet.
+    messages: {health: {payload: {$ref: '#/components/schemas/Health'}}}
   goto:
     address: ashbot/{robotId}/cmd/goto
     parameters: {robotId: {}}
@@ -90,6 +100,21 @@ components:
       properties:
         type: {type: string, enum: [edge, lifted, tipped]}
         sensor: {type: string}
+    Alarm:
+      type: object
+      required: [kind]
+      properties:
+        kind: {type: string, enum: [gas, camera_fault, sensor_fault, wifi_fault]}
+        reading: {type: integer, description: the gas reading at the alarm (kind gas)}
+        seconds: {type: integer, description: how long the part was down (a wifi_fault is told after the Wi-Fi came back)}
+    Health:
+      type: object
+      required: [uptime_s, gas_ok, camera_ok]
+      properties:
+        uptime_s: {type: integer}
+        gas_ok: {type: boolean, description: the gas sensor gives a believable reading}
+        camera_ok: {type: boolean, description: the camera delivers pictures}
+        wifi_dbm: {type: integer, description: the Wi-Fi signal strength}
     Ack:
       type: object
       required: [cmd_id, result]

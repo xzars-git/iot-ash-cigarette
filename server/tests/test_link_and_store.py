@@ -4,6 +4,7 @@ import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
 from ashserver.mqtt_link import apply_message
 from ashserver.store.db import Store
@@ -36,6 +37,29 @@ class ApplyMessageTest(unittest.TestCase):
         self.assertEqual(node["telemetry"]["gas_raw"], 412)
         self.assertIsNone(node["telemetry"]["battery_v"])
 
+    def test_a_gas_alarm_becomes_an_alert_that_names_the_node_and_the_reading(self):
+        send(self.store, "ashbot/a1b2c3/alarm", {"kind": "gas", "reading": 520})
+        (alert,) = self.store.alerts()
+        self.assertIn("Gas detected", alert["text"])
+        self.assertIn("a1b2c3", alert["text"])
+        self.assertIn("520", alert["text"])
+
+    def test_a_part_that_stopped_working_becomes_an_alert_that_says_which(self):
+        for kind, words in (("camera_fault", "camera"), ("sensor_fault", "gas sensor"), ("wifi_fault", "Wi-Fi")):
+            with self.subTest(kind):
+                send(self.store, "ashbot/a1b2c3/alarm", {"kind": kind, "seconds": 90})
+                self.assertIn(words, self.store.alerts(1)[0]["text"])
+
+    def test_the_hourly_status_is_kept_with_the_time_it_arrived(self):
+        send(self.store, "ashbot/a1b2c3/health", {"uptime_s": 18000, "gas_ok": True, "camera_ok": False, "wifi_dbm": -52}, now=500.0)
+        (node,) = self.store.robots()
+        self.assertEqual(node["health"], {"ts": 500.0, "uptime_s": 18000, "gas_ok": True, "camera_ok": False, "wifi_dbm": -52})
+        self.assertEqual(node["last_seen"], 500.0)
+
+    def test_a_robot_that_never_sent_a_status_has_none(self):
+        send(self.store, "ashbot/r1/telemetry", {"battery_v": 3.9})
+        self.assertIsNone(self.store.robots()[0]["health"])
+
     def test_online_and_state_update_the_robot(self):
         send(self.store, "ashbot/r1/online", {"online": True, "ip": "192.168.1.40", "fw": "0.1.0"})
         send(self.store, "ashbot/r1/state", {"state": "DRIVING"}, now=101.0)
@@ -57,6 +81,8 @@ class ApplyMessageTest(unittest.TestCase):
     def test_malformed_messages_are_dropped(self):
         cases = [("ashbot/r1/telemetry", b"not json"),
                  ("ashbot/r1/telemetry", {"gas_raw": "lots"}),       # a reading that is not a number
+                 ("ashbot/r1/alarm", {"kind": "earthquake"}),         # not a kind the contract knows
+                 ("ashbot/r1/health", {"uptime_s": 5}),               # the flags are required
                  ("ashbot/r1/state", {"state": "FLYING"}),
                  ("ashbot/R1/telemetry", {"battery_v": 3.9}),        # not a valid robot id
                  ("ashbot/r1/telemetry", b"\xff\xfe")]
@@ -123,6 +149,19 @@ class JobsTest(unittest.TestCase):
             (job,) = store.jobs()
             self.assertEqual((job["ash_found"], job["sweeps"], job["has_photo"]), (None, 0, False))
             store.close()
+
+
+class LinkAlarmTest(unittest.TestCase):
+    def test_an_alarm_reaches_the_web_app_at_once_as_an_alert_event(self):
+        from ashserver import contracts
+        from ashserver.mqtt_link import Link
+        events = []
+        hub = SimpleNamespace(flow=lambda *a, **k: None, publish=lambda kind, **fields: events.append((kind, fields)))
+        Link(hub).received("n1", "alarm", contracts.Alarm(kind="gas", reading=612))
+        Link(hub).received("n1", "telemetry", contracts.Telemetry(gas_raw=1))   # an ordinary message raises no alert
+        self.assertEqual(len(events), 1)
+        self.assertEqual(events[0][0], "alert")
+        self.assertIn("612", events[0][1]["text"])
 
 
 if __name__ == "__main__":

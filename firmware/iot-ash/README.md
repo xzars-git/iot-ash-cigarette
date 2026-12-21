@@ -12,6 +12,8 @@ src/main.cpp           the story: "warming up → blue, clean → off, gas → p
    │ uses
    ├── lib/GasSensor        reads the MQ-135, smooths it, answers "gas" or "no gas"       ┐ independent parts:
    ├── lib/StatusLed        the RGB LED: a colour, off or blinking                         │ none includes another,
+   ├── lib/StatusDisplay    what the LED shows for the state of the whole board                │
+   ├── lib/NodeReporter     when to tell the server what: alarms at once, a status every hour  │
    ├── lib/WifiConnection   joins the Wi-Fi and reports what happens                       │ none includes include/
    ├── lib/ServerLink       sends the readings to the server on your PC (MQTT)                  │
    ├── lib/CameraSource     the camera: newest JPEG picture                                     │
@@ -24,9 +26,9 @@ src/main.cpp           the story: "warming up → blue, clean → off, gas → p
 
 The rules that keep it modular:
 
-1. **A module in `lib/` never includes another module or anything from `include/`.** It receives its pin and its numbers
-   through its constructor (`GasSensor gas(GAS_PIN, GAS_ON_ABOVE, GAS_OFF_BELOW, WARM_UP_MS);`). So you can copy
-   a `lib/` folder into the robot project and it works unchanged.
+1. **A module in `lib/` never includes anything from `include/`.** It receives its pin and its numbers through its constructor
+   (`GasSensor gas(GAS_PIN, GAS_ON_ABOVE, ...);`). A module may use another module that is handed to it (`ClipRecorder` takes a
+   `CameraSource`), but only by reference. So you can copy a `lib/` folder into the robot project and it works unchanged.
 2. **`include/` holds what belongs to this one project:** the wiring, the tuning numbers, the secrets.
 3. **`main.cpp` only connects the parts.** The hardware calls (`analogRead`, `digitalWrite`, `WiFi.begin`) appear only in `lib/`.
 4. **A new part is a new folder:** `lib/Name/src/Name.h` and `Name.cpp`, plus a few lines in `main.cpp`.
@@ -42,7 +44,7 @@ https://docs.platformio.org/page/projectconf.html (the link is also in the comme
 |---|---|---|---|
 | `platformio.ini` | **The settings**: board, platform (`espressif32`), framework (`arduino`), libraries, monitor speed. Each `[env:name]` is one way to build. | the N16R8 board and its memory | yes |
 | `src/` | **The program.** `main.cpp` holds `setup()` (runs once) and `loop()` (runs forever). | `main.cpp` | yes |
-| `lib/` | **Your own reusable modules**, one subfolder each (`lib/Name/src/Name.h` and `.cpp`). PlatformIO finds and compiles them by itself. | `GasSensor`, `StatusLed`, `WifiConnection`, `ServerLink`, `CameraSource`, `ClipRecorder`, `ClipUpload` | yes |
+| `lib/` | **Your own reusable modules**, one subfolder each (`lib/Name/src/Name.h` and `.cpp`). PlatformIO finds and compiles them by itself. | `GasSensor`, `StatusLed`, `WifiConnection`, `ServerLink`, `StatusDisplay`, `NodeReporter`, `CameraSource`, `ClipRecorder`, `ClipUpload` | yes |
 | `include/` | **Header files shared by the whole project**, for things specific to it. | `pins.h`, `settings.h`, `config.example.h` | yes, except `config.h` |
 | `test/` | Unit tests you run with `pio test`. | empty for now | yes |
 | `.pio/` | **Generated:** build output (`firmware.bin`) and downloaded libraries. Safe to delete. | | no |
@@ -144,6 +146,41 @@ draws "Air by hour of the day" from the same data. Unplug the board: it goes off
 
 If the monitor prints "Server: cannot reach ...": Mosquitto is not running, it listens only on `localhost`, `MQTT_HOST` is wrong, or the firewall blocks port 1883.
 The board is a sensor node, not a robot: the server lists it among the robots, and a "Clean now" while it is the only one online would send commands nobody listens to.
+
+## What the LED tells you
+
+One RGB LED shows the state of the whole board, so you can read it from across the room.
+
+| What you see | What it means |
+|---|---|
+| **white → yellow → blue → purple → ...** one solid colour a second | **Everything is fine.** This cycle is the "all safe" signal: white = camera, yellow = gas sensor, blue = Wi-Fi, purple = the server link. |
+| **white blinking** (and nothing else) | the **camera** is not working (not connected, loose ribbon cable, or no pictures for 5 seconds) |
+| **yellow blinking** | the **gas sensor** gives no believable reading (a wire off or shorted) |
+| **blue blinking** | the **Wi-Fi** is not connected |
+| **purple blinking** | the **server** cannot be reached (Mosquitto off, wrong address, firewall) |
+| two or more colours blinking in turn | those parts are all broken, one colour per second |
+| **red blinking fast** | **gas alarm**: the reading is above `GAS_ON_ABOVE`. It overrides everything else. |
+
+A broken part blinks (300 ms), the gas alarm blinks faster (120 ms), so they cannot be mixed up. The colours and speeds are in `include/settings.h`.
+At power-up the LED shows each colour once (half a second each) as a self-test: if you see them, the LED pin and the colours are right.
+The serial monitor prints the same states once a second: `gas  412  clean  camera ok  sensor ok  wifi ok  server ok`.
+
+## What is sent to the server, and when
+
+The server stamps every message with the time it arrives (the board has no clock), so each reading, status and alarm has a time when you open it.
+
+| When | What is sent |
+|---|---|
+| **the gas alarm starts** | an `alarm` message **at once**: the server makes an alert ("Gas detected by ... (reading 520)") that shows on Records and live on the web page |
+| a part stops working | an `alarm` message at once ("the camera is not working", "the gas sensor gives no believable reading"), and a new status |
+| the Wi-Fi comes back | an `alarm` message "the Wi-Fi was down for N s" (it could not be told while it was down; outages under 5 s are ignored) |
+| the link to the server comes up | a first reading and status at once, so the web page is never empty |
+| a gas alarm or a broken part | a reading every 2 seconds, so the graph shows the event |
+| **everything quiet** | **one reading and one status per hour** (`REPORT_QUIET_MS`) |
+| the alarm and a camera that works | the 5 second replay (below) |
+
+An alarm that cannot be sent because the server link is down is kept and sent as soon as it is up. The status (`health`) says: gas sensor ok,
+camera ok, Wi-Fi strength, and how long the board has been running. Records shows it under **Sensor nodes**.
 
 ## Gas replay: who was there when the alarm went off?
 

@@ -30,6 +30,17 @@ log = logging.getLogger(__name__)
 RECONNECT_S = (1, 2, 5, 10)   # backoff steps; stays at the last one while the broker is down
 
 
+def alarm_text(robot_id, alarm):
+    """The alert a node's alarm becomes, in plain words, naming the node ("Gas detected by a1b2c3 (reading 520)")."""
+    if alarm.kind == "gas":
+        reading = f" (reading {alarm.reading})" if alarm.reading is not None else ""
+        return f"Gas detected by {robot_id}{reading}"
+    down = f" for {alarm.seconds} s" if alarm.seconds is not None else ""
+    parts = {"camera_fault": "the camera is not working", "sensor_fault": "the gas sensor gives no believable reading",
+             "wifi_fault": f"the Wi-Fi was down{down}"}
+    return f"{robot_id}: {parts[alarm.kind]}"
+
+
 @dataclass
 class Link:
     """The broker connection as the rest of the server sees it. connected / last_error are read by /api/status
@@ -54,6 +65,8 @@ class Link:
     def received(self, robot_id, suffix, message):
         """A decoded robot message: show it, then hand it to each listener."""
         self.hub.flow("robot", "mqtt", suffix, robot=robot_id, payload=message.model_dump())
+        if suffix == "alarm":
+            self.hub.publish("alert", text=alarm_text(robot_id, message))   # the web app shows it at once (the store has it already)
         for listener in self.listeners:
             listener(robot_id, suffix, message)
 
@@ -90,6 +103,11 @@ def _save(store, robot_id, suffix, message, now):
         store.update_robot(robot_id, now, **message.model_dump(exclude_none=True))
     elif suffix == "state":
         store.update_robot(robot_id, now, state=message.state)
+    elif suffix == "alarm":
+        store.update_robot(robot_id, now)
+        store.add_alert(now, alarm_text(robot_id, message))
+    elif suffix == "health":
+        store.set_health(robot_id, now, message.model_dump())
     else:
         store.update_robot(robot_id, now)   # event / ack: the mission acts on them; here they only mark the robot seen
 

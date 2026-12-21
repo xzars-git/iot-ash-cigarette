@@ -27,6 +27,15 @@ export interface TelemetryRow extends Telemetry {
   ts: number;
 }
 
+/** A sensor node's newest status report (server/ashserver/contracts.py Health), with the time the server received it. */
+export interface NodeHealth {
+  ts: number;
+  uptime_s: number;
+  gas_ok: boolean; // the gas sensor gives a believable reading
+  camera_ok: boolean; // the camera delivers pictures
+  wifi_dbm: number | null;
+}
+
 export interface Robot {
   id: string;
   online: boolean;
@@ -35,6 +44,7 @@ export interface Robot {
   fw: string | null;
   last_seen: number | null;
   telemetry: TelemetryRow | null;
+  health: NodeHealth | null; // only a sensor node sends it; null for a robot
 }
 
 /** The patrol (server/ashserver/patrol.py): the desk is checked by itself every `minutes`. `last` is the newest check that looked at the desk. */

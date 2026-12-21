@@ -20,7 +20,7 @@ export function sparkPoints(values: number[]): string {
 
 export function Sensors({ rows }: { rows: TelemetryRow[] }) {
   if (rows.length === 0) {
-    return <p className="sensors empty">No sensor readings yet: they arrive every 2 s once a robot is online.</p>;
+    return <p className="sensors empty">No sensor readings yet: they arrive once a robot or a sensor node is online.</p>;
   }
   return (
     <section className="sensors" aria-label="Sensors and air">

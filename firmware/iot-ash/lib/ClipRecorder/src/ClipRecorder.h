@@ -33,6 +33,9 @@ class ClipRecorder {
   void trigger();
 
   bool isClipReady() const { return state_ == State::READY; }
+
+  /** True while the camera delivers pictures: false when it never started, or no picture came for 5 seconds (unplugged, loose cable). */
+  bool isHealthy() const;
   int fps() const { return fps_; }
 
   /** Number of pictures in the ready clip, and the index (from 0) of the one at the alarm. */
@@ -65,4 +68,5 @@ class ClipRecorder {
   int beforeFrames_ = 0;         // pictures up to and including the alarm that the clip holds
   int postCount_ = 0;
   unsigned long lastFrameMs_ = 0;
+  unsigned long lastGoodFrameMs_ = 0;   // when a picture last arrived: how the camera's health is judged
 };

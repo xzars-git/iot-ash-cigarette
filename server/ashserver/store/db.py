@@ -10,6 +10,7 @@ Why plain sqlite3 behind a lock: the volume is tiny (one telemetry row every few
 connection shared by the event loop's worker threads is enough; WAL mode lets reads run while a write is
 in progress. The calls block, so async code must run them with asyncio.to_thread, never on the loop.
 """
+import json
 import sqlite3
 import threading
 from pathlib import Path
@@ -18,6 +19,8 @@ from ..clips import KEEP_CLIPS
 
 SCHEMA = Path(__file__).with_name("schema.sql")
 ROBOT_FIELDS = ("online", "state", "ip", "fw")
+# a column added to robots after the first release: an older database gets it in Store.__init__ (keep in step with schema.sql)
+ROBOT_HEALTH_COLUMN = "health"
 TELEMETRY_FIELDS = ("battery_v", "temp_c", "humidity", "gas_raw")
 # columns added to cleaning_jobs after the first release: CREATE TABLE IF NOT EXISTS skips a table that exists, so
 # an older database (the laptop's) gets them here. Keep in step with schema.sql.
@@ -47,6 +50,8 @@ class Store:
             for column, kind in JOB_RESULT_COLUMNS.items():
                 if column not in have:
                     self.conn.execute(f"ALTER TABLE cleaning_jobs ADD COLUMN {column} {kind}")
+            if ROBOT_HEALTH_COLUMN not in {row["name"] for row in self.conn.execute("PRAGMA table_info(robots)")}:
+                self.conn.execute(f"ALTER TABLE robots ADD COLUMN {ROBOT_HEALTH_COLUMN} TEXT")
             # blueprint section 9: a crash mid-job leaves it open; the robot already stopped (no heartbeat)
             self.conn.execute("UPDATE cleaning_jobs SET ended = started, result = 'aborted', "
                               "reason = 'server restarted mid-job' WHERE ended IS NULL")
@@ -65,6 +70,12 @@ class Store:
         with self.lock, self.conn:
             self.conn.execute(sql, (robot_id, now, *fields.values()))
 
+    def set_health(self, robot_id, now, status):
+        """A sensor node's newest status (the Health fields), kept with the time it arrived; also marks the robot seen."""
+        self.update_robot(robot_id, now)
+        with self.lock, self.conn:
+            self.conn.execute("UPDATE robots SET health = ? WHERE id = ?", (json.dumps({"ts": now, **status}), robot_id))
+
     def add_telemetry(self, robot_id, now, values):
         """One telemetry row (values: dict with battery_v, temp_c, humidity, gas_raw); also marks the robot seen."""
         self.update_robot(robot_id, now)
@@ -81,6 +92,7 @@ class Store:
                 latest = self.conn.execute("SELECT * FROM telemetry WHERE robot_id = ? ORDER BY ts DESC LIMIT 1",
                                            (robot["id"],)).fetchone()
                 robot["online"] = bool(robot["online"])
+                robot["health"] = json.loads(robot["health"]) if robot["health"] else None
                 robot["telemetry"] = dict(latest) if latest else None
         return robots
 

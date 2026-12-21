@@ -50,6 +50,21 @@ class Event(Payload):
     sensor: str | None = None
 
 
+class Alarm(Payload):
+    """Something a sensor node wants the owner to know at once: a gas alarm, or a part of the node that stopped working."""
+    kind: Literal["gas", "camera_fault", "sensor_fault", "wifi_fault"]
+    reading: int | None = None   # the gas reading (kind "gas")
+    seconds: int | None = None   # how long the part was down (a wifi_fault is told after the Wi-Fi came back)
+
+
+class Health(Payload):
+    """A sensor node's status: sent when it starts, when a part's state changes, and once an hour while all is quiet."""
+    uptime_s: int
+    gas_ok: bool       # the gas sensor gives a believable reading
+    camera_ok: bool    # the camera delivers pictures
+    wifi_dbm: int | None = None   # the Wi-Fi signal strength
+
+
 class Ack(Payload):
     cmd_id: int
     result: Literal["done", "edge", "blocked", "timeout"]
@@ -80,7 +95,8 @@ class ServerOnline(Payload):
 
 
 # topic suffix after ashbot/{id}/ → payload model
-ROBOT_TO_SERVER = {"telemetry": Telemetry, "state": State, "online": Online, "event": Event, "ack": Ack}
+ROBOT_TO_SERVER = {"telemetry": Telemetry, "state": State, "online": Online, "event": Event, "ack": Ack, "alarm": Alarm,
+                   "health": Health}
 SERVER_TO_ROBOT = {"cmd/goto": Goto, "cmd/sweep": Sweep, "cmd/stop": Stop}
 
 

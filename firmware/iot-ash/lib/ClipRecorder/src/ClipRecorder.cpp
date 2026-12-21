@@ -13,7 +13,16 @@ bool ClipRecorder::begin() {
                   static_cast<unsigned>(slotBytes_));
     return false;
   }
+  lastGoodFrameMs_ = millis();
   return true;
+}
+
+bool ClipRecorder::isHealthy() const {
+  if (ring_ == nullptr) {
+    return false;   // the camera or the memory did not start
+  }
+  // while a finished clip waits to be sent, no pictures are taken: that is not a fault
+  return state_ == State::READY || millis() - lastGoodFrameMs_ < 5000;
 }
 
 void ClipRecorder::grabFrame() {
@@ -28,6 +37,7 @@ void ClipRecorder::grabFrame() {
   if (result != CameraSource::Result::OK) {
     return;   // no new picture yet: try again at the next frame time
   }
+  lastGoodFrameMs_ = millis();
   lengths_[head_] = length;
   head_ = (head_ + 1) % slots_;
   if (filled_ < slots_) {
@@ -73,4 +83,5 @@ const uint8_t *ClipRecorder::clipBytes(size_t *length) {
 
 void ClipRecorder::releaseClip() {
   state_ = State::RECORDING;
+  lastGoodFrameMs_ = millis();   // the upload may have taken seconds without pictures: do not read that as a dead camera
 }
