@@ -101,3 +101,27 @@ How it works: the 3D world on paper-deep (left), the explanation column (right).
 **Genericness test:** a generic model would make a dark card dashboard with a video tile and a
 key-value list. Changed: light drawing sheet, no cards anywhere, one action that follows the state, the
 robot as three dimensions, the health line as the picture's caption, the job history as an index.
+
+## Sensor node page (2026-12-21, owner: "make the UI better, use /awwwards")
+
+```
+Idea:        The page is the board's own light. One CSS variable, --lamp, carries the LED's colour.
+Metaphor:    A lamp on the drawing sheet. The sheet stays paper and graphite; only the lamp has colour.
+Signature:   The lens in the hero: white, yellow, blue, purple in turn (4 s) when all is well,
+             red blinking at a gas alarm, a part's colour blinking for a fault, grey when offline.
+Emotion:     "I can tell from across the room whether the board is fine."
+Motion verb: glide (the colour moves to the next one), never flash faster than 2 Hz.
+Screenshot:  the hero with the lens, the sentence, a big gas number and the three parts.
+```
+
+**One driver:** `--lamp` (registered with `@property` so the cycle glides) is set once on `.node-hero` by `lampClass(state)`.
+The lens, the top rule, the number's dot, the part dots' legend and the chart's newest point all read it, so they always agree.
+`--lamp-ink` mixes it with graphite, so the white state is still visible on paper.
+
+**Layout:** hero (lens left, sentence + number + parts right), then the strip chart full width, then two columns: alert timeline and gas replays.
+Under 960px everything stacks. Checked at 390px: no horizontal overflow, tap targets 40px or more.
+
+**Chart:** a strip chart on hairlines: the line, a faint area, an ember rule at each gas alarm, three y labels, crosshair on hover or arrow keys.
+Max 240 points, each the highest reading of its bucket, so a spike is never averaged away.
+
+**Reduced motion:** no animation; `--lamp` is one still colour per state, and the sentence says the rest.

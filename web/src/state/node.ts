@@ -89,3 +89,15 @@ export function downsample(rows: TelemetryRow[], maxPoints: number): GasPoint[] 
   }
   return reduced;
 }
+
+export type AlertKind = "gas" | "fault" | "offline" | "replay" | "other";
+
+/** What an alert is about, from its words (the server writes them: server/ashserver/mqtt_link.py alarm_text and the clip route), so the
+ * page can colour it: the gas alarm red, a broken part yellow, going offline grey, a replay ready ember. */
+export function alertKind(text: string): AlertKind {
+  if (text.startsWith("Gas detected")) return "gas";
+  if (text.startsWith("Replay #")) return "replay";
+  if (text.includes("went offline")) return "offline";
+  if (/not working|no believable|was down/.test(text)) return "fault";
+  return "other";
+}

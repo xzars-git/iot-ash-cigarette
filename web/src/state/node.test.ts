@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { NodeHealth, Robot, TelemetryRow } from "../api/types";
-import { downsample, ledState, ledSummary, mergeReadings, nodeSentence, pickNode } from "./node";
+import { alertKind, downsample, ledState, ledSummary, mergeReadings, nodeSentence, pickNode } from "./node";
 
 const health = (fields: Partial<NodeHealth> = {}): NodeHealth =>
   ({ ts: 500, uptime_s: 3600, gas_ok: true, camera_ok: true, gas_alarm: false, wifi_dbm: -52, ...fields });
@@ -99,5 +99,18 @@ describe("downsample", () => {
 
   it("counts a reading that was not sent as zero", () => {
     expect(downsample([row(1, null)], 5)).toEqual([{ ts: 1, gas: 0 }]);
+  });
+});
+
+describe("alertKind", () => {
+  it("sorts an alert by what happened, so the page can colour it", () => {
+    expect(alertKind("Gas detected by n1 (reading 520)")).toBe("gas");
+    expect(alertKind("n1 went offline: its power, its Wi-Fi or its link to the server was lost")).toBe("offline");
+    expect(alertKind("n1: the camera is not working")).toBe("fault");
+    expect(alertKind("n1: the gas sensor gives no believable reading")).toBe("fault");
+    expect(alertKind("n1: the Wi-Fi was down for 90 s")).toBe("fault");
+    expect(alertKind("n1: the link to the server was down for 12 s")).toBe("fault");
+    expect(alertKind("Replay #3 of the gas alarm from n1 is on Records")).toBe("replay");
+    expect(alertKind("job 4 aborted: robot found a desk edge")).toBe("other");
   });
 });

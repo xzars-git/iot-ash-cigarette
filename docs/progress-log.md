@@ -1241,3 +1241,13 @@ this file is the diary of how it really went.
   (A first attempt used the owner's broker with the server's fixed MQTT client name and briefly knocked the owner's server off it; it reconnected by itself. A second instance must never share the broker.)
 - **Also fixed:** the 24 hour chart ran out of its column with 335 bars, and the route cuts off the NEWEST rows when its limit is reached, so a day at one reading per 30 s (2880) would have hidden the last 16 hours at the old limit of 1000.
   The fetch asks for up to 10000, and the chart reduces any series to at most 120 bars, each the highest reading of its bucket (so a spike is never averaged away).
+
+## 2026-12-21 · Sensor node page redesign (awwwards pass)
+
+- **Plan (owner):** make the Sensor node page look better, using the /awwwards skill.
+- **Actual:** one idea, the board's light. `--lamp` drives the hero lens, the top rule, the number's dot and the chart's newest point (concept card in `web/DESIGN.md`).
+  New pure helpers `state/chart.ts` (scales and nearest point, tested) and `alertKind` in `state/node.ts` (tested); new components `StripChart`, `NodeParts`, `NodeAlerts`;
+  `NodeLed` is now a lens and exports `lampClass`; `SensorNode.tsx` and `node.css` rewritten. Alerts became a timeline with coloured markers.
+- **Result:** `tsc` clean, 108 web tests pass, build OK. Checked in the browser pane on desktop (all demo states, chart hover and keyboard) and at 390px (no overflow).
+- **Drift:** the blink is 2 Hz on the page, not the board's 4 Hz (web pages should stay under 3 flashes a second). The live animation could not be watched in a background pane; the colour keyframes were stepped through the Web Animations API instead.
+- **Next:** look at it with a real board once the gas sensor is wired.
