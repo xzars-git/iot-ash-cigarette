@@ -1062,6 +1062,10 @@ this file is the diary of how it really went.
   `millis()`, not `delay()`, and the comments say why (the robot must never freeze). Part B wires an LED with a 220 Ω resistor
   on GPIO14 to show Ohm's law, and four small experiments follow. Also: `firmware/ashbot` now prints Serial on the UART
   port by default (`dd17b3b`).
+- **Change the same day (owner):** "I want to work directly in ashbot instead of two projects". `firmware/basics/` was deleted and its
+  lessons moved into `firmware/ashbot`: the LED now shows how far the connection got (fast = no Wi-Fi, medium = Wi-Fi but no
+  broker, slow = online), so Test 0 (blink + Wi-Fi) needs no PC software, and Test 1 adds Mosquitto and the server. The
+  connect code is no longer blocking: the loop keeps blinking while it retries.
 - **Result:** not compiled and not run on a board (PlatformIO is not installed on the PC that wrote it).
 - **Drift:** GPIO2 is also the pin map's front-left edge sensor (`docs/pin-map.md`): the on-board LED will follow that sensor's
   output, which is harmless, but it is a shared pin.

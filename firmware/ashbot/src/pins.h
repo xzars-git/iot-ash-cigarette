@@ -7,6 +7,10 @@
  */
 #pragma once
 
+// The small on-board LED labelled IO2 (no wiring). It is also the front-left edge sensor's pin below: while that sensor is
+// not wired this is harmless. When it is wired, the status LED moves (an LED on a breadboard: GPIO14 through 220 ohm to GND).
+constexpr int PIN_STATUS_LED = 2;
+
 // DRV8833: two inputs per motor. Each needs a 10 k pull-down so the motor is off while the chip boots.
 constexpr int PIN_MOTOR_LEFT_FWD = 41;   // AIN1
 constexpr int PIN_MOTOR_LEFT_REV = 42;   // AIN2
