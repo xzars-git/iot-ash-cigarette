@@ -2,7 +2,7 @@
 
 #include "esp_camera.h"
 
-bool CameraSource::begin(int jpegQuality) {
+bool CameraSource::begin(int jpegQuality, int xclkMhz) {
   camera_config_t config = {};
   config.ledc_channel = LEDC_CHANNEL_0;   // the board makes the camera's clock with this timer
   config.ledc_timer = LEDC_TIMER_0;
@@ -22,7 +22,7 @@ bool CameraSource::begin(int jpegQuality) {
   config.pin_sccb_scl = pins_.scl;
   config.pin_pwdn = -1;    // these boards wire the camera's power-down and reset pins permanently
   config.pin_reset = -1;
-  config.xclk_freq_hz = 20000000;
+  config.xclk_freq_hz = xclkMhz * 1000000;   // a slower clock: the sensor makes fewer pictures a second and stays cooler
   config.pixel_format = PIXFORMAT_JPEG;   // the camera compresses each picture itself: small to keep, quick to send
   config.frame_size = FRAMESIZE_VGA;      // 640 x 480
   config.jpeg_quality = jpegQuality;

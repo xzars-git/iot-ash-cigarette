@@ -10,9 +10,9 @@
 // The alarm works on the RISE above clean air, which the board measures itself after the warm-up (so it works in any room, on any day).
 constexpr unsigned long WARM_UP_MS = 60000;       // the sensor's heater needs time before its readings settle (the datasheet says far longer)
 constexpr unsigned long GAS_BASELINE_MS = 10000;  // then this long of clean air is measured: keep the sensor in clean air meanwhile
-constexpr int GAS_RISE_ON = 25;    // SENSITIVE, FOR TESTING: the alarm goes on when the reading is this far above clean air. Breathing on the
-                                   // sensor does it. For real use take 100 or more, so that a little humidity or a draught does not trigger it.
-constexpr int GAS_RISE_OFF = 12;   // the alarm goes off when the reading is back within this of clean air (lower than GAS_RISE_ON on purpose)
+constexpr int GAS_RISE_ON = 150;   // the alarm goes on when the reading is this far above clean air. Your sensor reads about 950 in clean air and
+                                   // drifts by 30 to 40 counts; a lighter's gas goes to 1700 and more. 25 (the old test value) alarmed all the time.
+constexpr int GAS_RISE_OFF = 75;   // the alarm goes off when the reading is back within this of clean air (lower than GAS_RISE_ON on purpose)
 constexpr int GAS_VALID_MIN = 20;  // a reading below this (the sensor unplugged or unpowered) or above GAS_VALID_MAX (a short)
 constexpr int GAS_VALID_MAX = 4000;   // counts as "the gas sensor is not working"
 constexpr unsigned long GAS_FAULT_HOLD_MS = 3000;   // ... once it stays that way this long (and the same time back inside to be working again)
@@ -39,9 +39,13 @@ constexpr unsigned long REPORT_QUIET_MS = 30000;   // routine: one reading and o
 constexpr unsigned long REPORT_ALARM_MS = 5000;    // during a gas alarm: a reading this often, so the graph follows the event
 
 // ---- the gas replay: the camera always remembers the last seconds; a gas alarm saves the lead-up and the seconds after it ----
-constexpr int CLIP_FPS = 10;                       // pictures per second in the clip
+constexpr int CLIP_FPS = 5;                        // pictures per second in the clip (5: half the work and heat of 10, and a clip a third the size)
 constexpr int CLIP_BEFORE_S = 3;                   // seconds before the alarm (the sensor reacts late: the cause is in these)
 constexpr int CLIP_AFTER_S = 2;                    // seconds after the alarm
 constexpr size_t CLIP_SLOT_BYTES = 48 * 1024;      // the biggest picture kept (a 640x480 JPEG is usually 15 to 35 KB)
 constexpr int JPEG_QUALITY = 15;                   // 10 sharp and big ... 30 soft and small
-constexpr unsigned long CLIP_COOLDOWN_MS = 60000;  // after a clip, the next alarm within this time is ignored (a clip is 2 MB)
+constexpr unsigned long CLIP_COOLDOWN_MS = 300000; // after a clip, the next alarm within this time is ignored (5 minutes: less heat, less traffic)
+
+// ---- heat: a cooler board lives longer ----
+constexpr int CPU_MHZ = 160;                       // 240 is the default. 160 is plenty for this program and runs clearly cooler.
+constexpr int CAMERA_XCLK_MHZ = 10;                // the camera's clock: 20 is the default; 10 makes the sensor run slower and cooler

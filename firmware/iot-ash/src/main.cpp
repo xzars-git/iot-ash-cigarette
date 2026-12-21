@@ -111,12 +111,13 @@ static void recordGasEvents() {
 
 void setup() {
   Serial.begin(115200);
+  setCpuFrequencyMhz(CPU_MHZ);   // cooler than the 240 MHz default; call before the Wi-Fi starts
   gas.begin();
   led.begin();
   colourTest();
   wifi.begin(WIFI_SSID, WIFI_PASSWORD);
   serverLink.begin();   // after wifi.begin(): the id comes from the Wi-Fi's MAC address
-  if (!camera.begin(JPEG_QUALITY) || !recorder.begin()) {
+  if (!camera.begin(JPEG_QUALITY, CAMERA_XCLK_MHZ) || !recorder.begin()) {
     Serial.println("Clips are OFF (and the camera counts as broken: the LED blinks white). The rest still works.");
   }
   Serial.printf("Warming up the sensor for %lu s.\n", WARM_UP_MS / 1000);

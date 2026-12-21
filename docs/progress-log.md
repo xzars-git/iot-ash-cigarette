@@ -1269,3 +1269,13 @@ this file is the diary of how it really went.
 - **Result:** firmware compiles; 191 server tests (3 new; one expectation updated), 114 web tests (6 new), tsc clean. Not run on the board.
 - **Limit:** ppm is an estimate for CO2, not lighter gas; with a clean-air reading of only a few counts it is meaningless. The likely cause of "not working" with a reacting sensor: clean air reads under `GAS_VALID_MIN` (20).
 - **Next:** the owner uploads, reads `raw` in clean air and in lighter gas, and we set `GAS_VALID_MIN` and `GAS_RISE_ON` from those numbers.
+
+## 2026-12-21 · First real gas run: the alarm never stopped, the node went "offline" after every replay
+
+- **What the owner saw (Sensor node page):** the sensor works (clean air 933, raw about 960, up to 3275 with lighter gas), 57 gas alarms in 20 minutes, and "went offline" alerts right next to each "Replay #N" alert.
+- **Causes:** (1) `GAS_RISE_ON` 25 was a test value: the sensor drifts 30 to 40 counts around 950, so it alarmed all the time. (2) Sending a clip blocks the loop for some seconds while the MQTT client's default keep-alive is 10 s,
+  so the broker published the board's last will (offline) after each replay; the board was not rebooting (uptime 17 min).
+- **Actual:** `GAS_RISE_ON` 150 / `GAS_RISE_OFF` 75; MQTT keep-alive 60 s; clip cooldown 60 s to 5 min; clip 5 fps (a third of the size); CPU 160 MHz; camera clock 10 MHz (heat). README: tuning and a "Keeping the board cool" section.
+- **Result:** the firmware compiles. Not run on the board: the keep-alive fix and the thresholds should be confirmed by a run with no "offline" after a replay and no alarms in clean air; heat not measured.
+- **Limits:** a baseline measured at 70 s of warm-up can still be a little low while the heater settles (it follows slow drift afterwards); an alarm that stays on for minutes keeps the old baseline.
+- **Next:** the owner uploads, then we check the Sensor node page (alerts, replay) and the board's temperature by touch.

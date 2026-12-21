@@ -27,8 +27,8 @@ class CameraSource {
 
   explicit CameraSource(const CameraPins &pins) : pins_(pins) {}
 
-  /** Call once in setup(). jpegQuality: 10 (sharp, big files) to 30 (soft, small files). False when the camera does not answer. */
-  bool begin(int jpegQuality);
+  /** Call once in setup(). jpegQuality: 10 (sharp, big files) to 30 (soft, small files). xclkMhz: the camera's clock (10 to 20; lower is cooler and slower). False when the camera does not answer. */
+  bool begin(int jpegQuality, int xclkMhz);
 
   bool isRunning() const { return running_; }
 

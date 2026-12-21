@@ -108,7 +108,7 @@ gas  805 (clean air  808, rise   -3)  clean               camera ok    sensor ok
 gas  845 (clean air  808, rise  +37)  GAS                 camera ok    sensor ok    wifi ok    server ok
 ```
 
-7. Bring a smoke source or an alcohol swab near the sensor (do not touch it). The rise goes above `GAS_RISE_ON` (25 for testing), and the LED **blinks red**.
+7. Bring a smoke source or an alcohol swab near the sensor (do not touch it). The rise goes above `GAS_RISE_ON` (150 now), and the LED **blinks red**.
    Move it away: when the rise falls back below `GAS_RISE_OFF` the LED goes off.
 
 ## Send the data to the server on your PC
@@ -214,7 +214,7 @@ camera ──▶ ClipRecorder (ring of 50 pictures in PSRAM, 10 per second) ─�
   `Gas alarm (reading 520): recording 2 s after the alarm, with 3 s before it.`, then `Clip: saved on the server.` A few seconds later
   the Records page lists **Gas alarm #1**: press **Watch**.
 - **Limits:** while the clip is sent (a few seconds), the board does nothing else: the LED and the readings pause. After a clip, the next alarm
-  within 60 seconds is ignored (`CLIP_COOLDOWN_MS`). The clip is 640 x 480, 10 pictures per second, about 1 MB. The server keeps the newest 50 clips.
+  within 5 minutes is ignored (`CLIP_COOLDOWN_MS`). The clip is 640 x 480, 5 pictures per second, about 0.5 MB. The server keeps the newest 50 clips.
   Not tested on a real board yet: how sharp the picture is in your room, and how long an upload takes on your Wi-Fi.
 
 ## Tune it (in `include/settings.h`)
@@ -222,7 +222,7 @@ camera ──▶ ClipRecorder (ring of 50 pictures in PSRAM, 10 per second) ─�
 The gas alarm works on the **rise above clean air**. After the warm-up (60 s) the board measures clean air for 10 seconds (keep the sensor away from smoke and breath),
 and calls that the baseline. The monitor shows it: `gas  412 (clean air  380, rise  +32)  clean`.
 
-1. `GAS_RISE_ON` is **25** now, which is very sensitive, for testing: breathing on the sensor, an alcohol swab or a little smoke makes the LED blink red.
+1. `GAS_RISE_ON` is **150** now. It was 25 for the first tests, which alarmed all the time on a sensor that reads about 950 in clean air and drifts 30 to 40 counts. A lighter's gas goes to 1700 and more, so 150 still catches it. Lower it only if you must catch smaller gas.
    For real use take **100 or more**, so humidity or a draught does not trigger it. `GAS_RISE_OFF` (12) is lower on purpose: the alarm goes off only when the
    reading is back within 12 of clean air (hysteresis), so the LED does not flicker.
 2. While there is no gas, the baseline follows the reading very slowly (about 4 minutes), so slow drift as the sensor settles is not an alarm.
@@ -262,3 +262,13 @@ The board sends the server (and prints on the serial monitor, once a second) mor
 - `sensor: below_min` / `above_max` = **why** the sensor counts as not working: the smoothed reading is under `GAS_VALID_MIN` (20) or over `GAS_VALID_MAX` (4000) for 3 s. The Sensor node page shows the same reason and the numbers.
 
 If the sensor reacts to gas but still says `below_min`, its clean-air reading is simply under 20 counts (AO through the divider gives a weak signal). Look at `raw` in clean air and in gas, then set `GAS_VALID_MIN` in `include/settings.h` below the clean-air value.
+
+## Keeping the board cool
+
+Heat shortens a board's life. What this firmware does, and what it cannot do:
+
+- **CPU at 160 MHz** (`CPU_MHZ`, the default is 240) and the **camera clock at 10 MHz** (`CAMERA_XCLK_MHZ`, the default is 20).
+- **5 pictures a second** in the clip (`CLIP_FPS`) and **one clip per 5 minutes** (`CLIP_COOLDOWN_MS`): less work, a smaller upload, less Wi-Fi time.
+- **Changes are sent at once, the rest every 30 s**, so the radio is quiet most of the time.
+- **The MQ-135's heater is the biggest heat source** (about 150 mA at 5 V, close to 1 W). It must stay on for stable readings, so this cannot be cut in firmware. Keep the sensor a few centimetres away from the ESP32 (its heat also lifts the readings), and give the board some air.
+- **Not measured yet:** I have no way to read the temperature from here. Touch the board after 10 minutes: warm is fine, too hot to hold a finger on is not. Tell me, and we lower `CPU_MHZ` or `CLIP_FPS` further.

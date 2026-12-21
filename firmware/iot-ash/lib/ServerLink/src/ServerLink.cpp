@@ -18,6 +18,8 @@ void ServerLink::begin() {
   alarmTopic_ = "ashbot/" + id_ + "/alarm";
   healthTopic_ = "ashbot/" + id_ + "/health";
   net_.setTimeout(1);              // seconds: an unreachable broker must not freeze the program for long
+  client_.setKeepAlive(60);        // seconds. The default is 10: sending a clip blocks the loop for a few seconds, the broker then thought the
+                                   // board had vanished and published its last will ("offline") after every replay
   client_.begin(host_, port_, net_);
 }
 
