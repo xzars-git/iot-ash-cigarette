@@ -41,6 +41,7 @@ Kolom **Keadaan**: `jalan` berarti ada kode dan tes; `rencana` berarti belum ada
 | Halaman **Deck**: slide wawancara | `pages/Deck.tsx`, `deck/` | jalan |
 | Mode `?demo` tanpa server | `web/src/demo/` | jalan |
 | Patroli: tiap N menit server memeriksa meja sendiri, lalu membersihkan atau memberi peringatan; webcam tidur bila tak dipakai | `server/ashserver/patrol.py`, `vision/camera.py` (`tend`), `vision/__init__.py` (`keep_camera`), `ASH_PATROL_MINUTES`, `ASH_CAMERA_IDLE_S` | jalan, mati secara bawaan, belum dicoba di C615 sungguhan |
+| Ulang tayang alarm gas: kamera simpul sensor merekam 5 detik di sekitar alarm gas (3 detik sebelum, 2 sesudah), server menyimpan, halaman Records memutarnya | `firmware/iot-ash` (`CameraSource`, `ClipRecorder`, `ClipUpload`), `server/ashserver/clips.py`, `api/routes.py` (`/api/clips`), `web/src/components/ClipPlayer.tsx` | server dan web jalan; firmware dikompilasi, belum dicoba di papan |
 | Halaman Insights: riwayat pekerjaan menjadi angka (tingkat selesai, abu dibersihkan per hari, waktu per sapuan, baterai per pekerjaan, udara per jam) | `server/ashserver/store/insights.py`, `store/db.py`, `api/routes.py` (`/api/insights`), `web/src/pages/Insights.tsx` | jalan |
 | Cek foto meja dari ponsel: model abu yang sama memeriksa satu foto, lalu **Start cleaning** | `server/ashserver/vision/photo.py`, `api/routes.py` (`/api/check`), `web/src/components/DeskCheck.tsx` | jalan |
 | Aplikasi PWA di ponsel: manifest, ikon, service worker, isian token | `web/public/`, `web/src/components/TokenPrompt.tsx` | jalan |
@@ -54,7 +55,7 @@ Kolom **Keadaan**: `jalan` berarti ada kode dan tes; `rencana` berarti belum ada
 
 Semua rute ada di `server/ashserver/api/routes.py`, di bawah awalan `/api`. Setiap rute meminta token bila
 `ASH_API_TOKEN` diisi (`Authorization: Bearer <token>`). Perintah ini menghitung rute: `grep -c "@router" server/ashserver/api/routes.py`
-(13 rute REST).
+(16 rute REST).
 
 | Metode | Path | Parameter | Jawaban sukses | Galat |
 |---|---|---|---|---|
@@ -66,6 +67,9 @@ Semua rute ada di `server/ashserver/api/routes.py`, di bawah awalan `/api`. Seti
 | GET | `/api/jobs/{job_id}/photo.jpg` | | JPEG foto sebelum | 404 bila tidak ada foto |
 | POST | `/api/stop` | | 202 `{"accepted": true}` | 409 bila tidak ada robot online |
 | GET | `/api/insights` | `source` `all` (bawaan), `real` atau `sim`; `days` 1 sampai 365 (30); `tz` detik dari UTC | angka riwayat: `jobs`, `ash`, `speed`, `by_trigger`, `failures`, `per_day`, `battery`, `air` | 401, 422 |
+| POST | `/api/clips` | `node`, `fps`, `trigger_frame`, `gas`; badan: bingkai JPEG berawalan panjang 4 byte | `201 {"id"}` | 400 bukan klip, 401, 413 lebih dari 12 MB, 422 |
+| GET | `/api/clips` | `limit` 1 sampai 200 | `{"clips"}` terbaru dahulu, tanpa gambar | 401, 422 |
+| GET | `/api/clips/{id}/data` | | byte klip (format sama) | 401, 404 |
 | GET | `/api/alerts` | `limit` 1 sampai 500 | `{"alerts"}` terbaru dahulu | 401, 422 |
 | GET | `/api/frame.jpg` | `width` 160 sampai 3840 | JPEG gambar webcam dengan garis bercak, tidak di-cache | 503: vision belum siap, belum ada gambar |
 | GET | `/api/camera` | | `size`, `k`, `rotation`, `tvec`, `roof_mm` | 503: vision belum siap, marker belum terlihat |
@@ -124,7 +128,7 @@ Variabel lingkungan `ASH_*` ada di [README.md](../README.md#35-konfigurasi-lingk
 
 ### 1.6 Peta tes
 
-Perintah: `ls server/tests | grep -c "^test_"` dan `find web/src -name "*.test.ts"` (server: 167 tes dalam 17 berkas; web: 67 tes dalam 11 berkas).
+Perintah: `ls server/tests | grep -c "^test_"` dan `find web/src -name "*.test.ts"` (server: 179 tes dalam 18 berkas; web: 74 tes dalam 12 berkas).
 
 | Area | Berkas tes | Memeriksa |
 |---|---|---|

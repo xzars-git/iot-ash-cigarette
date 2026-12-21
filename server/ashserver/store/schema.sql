@@ -46,6 +46,18 @@ CREATE TABLE IF NOT EXISTS job_events (
 );
 CREATE INDEX IF NOT EXISTS job_events_job ON job_events (job_id, ts);
 
+-- A few seconds of video a sensor node recorded around a gas alarm (ashserver/clips.py has the wire format).
+CREATE TABLE IF NOT EXISTS clips (
+    id            INTEGER PRIMARY KEY,
+    robot_id      TEXT NOT NULL,             -- the node that recorded it
+    ts            REAL NOT NULL,             -- when the server received it
+    fps           REAL NOT NULL,
+    frames        INTEGER NOT NULL,
+    trigger_frame INTEGER NOT NULL,          -- the frame where the alarm went off; earlier frames are the lead-up
+    gas_raw       INTEGER,                   -- the sensor reading at the alarm
+    data          BLOB NOT NULL              -- the frames, as received (about 1 to 3 MB)
+);
+
 CREATE TABLE IF NOT EXISTS alerts (
     id   INTEGER PRIMARY KEY,
     ts   REAL NOT NULL,

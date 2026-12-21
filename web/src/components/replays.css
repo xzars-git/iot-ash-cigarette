@@ -1,0 +1,16 @@
+/* Gas replays (components/GasReplays.tsx, ClipPlayer.tsx): rows on hairlines like the job list, the player under the open row. */
+
+.clips { list-style: none; margin: 0 0 56px; padding: 0; }
+.clips > li { padding: 18px 0; border-bottom: 1px solid var(--line); }
+.clip-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.clip-row h3 { font-size: 20px; font-weight: 500; letter-spacing: -0.02em; }
+.clip-row p { color: var(--muted); font-size: 15px; margin-top: 4px; }
+.clip-row .button { width: auto; min-height: 44px; padding: 0 22px; }
+
+.clip-player { margin-top: 16px; max-width: 640px; }
+.clip-player canvas { display: block; width: 100%; height: auto; background: var(--paper-deep); border: 1px solid var(--line-strong); border-radius: var(--radius); }
+.clip-player .check-headline, .clip-player .check-note { margin-top: 10px; }
+.clip-player .check-headline { color: var(--bad); }
+.clip-player input[type="range"] { width: 100%; margin: 12px 0 4px; accent-color: var(--ink); }
+.clip-controls { display: flex; gap: 12px; margin-top: 8px; }
+.clip-controls .button { width: auto; min-height: 44px; padding: 0 20px; }

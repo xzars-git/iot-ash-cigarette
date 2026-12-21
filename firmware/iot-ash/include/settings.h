@@ -12,6 +12,14 @@ constexpr int GAS_OFF_BELOW = 300;            // the reading falls below this: g
 constexpr unsigned long BLINK_MS = 150;       // the LED changes state this often while gas is detected
 constexpr unsigned long SEND_MS = 2000;       // one reading goes to the server this often
 
+// The gas replay: the camera always remembers the last seconds; a gas alarm saves the lead-up and the seconds after it.
+constexpr int CLIP_FPS = 10;                       // pictures per second in the clip
+constexpr int CLIP_BEFORE_S = 3;                   // seconds before the alarm (the sensor reacts late: the cause is in these)
+constexpr int CLIP_AFTER_S = 2;                    // seconds after the alarm
+constexpr size_t CLIP_SLOT_BYTES = 48 * 1024;      // the biggest picture kept (a 640x480 JPEG is usually 15 to 35 KB)
+constexpr int JPEG_QUALITY = 15;                   // 10 sharp and big ... 30 soft and small
+constexpr unsigned long CLIP_COOLDOWN_MS = 60000;  // after a clip, the next alarm within this time is ignored (a clip is 2 MB)
+
 // Colours: red, green, blue, 0 to 255 each. The LED is very bright, so these are dim. Tune them by eye.
 constexpr Rgb COLOR_GAS = {120, 0, 0};        // bright red: it stands out from the dim blue and from off
 constexpr Rgb COLOR_WARMING_UP = {0, 0, 30};  // dim blue while the sensor warms up

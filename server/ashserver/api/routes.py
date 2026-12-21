@@ -17,6 +17,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 
+from ..clips import MAX_CLIP_BYTES, ClipError, check_clip
 from ..store.insights import build_insights
 from ..vision.photo import MAX_BYTES, PhotoError
 
@@ -78,6 +79,43 @@ async def insights(request: Request, source: Literal["all", "real", "sim"] = "al
 async def alerts(request: Request, limit: int = Query(20, ge=1, le=500)):
     """The newest alerts first."""
     return {"alerts": await asyncio.to_thread(request.app.state.store.alerts, limit)}
+
+
+@router.post("/clips", status_code=201)
+async def add_clip(request: Request, node: str = Query(pattern=r"^[a-z0-9-]{1,32}$"), fps: float = Query(gt=0, le=60),
+                   trigger_frame: int = Query(ge=0), gas: int | None = None):
+    """A sensor node's clip: a few seconds of camera frames around a gas alarm (wire format: ashserver/clips.py). `node` is its id,
+    `fps` the frame rate, `trigger_frame` the frame where the alarm went off, `gas` the sensor reading. → {"id"}. 400 for a
+    body that is not a clip, 413 over the size cap. It also raises an alert, so the owner sees it on Records."""
+    body = await read_capped(request, MAX_CLIP_BYTES, what="clip")
+    try:
+        frames = check_clip(body)
+    except ClipError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    if trigger_frame >= frames:
+        raise HTTPException(status_code=400, detail=f"trigger_frame {trigger_frame} is past the last of {frames} frames")
+    state, now = request.app.state, time.time()
+    clip_id = await asyncio.to_thread(state.store.add_clip, node, now, fps, frames, trigger_frame, gas, body)
+    reading = f" (reading {gas})" if gas is not None else ""
+    text = f"Gas detected by {node}{reading}: replay #{clip_id} is on Records"
+    await asyncio.to_thread(state.store.add_alert, now, text)
+    state.hub.publish("alert", text=text)
+    return {"id": clip_id}
+
+
+@router.get("/clips")
+async def clips(request: Request, limit: int = Query(20, ge=1, le=200)):
+    """The newest gas clips first, without their pictures."""
+    return {"clips": await asyncio.to_thread(request.app.state.store.clips, limit)}
+
+
+@router.get("/clips/{clip_id}/data")
+async def clip_data(request: Request, clip_id: int):
+    """One clip's bytes in the wire format (ashserver/clips.py); the web app's player decodes the frames. 404 when there is none."""
+    data = await asyncio.to_thread(request.app.state.store.clip_data, clip_id)
+    if data is None:
+        raise HTTPException(status_code=404, detail="no such clip")
+    return Response(data, media_type="application/octet-stream", headers={"Cache-Control": "private, max-age=86400"})
 
 
 @router.get("/frame.jpg")
@@ -155,19 +193,19 @@ def require_vision(state):
         raise HTTPException(status_code=409, detail=f"vision not ready: {state.vision.reason}")
 
 
-async def read_capped(request, limit):
+async def read_capped(request, limit, what="photo"):
     """The request body, refused with 413 as soon as it passes `limit` bytes. Read in pieces and counted: the Content-Length
     header is only a hint (a chunked body has none, and a client can lie), so it is not what the cap trusts."""
     declared = request.headers.get("content-length", "")
     if declared.isdigit() and int(declared) > limit:
-        raise HTTPException(status_code=413, detail="photo is too big")
+        raise HTTPException(status_code=413, detail=f"{what} is too big")
     body = bytearray()
     async for piece in request.stream():
         body += piece
         if len(body) > limit:
-            raise HTTPException(status_code=413, detail="photo is too big")
+            raise HTTPException(status_code=413, detail=f"{what} is too big")
     if not body:
-        raise HTTPException(status_code=400, detail="no photo in the request")
+        raise HTTPException(status_code=400, detail=f"no {what} in the request")
     return bytes(body)
 
 

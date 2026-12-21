@@ -5,7 +5,7 @@
  * Token: the server checks one only when ASH_API_TOKEN is set. The app has no login (a LAN tool), so a token,
  * when needed, is kept in this browser: open the app once with ?token=<token> and it is remembered.
  */
-import type { Alert, CameraView, CheckResult, Insights, InsightsSource, Job, Status, TelemetryRow } from "./types";
+import type { Alert, CameraView, CheckResult, Clip, Insights, InsightsSource, Job, Status, TelemetryRow } from "./types";
 
 const TOKEN_KEY = "ashToken";
 
@@ -72,4 +72,8 @@ export const resetSim = () => call<{ reset: boolean }>("POST", "/api/sim/reset")
 export const getFrame = (width: number) => send("GET", `/api/frame.jpg?width=${width}`).then((reply) => reply.blob());
 /** A job's "before" picture (JPEG), fetched for the same reason as getFrame. */
 export const getJobPhoto = (jobId: number) => send("GET", `/api/jobs/${jobId}/photo.jpg`).then((reply) => reply.blob());
+/** The newest gas clips (their descriptions, not the pictures). */
+export const getClips = () => call<{ clips: Clip[] }>("GET", "/api/clips?limit=10").then((r) => r.clips);
+/** One clip's bytes in the wire format (web/src/state/clip.ts splits them into frames). Fetched, not a URL: a tag cannot send the token header. */
+export const getClipData = (clipId: number) => send("GET", `/api/clips/${clipId}/data`).then((reply) => reply.arrayBuffer());
 export const getCamera = () => call<CameraView>("GET", "/api/camera");

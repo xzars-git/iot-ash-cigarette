@@ -1,6 +1,6 @@
 # MQ-135 gas sensor + Wi-Fi + LED (ESP32-S3)
 
-A learning project, kept simple: read a gas sensor, join the Wi-Fi, blink the board's RGB LED **red** while the reading is above 400 (gas or smoke in the air), and send the readings to the server on your PC.
+A learning project, kept simple: read a gas sensor, join the Wi-Fi, blink the board's RGB LED **red** while the reading is above 400 (gas or smoke in the air), send the readings to the server on your PC, and when the gas alarm goes off, send a 5 second video of what the camera saw around it.
 
 **Status:** it compiles and links with PlatformIO (checked on the PC that wrote it: `SUCCESS`, 14.5 % of the flash). It has **not
 been run on a board yet**.
@@ -13,7 +13,10 @@ src/main.cpp           the story: "warming up → blue, clean → off, gas → p
    ├── lib/GasSensor        reads the MQ-135, smooths it, answers "gas" or "no gas"       ┐ independent parts:
    ├── lib/StatusLed        the RGB LED: a colour, off or blinking                         │ none includes another,
    ├── lib/WifiConnection   joins the Wi-Fi and reports what happens                       │ none includes include/
-   └── lib/ServerLink       sends the readings to the server on your PC (MQTT)                  ┘
+   ├── lib/ServerLink       sends the readings to the server on your PC (MQTT)                  │
+   ├── lib/CameraSource     the camera: newest JPEG picture                                     │
+   ├── lib/ClipRecorder     keeps the last seconds of pictures, so the lead-up can be saved     │
+   └── lib/ClipUpload       sends one clip to the server (HTTP)                                 ┘
    │ is configured by
    └── include/             pins.h (which wire goes where), settings.h (the numbers and colours you tune),
                             config.h (your Wi-Fi name and password: copy config.example.h, git ignores it)
@@ -39,7 +42,7 @@ https://docs.platformio.org/page/projectconf.html (the link is also in the comme
 |---|---|---|---|
 | `platformio.ini` | **The settings**: board, platform (`espressif32`), framework (`arduino`), libraries, monitor speed. Each `[env:name]` is one way to build. | the N16R8 board and its memory | yes |
 | `src/` | **The program.** `main.cpp` holds `setup()` (runs once) and `loop()` (runs forever). | `main.cpp` | yes |
-| `lib/` | **Your own reusable modules**, one subfolder each (`lib/Name/src/Name.h` and `.cpp`). PlatformIO finds and compiles them by itself. | `GasSensor`, `StatusLed`, `WifiConnection`, `ServerLink` | yes |
+| `lib/` | **Your own reusable modules**, one subfolder each (`lib/Name/src/Name.h` and `.cpp`). PlatformIO finds and compiles them by itself. | `GasSensor`, `StatusLed`, `WifiConnection`, `ServerLink`, `CameraSource`, `ClipRecorder`, `ClipUpload` | yes |
 | `include/` | **Header files shared by the whole project**, for things specific to it. | `pins.h`, `settings.h`, `config.example.h` | yes, except `config.h` |
 | `test/` | Unit tests you run with `pio test`. | empty for now | yes |
 | `.pio/` | **Generated:** build output (`firmware.bin`) and downloaded libraries. Safe to delete. | | no |
@@ -141,6 +144,36 @@ draws "Air by hour of the day" from the same data. Unplug the board: it goes off
 
 If the monitor prints "Server: cannot reach ...": Mosquitto is not running, it listens only on `localhost`, `MQTT_HOST` is wrong, or the firewall blocks port 1883.
 The board is a sensor node, not a robot: the server lists it among the robots, and a "Clean now" while it is the only one online would send commands nobody listens to.
+
+## Gas replay: who was there when the alarm went off?
+
+The gas sensor reacts some seconds **after** the smoke starts. So the camera always remembers the last few seconds, and when the
+alarm goes off it keeps those seconds plus 2 more, sends the 5 second clip to the server, and you watch it on the **Records** page.
+
+```text
+camera ──▶ ClipRecorder (ring of 50 pictures in PSRAM, 10 per second) ──gas alarm──▶ 3 s before + 2 s after
+       ──▶ ClipUpload ──HTTP POST──▶ the server (port 8000) ──▶ database ──▶ Records, "Gas replays": play, pause, scrub, jump to the alarm
+```
+
+- **The camera:** push the camera's ribbon cable fully into the flat connector on the board (the connector's black latch opens, the cable
+  goes in with the contacts the right way, the latch closes). The monitor says `Camera: start failed` if it does not answer.
+  The camera pins are in `include/pins.h` (the standard ESP32-S3-CAM wiring); the clip numbers are in `include/settings.h`.
+- **Privacy:** the pictures stay in the board's memory and are overwritten every 5 seconds. Only an alarm saves a clip, and only to your server.
+- **The server must listen on the network.** By default it listens on `localhost` only. Start it with the address of the PC and a token:
+  ```text
+  $env:ASH_HTTP_HOST = '0.0.0.0'
+  $env:ASH_API_TOKEN = 'choose-a-long-secret'
+  python -m ashserver
+  ```
+  Put the same token in `include/config.h` (`API_TOKEN`), and allow inbound TCP port 8000 in the Windows firewall for private networks.
+  Without a token, anyone on the Wi-Fi could use the server's buttons (Clean now, Stop): set one. The web page needs the token once:
+  open `http://localhost:8000/?token=choose-a-long-secret`.
+- **Test it:** wait for the warm-up, bring smoke or an alcohol swab near the sensor. The monitor prints
+  `Gas alarm (reading 520): recording 2 s after the alarm, with 3 s before it.`, then `Clip: saved on the server.` A few seconds later
+  the Records page lists **Gas alarm #1**: press **Watch**.
+- **Limits:** while the clip is sent (a few seconds), the board does nothing else: the LED and the readings pause. After a clip, the next alarm
+  within 60 seconds is ignored (`CLIP_COOLDOWN_MS`). The clip is 640 x 480, 10 pictures per second, about 1 MB. The server keeps the newest 50 clips.
+  Not tested on a real board yet: how sharp the picture is in your room, and how long an upload takes on your Wi-Fi.
 
 ## Tune it (in `include/settings.h`)
 

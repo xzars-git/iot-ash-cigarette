@@ -75,6 +75,18 @@ export interface Alert {
   text: string;
 }
 
+/** A gas clip's description (GET /api/clips): a few seconds of camera frames a sensor node recorded around a gas alarm. */
+export interface Clip {
+  id: number;
+  robot_id: string; // the node that recorded it
+  ts: number; // when the server received it
+  fps: number;
+  frames: number;
+  trigger_frame: number; // the frame where the alarm went off; earlier frames show the lead-up
+  gas_raw: number | null; // the sensor reading at the alarm
+  size: number; // bytes
+}
+
 export type InsightsSource = "all" | "real" | "sim";
 
 /** One hour of the day in the viewer's zone: the average raw gas reading, or null when no reading fell in it. */

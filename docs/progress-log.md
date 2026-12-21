@@ -1134,3 +1134,27 @@ this file is the diary of how it really went.
 - **Drift / limits:** the server treats the node as a robot (a "Clean now" with only this node online would send commands nobody
   hears); a connect to an unreachable broker blocks the loop for up to about a second, so the LED blink stutters until the server runs.
 - **Next:** the owner installs Mosquitto, adds the listener and the firewall rule, starts the server, uploads, and checks the Live page.
+
+## 2026-12-21 · A 5 second replay of who was there when the gas alarm goes off
+
+- **Plan (owner):** "the camera is connected: record 5 seconds of video, so that when the gas sensor is active it shows a replay of
+  who triggered it". Assumed (not asked): a replay needs the seconds BEFORE the alarm (the sensor reacts late), so the clip is 3 s
+  before plus 2 s after; it is watched on the web app's Records page.
+- **Actual, firmware (`firmware/iot-ash`):** three new modules in `lib/`: `CameraSource` (esp32-camera, 640 x 480 JPEG),
+  `ClipRecorder` (a ring of 50 fixed slots in PSRAM, 10 pictures a second, so nothing is allocated while running; on the alarm it
+  keeps the lead-up and 20 more pictures, and builds the clip), `ClipUpload` (one HTTP POST). `main.cpp` triggers on the rising
+  edge of the gas alarm, with a 60 s cooldown, and sends when the clip is ready. If the camera or the memory fails, the gas sensor,
+  the LED and the readings still work.
+- **Actual, server:** `clips.py` (the wire format: each JPEG with a 4-byte little-endian length, validated by its framing and JPEG
+  markers, not decoded), table `clips`, `Store.add_clip/clips/clip_data` (newest 50 kept), routes `POST /api/clips`,
+  `GET /api/clips`, `GET /api/clips/{id}/data`; a clip also raises an alert. **Actual, web:** `state/clip.ts` (cut the bytes into
+  frames, the words), `ClipPlayer` (canvas, play and pause, a slider, jump to the alarm), `GasReplays` on Records.
+  Why the browser plays the frames itself: it cannot play a motion-JPEG file, and the server has no video transcoder.
+- **Result:** 179 server tests (10 new), 74 web tests (7 new), the firmware compiles and links (flash 17.8 %). Checked in the browser pane:
+  a generated 50-frame clip sent to a temporary server loaded on Records, played, and "Jump to the alarm" showed frame 29, labelled
+  "Gas alarm", with the alert "Gas detected by ... replay #1". **Not run on the real board:** the camera start, the picture quality,
+  the memory use (about 5 MB of the 8 MB PSRAM is planned) and the upload time are untested.
+- **Drift / limits:** the upload blocks the loop for a few seconds; the server must listen on the network (`ASH_HTTP_HOST=0.0.0.0`),
+  which exposes its buttons to the Wi-Fi, so a token is needed (documented); a frame that does not decode is skipped, which shifts the
+  alarm marker by one; the clip is not tied to a job.
+- **Next:** the owner seats the camera cable, starts the server on the network with a token, uploads, triggers the sensor, and reports the monitor lines.

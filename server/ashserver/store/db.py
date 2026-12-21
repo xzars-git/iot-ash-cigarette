@@ -14,6 +14,8 @@ import sqlite3
 import threading
 from pathlib import Path
 
+from ..clips import KEEP_CLIPS
+
 SCHEMA = Path(__file__).with_name("schema.sql")
 ROBOT_FIELDS = ("online", "state", "ip", "fw")
 TELEMETRY_FIELDS = ("battery_v", "temp_c", "humidity", "gas_raw")
@@ -165,6 +167,24 @@ class Store:
         found = {row["hour"]: row for row in rows}
         return [{"hour": hour, "gas": found[hour]["gas"] if hour in found else None, "n": found[hour]["n"] if hour in found else 0}
                 for hour in range(24)]
+
+    # ---- gas clips (ashserver/clips.py) ----
+    def add_clip(self, robot_id, ts, fps, frames, trigger_frame, gas_raw, data, keep=KEEP_CLIPS):
+        """Store one clip → its id, and delete the clips older than the newest `keep` (the data is a few MB each)."""
+        clip_id = self._write("INSERT INTO clips (robot_id, ts, fps, frames, trigger_frame, gas_raw, data) "
+                              "VALUES (?, ?, ?, ?, ?, ?, ?)", (robot_id, ts, fps, frames, trigger_frame, gas_raw, data))
+        self._write("DELETE FROM clips WHERE id NOT IN (SELECT id FROM clips ORDER BY id DESC LIMIT ?)", (keep,))
+        return clip_id
+
+    def clips(self, limit=20):
+        """The newest clips first, without their data: id, robot_id, ts, fps, frames, trigger_frame, gas_raw, size."""
+        return self._read("SELECT id, robot_id, ts, fps, frames, trigger_frame, gas_raw, length(data) AS size "
+                          "FROM clips ORDER BY id DESC LIMIT ?", (limit,))
+
+    def clip_data(self, clip_id):
+        """The clip's bytes (the wire format), or None when there is no such clip."""
+        rows = self._read("SELECT data FROM clips WHERE id = ?", (clip_id,))
+        return rows[0]["data"] if rows else None
 
     def add_alert(self, now, text):
         """Something a person should know about (an aborted job, a robot gone)."""
