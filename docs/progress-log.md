@@ -1034,3 +1034,22 @@ this file is the diary of how it really went.
   (setting `ASH_PATROL_CLEAN=0` or stopping a job pauses the cleaning today).
 - **Next:** the owner turns both on at the laptop (`ASH_PATROL_MINUTES=15`, `ASH_CAMERA_IDLE_S=300`), lets a patrol find
   ash, and reports the wake time and what the job log says.
+
+## 2026-12-21 · Robot bring-up begins: the pin map and a first firmware that says "I am online"
+
+- **Plan (owner):** "all the parts have arrived: what do I do first?" Plan given: check the parts and each 18650 with the
+  multimeter (3.6 to 4.2 V, polarity), solder the header pins, then bring the robot up in small steps: (1) the board says it
+  is online, (2) motors with the wheels in the air, (3) turning with the MPU6050, (4) edge sensors, (5) servo and broom,
+  (6) air and battery sensors, (7) safety tests (3 s heartbeat failsafe, lift and tip).
+- **Actual:** `docs/pin-map.md` (11 pins chosen from the Freenove S3 CAM pinout: the camera's 14 pins, the PSRAM's 35 to 37,
+  USB, UART0, the strapping pins and the RGB LED are left alone; 10 k pull-downs on the four motor inputs; the MQ-135 output on
+  ADC1 through a divider) and `firmware/ashbot/` (PlatformIO, Arduino, `256dpi/MQTT` for QoS 1 and the last will): Wi-Fi, the
+  broker, and the contract's `online` message with its last will. The robot id is the board's MAC. `pins.h` holds the map as code.
+  The Wi-Fi password lives in `config.h`, which is in `.gitignore`.
+- **Result:** the server accepts the firmware's exact messages (a new test, `test_the_robot_firmwares_first_messages_are_accepted`,
+  pins the two strings). **Not compiled and not run on a board:** PlatformIO is not installed on this PC, so the C++ is
+  checked only by reading it against the library's API. The pin map is checked against the Freenove picture, not against the
+  owner's board.
+- **Drift:** the third TCRT5000 is not wired (no free non-strapping pin left); pins 38 to 40 take the SD slot's lines, so the SD
+  slot is unavailable while the robot runs.
+- **Next:** the owner runs Test 1 in `firmware/ashbot/README.md` (the board appears as a robot on the Live page), then step 2.

@@ -31,3 +31,7 @@ ml/**/demo-reports/
 
 # Server dev database
 server/data/
+
+# Robot firmware: the Wi-Fi password lives in config.h, and PlatformIO writes its build there
+firmware/**/config.h
+firmware/**/.pio/
