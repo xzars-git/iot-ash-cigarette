@@ -1053,3 +1053,16 @@ this file is the diary of how it really went.
 - **Drift:** the third TCRT5000 is not wired (no free non-strapping pin left); pins 38 to 40 take the SD slot's lines, so the SD
   slot is unavailable while the robot runs.
 - **Next:** the owner runs Test 1 in `firmware/ashbot/README.md` (the board appears as a robot on the Live page), then step 2.
+
+## 2026-12-21 · A basics project before the robot code: blink and Wi-Fi
+
+- **Plan (owner):** "for the basic test, let's test the Wi-Fi connection and a blinking LED, so I learn the fundamentals."
+- **Actual:** `firmware/basics/` (its own PlatformIO project): the on-board LED (GPIO2, labelled IO2) blinks fast while the board
+  joins the Wi-Fi and slowly once it is connected, and the serial monitor prints the IP and the signal strength. The blink uses
+  `millis()`, not `delay()`, and the comments say why (the robot must never freeze). Part B wires an LED with a 220 Ω resistor
+  on GPIO14 to show Ohm's law, and four small experiments follow. Also: `firmware/ashbot` now prints Serial on the UART
+  port by default (`dd17b3b`).
+- **Result:** not compiled and not run on a board (PlatformIO is not installed on the PC that wrote it).
+- **Drift:** GPIO2 is also the pin map's front-left edge sensor (`docs/pin-map.md`): the on-board LED will follow that sensor's
+  output, which is harmless, but it is a shared pin.
+- **Next:** the owner runs Part A, then Test 1 in `firmware/ashbot/README.md`.

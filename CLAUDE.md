@@ -32,6 +32,7 @@ The owner is learning; code must explain itself to a new engineer. These rules a
 - `ml/<model>/` one folder per model (data, labels, config)
 - `server/` PC server (FastAPI + MQTT + SQLite). Setup and run: `server/README.md`. APIs and data: `docs/backend-api.md`
 - `contracts/asyncapi.yaml` MQTT contract between server and robot (source of truth)
+- `firmware/basics/` learning project: blink an LED and join Wi-Fi (run it before `ashbot`). Steps: `firmware/basics/README.md`
 - `firmware/ashbot/` the robot's ESP32-S3 program (PlatformIO, C++); pin map: `docs/pin-map.md`. Setup and first test: `firmware/ashbot/README.md`
 - `shared/` the `ashvision` package (pixel maths used by server and ml tools): `pip install -e shared`
 - `web/` the web app (React + TS + Vite): Live AR view + How it works (3D) + Records + Deck (interview slides) (`?demo` runs without a server); design: `web/DESIGN.md`. Setup: `web/README.md`, plan: `docs/web-app-plan.md`
