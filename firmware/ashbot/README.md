@@ -23,8 +23,10 @@ You need: the board with its USB cable, your PC, the Wi-Fi your PC is on. **No b
    (`ipconfig`, the IPv4 address). `localhost` does not work: the board is another machine.
 4. Start Mosquitto on the PC and make it listen on the network, not only on `localhost` (listener 1883, `allow_anonymous true`
    in `mosquitto.conf`, for the first test). Allow port 1883 in the Windows firewall for private networks.
-5. Plug the board into the PC. Use the USB-C port marked **USB**. If the upload does not start, hold the **BOOT** button while
-   you plug it in, then press upload again.
+5. Plug the board into the PC with the USB-C port that has the **USB-to-serial chip** (the UART port: the monitor shows the
+   program's text only through this one). Windows should list a new COM port (Device Manager, "Ports (COM & LPT)"). If it
+   lists none, install the driver for the chip on the board (usually CH340 or CP210x). If the upload does not start, hold the
+   **BOOT** button, press **EN/RST** once, release both, and upload again.
 6. Click **Upload** (the arrow in the blue bar), then **Monitor** (the plug icon).
 
 You should see:
