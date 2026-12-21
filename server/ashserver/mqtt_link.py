@@ -37,7 +37,7 @@ def alarm_text(robot_id, alarm):
         return f"Gas detected by {robot_id}{reading}"
     down = f" for {alarm.seconds} s" if alarm.seconds is not None else ""
     parts = {"camera_fault": "the camera is not working", "sensor_fault": "the gas sensor gives no believable reading",
-             "wifi_fault": f"the Wi-Fi was down{down}"}
+             "wifi_fault": f"the Wi-Fi was down{down}", "server_fault": f"the link to the server was down{down}"}
     return f"{robot_id}: {parts[alarm.kind]}"
 
 
@@ -62,18 +62,19 @@ class Link:
             raise ConnectionError(f"broker connection lost: {error}") from error
         self.hub.flow("mqtt", "robot", suffix, robot=robot_id, payload=message.model_dump())
 
-    def received(self, robot_id, suffix, message):
-        """A decoded robot message: show it, then hand it to each listener."""
+    def received(self, robot_id, suffix, message, alert=None):
+        """A decoded robot message: show it (and the alert it raised, if any, at once), then hand it to each listener."""
         self.hub.flow("robot", "mqtt", suffix, robot=robot_id, payload=message.model_dump())
-        if suffix == "alarm":
-            self.hub.publish("alert", text=alarm_text(robot_id, message))   # the web app shows it at once (the store has it already)
+        if alert:
+            self.hub.publish("alert", text=alert)   # the web app shows it at once (the store has it already)
         for listener in self.listeners:
             listener(robot_id, suffix, message)
 
 
 def apply_message(store, topic, payload, now):
     """Decode one robot → server message and write what it says to the store.
-    → (robot_id, topic suffix, payload model), or None when the message was dropped."""
+    → (robot_id, topic suffix, payload model, alert text or None), or None when the message was dropped. The alert text
+    is what the message raised (a node's alarm, a node going offline): it is already stored, and the caller shows it live."""
     parsed = contracts.parse_topic(topic)
     if topic == contracts.SERVER_ONLINE:
         return None   # our own retained message: ashbot/+/online matches it, nothing to store
@@ -86,30 +87,40 @@ def apply_message(store, topic, payload, now):
     except (json.JSONDecodeError, UnicodeDecodeError, ValidationError) as error:
         log.warning("dropped bad %s from %s: %s", suffix, robot_id, error)
         return None
+    alert = None
     try:
-        _save(store, robot_id, suffix, message, now)
+        alert = _save(store, robot_id, suffix, message, now)
     except sqlite3.Error as error:
         # A locked or full database must neither end the MQTT task (the server would look connected yet hear nothing,
         # and the heartbeat would stop) nor swallow the message: an ack the mission never sees aborts the job.
         log.error("could not store %s from %s, passing it on: %s", suffix, robot_id, error)
-    return robot_id, suffix, message
+    return robot_id, suffix, message, alert
 
 
 def _save(store, robot_id, suffix, message, now):
-    """Write what one decoded robot message says to the store."""
+    """Write what one decoded robot message says to the store → the alert text it raised, or None."""
     if suffix == "telemetry":
         store.add_telemetry(robot_id, now, message.model_dump())
     elif suffix == "online":
+        was_online = store.robot_online(robot_id)
         store.update_robot(robot_id, now, **message.model_dump(exclude_none=True))
+        if was_online and not message.online:   # the broker's last will: power, Wi-Fi or the link to the broker was lost
+            return _alert(store, now, f"{robot_id} went offline: its power, its Wi-Fi or its link to the server was lost")
     elif suffix == "state":
         store.update_robot(robot_id, now, state=message.state)
     elif suffix == "alarm":
         store.update_robot(robot_id, now)
-        store.add_alert(now, alarm_text(robot_id, message))
+        return _alert(store, now, alarm_text(robot_id, message))
     elif suffix == "health":
         store.set_health(robot_id, now, message.model_dump())
     else:
         store.update_robot(robot_id, now)   # event / ack: the mission acts on them; here they only mark the robot seen
+
+
+def _alert(store, now, text):
+    """Store an alert and hand its text back, so the caller can show it live."""
+    store.add_alert(now, text)
+    return text
 
 
 async def run(settings, store, link):

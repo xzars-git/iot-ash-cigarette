@@ -1180,3 +1180,18 @@ this file is the diary of how it really went.
 - **Limits:** a gas wire left floating can still read a believable number (only clear cases such as ground or a short are caught); the camera
   is not retried after a failed start (reset the board); a long upload pauses the LED for a few seconds.
 - **Next:** the owner uploads it, watches the colour cycle, unplugs the camera or the Wi-Fi to see the blinking, and triggers the gas alarm.
+
+## 2026-12-21 · Faults blink fast, and every failure becomes an alert
+
+- **Plan (owner):** the blinking of a broken part should be fast too, and when any function fails, send it to the server as an alert, not
+  only the gas alarm.
+- **Actual:** a broken part now blinks at the same fast speed as the gas alarm (120 ms); the colour tells them apart (red = gas).
+  Every failure reaches the server as an alert: the camera and the gas sensor at once (they already did); the Wi-Fi once it is back, with how
+  long it was down; the link to the server once it is back (new `server_fault`, counted only when the Wi-Fi was fine, so one outage is not told
+  twice); and, new on the server, a node that goes offline (power, Wi-Fi or the link lost: the broker sends its last will within about 15 s)
+  raises an alert by itself, once, when it was online before. To show an alert live, `apply_message` now also returns the alert text and
+  `Link.received` publishes it (the alarm case moved there from a special case).
+- **Result:** 187 server tests (3 new: server_fault, offline once, a first-seen offline node is no alert; the Link test now runs through
+  `apply_message`), the firmware compiles and links. **Not run on the board.**
+- **Limits:** no "it works again" alert yet (a fault is told when it starts, or when an outage ends); a gas sensor wire left floating can read a
+  believable number; the board cannot tell the server about a Wi-Fi or power loss while it lasts, so the server's own offline alert is what covers it.

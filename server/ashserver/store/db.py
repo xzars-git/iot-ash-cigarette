@@ -70,6 +70,11 @@ class Store:
         with self.lock, self.conn:
             self.conn.execute(sql, (robot_id, now, *fields.values()))
 
+    def robot_online(self, robot_id):
+        """True or False as the last message said, or None when this robot has never been heard of."""
+        rows = self._read("SELECT online FROM robots WHERE id = ?", (robot_id,))
+        return bool(rows[0]["online"]) if rows else None
+
     def set_health(self, robot_id, now, status):
         """A sensor node's newest status (the Health fields), kept with the time it arrived; also marks the robot seen."""
         self.update_robot(robot_id, now)

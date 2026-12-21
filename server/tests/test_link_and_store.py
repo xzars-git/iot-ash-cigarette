@@ -23,8 +23,8 @@ class ApplyMessageTest(unittest.TestCase):
         self.store.close()
 
     def test_telemetry_is_stored_and_robot_created(self):
-        robot_id, suffix, message = send(self.store, "ashbot/r1/telemetry", {"battery_v": 3.9, "temp_c": 28.5})
-        self.assertEqual((robot_id, suffix, message.battery_v), ("r1", "telemetry", 3.9))
+        robot_id, suffix, message, alert = send(self.store, "ashbot/r1/telemetry", {"battery_v": 3.9, "temp_c": 28.5})
+        self.assertEqual((robot_id, suffix, message.battery_v, alert), ("r1", "telemetry", 3.9, None))
         (robot,) = self.store.robots()
         self.assertEqual(robot["id"], "r1")
         self.assertEqual(robot["telemetry"]["battery_v"], 3.9)
@@ -49,6 +49,25 @@ class ApplyMessageTest(unittest.TestCase):
             with self.subTest(kind):
                 send(self.store, "ashbot/a1b2c3/alarm", {"kind": kind, "seconds": 90})
                 self.assertIn(words, self.store.alerts(1)[0]["text"])
+
+    def test_a_lost_link_to_the_server_becomes_an_alert_with_its_length(self):
+        send(self.store, "ashbot/a1b2c3/alarm", {"kind": "server_fault", "seconds": 90})
+        text = self.store.alerts(1)[0]["text"]
+        self.assertIn("server", text)
+        self.assertIn("90 s", text)
+
+    def test_a_node_that_goes_offline_raises_an_alert_once(self):
+        send(self.store, "ashbot/a1b2c3/online", {"online": True})
+        self.assertEqual(self.store.alerts(), [])
+        *_, alert = send(self.store, "ashbot/a1b2c3/online", {"online": False}, now=101.0)   # the broker sends the last will
+        self.assertIn("a1b2c3 went offline", alert)
+        self.assertEqual([a["text"] for a in self.store.alerts()], [alert])
+        send(self.store, "ashbot/a1b2c3/online", {"online": False}, now=102.0)               # a repeat is not a new event
+        self.assertEqual(len(self.store.alerts()), 1)
+
+    def test_a_node_first_heard_of_as_offline_is_not_an_alert(self):
+        send(self.store, "ashbot/never-seen/online", {"online": False})   # a retained will from before this server knew it
+        self.assertEqual(self.store.alerts(), [])
 
     def test_the_hourly_status_is_kept_with_the_time_it_arrived(self):
         send(self.store, "ashbot/a1b2c3/health", {"uptime_s": 18000, "gas_ok": True, "camera_ok": False, "wifi_dbm": -52}, now=500.0)
@@ -152,16 +171,16 @@ class JobsTest(unittest.TestCase):
 
 
 class LinkAlarmTest(unittest.TestCase):
-    def test_an_alarm_reaches_the_web_app_at_once_as_an_alert_event(self):
-        from ashserver import contracts
-        from ashserver.mqtt_link import Link
-        events = []
+    def test_an_alert_reaches_the_web_app_at_once_as_an_alert_event(self):
+        from ashserver.mqtt_link import Link, apply_message
+        store, events = Store(":memory:"), []
         hub = SimpleNamespace(flow=lambda *a, **k: None, publish=lambda kind, **fields: events.append((kind, fields)))
-        Link(hub).received("n1", "alarm", contracts.Alarm(kind="gas", reading=612))
-        Link(hub).received("n1", "telemetry", contracts.Telemetry(gas_raw=1))   # an ordinary message raises no alert
-        self.assertEqual(len(events), 1)
-        self.assertEqual(events[0][0], "alert")
+        link = Link(hub)
+        link.received(*apply_message(store, "ashbot/n1/alarm", b'{"kind":"gas","reading":612}', 100.0))
+        link.received(*apply_message(store, "ashbot/n1/telemetry", b'{"gas_raw":1}', 101.0))   # an ordinary message raises no alert
+        self.assertEqual([kind for kind, _ in events], ["alert"])
         self.assertIn("612", events[0][1]["text"])
+        store.close()
 
 
 if __name__ == "__main__":

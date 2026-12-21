@@ -4,7 +4,7 @@
  * 5 second video of what the camera saw around it.
  *
  *     LED, all fine:    white → yellow → blue → purple → ...  one solid colour a second (camera, gas sensor, Wi-Fi, server)
- *     LED, a part is broken:  that part's colour BLINKS      (white = camera, yellow = gas sensor, blue = Wi-Fi, purple = server)
+ *     LED, a part is broken:  that part's colour BLINKS fast (white = camera, yellow = gas sensor, blue = Wi-Fi, purple = server)
  *     LED, gas alarm:   red, blinking fast
  *
  * Each part lives in its own file, so this one only says WHAT happens:
@@ -128,8 +128,9 @@ void loop() {
   const bool cameraOk = recorder.isHealthy();
   const bool sensorOk = gas.isWorking();
   const bool wifiOk = wifi.isConnected();
-  reporter.update({gas.reading(), gas.isGasDetected(), sensorOk, cameraOk, wifiOk, WiFi.RSSI()});
-  const PartStatus parts[] = {{COLOR_CAMERA, cameraOk}, {COLOR_GAS_SENSOR, sensorOk}, {COLOR_WIFI, wifiOk}, {COLOR_SERVER, serverLink.isConnected()}};
+  const bool serverOk = serverLink.isConnected();
+  reporter.update({gas.reading(), gas.isGasDetected(), sensorOk, cameraOk, wifiOk, serverOk, WiFi.RSSI()});
+  const PartStatus parts[] = {{COLOR_CAMERA, cameraOk}, {COLOR_GAS_SENSOR, sensorOk}, {COLOR_WIFI, wifiOk}, {COLOR_SERVER, serverOk}};
   display.update(parts, 4, gas.isGasDetected());
 
   printReadingEachSecond();

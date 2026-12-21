@@ -3,7 +3,7 @@
 #include <Arduino.h>
 
 namespace {
-constexpr unsigned long MIN_WIFI_OUTAGE_S = 5;   // a shorter Wi-Fi blip is not worth an alert
+constexpr unsigned long MIN_WIFI_OUTAGE_S = 5;   // a shorter Wi-Fi or server blip is not worth an alert
 }
 
 /** Looks at what changed since the last loop, and notes the alarms to send and whether the status changed. */
@@ -33,6 +33,21 @@ void NodeReporter::noticeChanges(const NodeFacts &facts) {
       wifiDownSeconds_ = static_cast<int>(seconds);
     }
   }
+  // the server link: told once it is back, with its length. Only an outage with a working Wi-Fi counts: a Wi-Fi outage reports itself above.
+  if (!facts.wifiOk) {
+    serverDownSinceMs_ = 0;
+  } else if (!facts.serverOk && serverWasOk_ && serverDownSinceMs_ == 0) {
+    serverDownSinceMs_ = millis();
+  }
+  if (facts.serverOk && serverDownSinceMs_ != 0) {
+    const unsigned long seconds = (millis() - serverDownSinceMs_) / 1000;
+    serverDownSinceMs_ = 0;
+    if (seconds >= MIN_WIFI_OUTAGE_S) {
+      pending_ |= SERVER;
+      serverDownSeconds_ = static_cast<int>(seconds);
+    }
+  }
+  serverWasOk_ = facts.serverOk;
   gasWasAlarm_ = facts.gasAlarm;
   gasWasOk_ = facts.gasOk;
   cameraWasOk_ = facts.cameraOk;
@@ -52,6 +67,9 @@ void NodeReporter::sendPending(const NodeFacts &facts) {
   }
   if ((pending_ & WIFI) && link_.sendAlarm("wifi_fault", -1, wifiDownSeconds_)) {
     pending_ &= ~WIFI;
+  }
+  if ((pending_ & SERVER) && link_.sendAlarm("server_fault", -1, serverDownSeconds_)) {
+    pending_ &= ~SERVER;
   }
 }
 

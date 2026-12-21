@@ -154,14 +154,14 @@ One RGB LED shows the state of the whole board, so you can read it from across t
 | What you see | What it means |
 |---|---|
 | **white → yellow → blue → purple → ...** one solid colour a second | **Everything is fine.** This cycle is the "all safe" signal: white = camera, yellow = gas sensor, blue = Wi-Fi, purple = the server link. |
-| **white blinking** (and nothing else) | the **camera** is not working (not connected, loose ribbon cable, or no pictures for 5 seconds) |
-| **yellow blinking** | the **gas sensor** gives no believable reading (a wire off or shorted) |
-| **blue blinking** | the **Wi-Fi** is not connected |
-| **purple blinking** | the **server** cannot be reached (Mosquitto off, wrong address, firewall) |
+| **white blinking fast** (and nothing else) | the **camera** is not working (not connected, loose ribbon cable, or no pictures for 5 seconds) |
+| **yellow blinking fast** | the **gas sensor** gives no believable reading (a wire off or shorted) |
+| **blue blinking fast** | the **Wi-Fi** is not connected |
+| **purple blinking fast** | the **server** cannot be reached (Mosquitto off, wrong address, firewall) |
 | two or more colours blinking in turn | those parts are all broken, one colour per second |
-| **red blinking fast** | **gas alarm**: the reading is above `GAS_ON_ABOVE`. It overrides everything else. |
+| **red blinking fast** | **gas alarm**: the reading is above `GAS_ON_ABOVE`. It overrides everything else. The colour tells it from a fault. |
 
-A broken part blinks (300 ms), the gas alarm blinks faster (120 ms), so they cannot be mixed up. The colours and speeds are in `include/settings.h`.
+A broken part and the gas alarm blink at the same fast speed (120 ms): the **colour** tells them apart (red = gas). The colours and speeds are in `include/settings.h`.
 At power-up the LED shows each colour once (half a second each) as a self-test: if you see them, the LED pin and the colours are right.
 The serial monitor prints the same states once a second: `gas  412  clean  camera ok  sensor ok  wifi ok  server ok`.
 
@@ -172,8 +172,10 @@ The server stamps every message with the time it arrives (the board has no clock
 | When | What is sent |
 |---|---|
 | **the gas alarm starts** | an `alarm` message **at once**: the server makes an alert ("Gas detected by ... (reading 520)") that shows on Records and live on the web page |
-| a part stops working | an `alarm` message at once ("the camera is not working", "the gas sensor gives no believable reading"), and a new status |
+| **any part stops working** (camera, gas sensor) | an `alarm` message at once, which the server turns into an **alert** ("the camera is not working", "the gas sensor gives no believable reading"), and a new status |
 | the Wi-Fi comes back | an `alarm` message "the Wi-Fi was down for N s" (it could not be told while it was down; outages under 5 s are ignored) |
+| the link to the server comes back (the Wi-Fi was fine) | an `alarm` message "the link to the server was down for N s" |
+| **the board goes silent** (power, Wi-Fi or the link lost) | the **server itself** raises an alert "... went offline" when the broker announces it (the board's "last will", within about 15 seconds) |
 | the link to the server comes up | a first reading and status at once, so the web page is never empty |
 | a gas alarm or a broken part | a reading every 2 seconds, so the graph shows the event |
 | **everything quiet** | **one reading and one status per hour** (`REPORT_QUIET_MS`) |

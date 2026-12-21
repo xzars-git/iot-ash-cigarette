@@ -15,10 +15,11 @@ constexpr int GAS_VALID_MAX = 4000;           // counts as "the gas sensor is no
 
 // ---- what the LED shows ----
 // All fine: a SOLID colour per part, one second each, in this order: camera, gas sensor, Wi-Fi, server, then again.
-// A part is broken: the LED BLINKS that part's colour (several broken parts take turns). Gas alarm: red, blinking fast, over everything.
+// A part is broken: the LED BLINKS that part's colour fast (several broken parts take turns). Gas alarm: red, the same fast blink, over everything.
+// The colour says which: red is the gas alarm, white / yellow / blue / purple is a broken camera / gas sensor / Wi-Fi / server link.
 constexpr unsigned long STATUS_SLOT_MS = 1000;   // how long each colour shows in the cycle
-constexpr unsigned long FAULT_BLINK_MS = 300;    // blink speed of a broken part
-constexpr unsigned long ALARM_BLINK_MS = 120;    // blink speed of the gas alarm (faster, so it cannot be mistaken for a fault)
+constexpr unsigned long FAULT_BLINK_MS = 120;    // blink speed of a broken part (fast, so it is noticed)
+constexpr unsigned long ALARM_BLINK_MS = 120;    // blink speed of the gas alarm
 constexpr Rgb COLOR_CAMERA = {60, 60, 60};       // white
 constexpr Rgb COLOR_GAS_SENSOR = {80, 55, 0};    // yellow
 constexpr Rgb COLOR_WIFI = {0, 0, 90};           // blue

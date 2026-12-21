@@ -52,9 +52,9 @@ class Event(Payload):
 
 class Alarm(Payload):
     """Something a sensor node wants the owner to know at once: a gas alarm, or a part of the node that stopped working."""
-    kind: Literal["gas", "camera_fault", "sensor_fault", "wifi_fault"]
+    kind: Literal["gas", "camera_fault", "sensor_fault", "wifi_fault", "server_fault"]
     reading: int | None = None   # the gas reading (kind "gas")
-    seconds: int | None = None   # how long the part was down (a wifi_fault is told after the Wi-Fi came back)
+    seconds: int | None = None   # how long the part was down (a wifi_fault or server_fault is told after it came back)
 
 
 class Health(Payload):

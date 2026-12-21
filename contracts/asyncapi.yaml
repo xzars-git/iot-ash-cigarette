@@ -104,9 +104,9 @@ components:
       type: object
       required: [kind]
       properties:
-        kind: {type: string, enum: [gas, camera_fault, sensor_fault, wifi_fault]}
+        kind: {type: string, enum: [gas, camera_fault, sensor_fault, wifi_fault, server_fault]}
         reading: {type: integer, description: the gas reading at the alarm (kind gas)}
-        seconds: {type: integer, description: how long the part was down (a wifi_fault is told after the Wi-Fi came back)}
+        seconds: {type: integer, description: how long the part was down (a wifi_fault or server_fault is told after it came back)}
     Health:
       type: object
       required: [uptime_s, gas_ok, camera_ok]
