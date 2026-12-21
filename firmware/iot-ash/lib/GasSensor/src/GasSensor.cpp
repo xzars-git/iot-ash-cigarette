@@ -6,10 +6,10 @@ namespace {
 constexpr unsigned long SAMPLE_MS = 50;      // one reading every 50 ms
 constexpr float SMOOTHING = 0.1f;            // each reading moves the average 10 % of the way: about half a second of memory
 constexpr float BASELINE_FOLLOW = 0.0002f;   // per reading, while there is no gas: a time constant of about 4 minutes
-// For ppm(). The module's AO goes through the 10 k + 20 k divider (x 2/3), and the ADC full scale (4095) is about 3.1 V (11 dB). The sensor
+// For ppm(). Here AO goes straight to the pin (a divider would make it x 2/3), and the ADC full scale (4095) is about 3.1 V (11 dB). The sensor
 // is powered from 5 V. The load resistor cancels out when the reading is compared with clean air, so it is not needed here.
 constexpr float ADC_FULL_SCALE_V = 3.1f;
-constexpr float DIVIDER_GAIN = 1.5f;   // AO volts = pin volts x (10 k + 20 k) / 20 k
+constexpr float DIVIDER_GAIN = 1.0f;   // AO volts = pin volts x this. 1.0 = AO wired straight to the pin (no divider); 1.5 with the 10 k + 20 k divider
 constexpr float SUPPLY_V = 5.0f;
 constexpr float CLEAN_AIR_PPM = 400.0f;   // what clean air counts as on the CO2 curve
 constexpr float CURVE_EXPONENT = -2.769f;   // ppm = a * (Rs / R0) ^ -2.769, the usual MQ-135 CO2 fit from the datasheet graph
