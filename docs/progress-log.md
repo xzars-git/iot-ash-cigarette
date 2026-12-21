@@ -1195,3 +1195,20 @@ this file is the diary of how it really went.
   `apply_message`), the firmware compiles and links. **Not run on the board.**
 - **Limits:** no "it works again" alert yet (a fault is told when it starts, or when an outage ends); a gas sensor wire left floating can read a
   believable number; the board cannot tell the server about a Wi-Fi or power loss while it lasts, so the server's own offline alert is what covers it.
+
+## 2026-12-21 · A Sensor node menu in the web app (with a demo), and a script to start the server on the network
+
+- **Plan (owner):** "how do I start the server and the web app for monitoring?", then "make this function a new menu in the web app, for the demo".
+- **Actual, web:** a new page **Sensor node** (menu after Insights): a virtual copy of the board's RGB LED drawn with CSS animations (all fine: white, yellow, blue,
+  purple one colour a second; a broken part: its colour blinking fast; gas alarm: red blinking; offline: grey), a sentence for what it shows, the last status
+  report and the parts, the gas readings of the last 24 hours as bars (the highest one marked), the node's alerts, and the gas replays, moved here from
+  Records (Records is jobs and alerts again). The LED state is worked out from the server's data (`state/node.ts`: offline over alarm over fault; a reading
+  counts as an alarm only if it is under 30 s old, because a quiet board reports once an hour). In `?demo` there is no board: a made-up node with five buttons
+  (all fine, camera not working, gas sensor not working, gas alarm, offline) and a sample replay drawn in the browser (someone walks up, smoke rises).
+- **Actual, server:** `server/run-lan.ps1 -Token "..."`: starts the server on the network with the token, prints the web address and the PC's address for the board.
+  Tested: it listens on 0.0.0.0:8000, answers 401 without the token and 200 with it, and serves the web page.
+- **Result:** 87 web tests (9 new), type check and build pass. Checked in the browser pane with `?demo`: the five states change the LED class and the sentence; the
+  keyframes were checked by stepping the animation clock (0 s white, 1 s yellow, 2 s blue, 3 s purple; the blink flips at 0.12 s), because the pane draws no frames
+  and has reduce-motion on, which the page respects (a still colour). The sample replay loads, plays and jumps to the alarm. **Not checked with a real board.**
+- **Limits:** the page shows one node (the first that has reported); the gas alarm limit (400) is a copy of the firmware's `GAS_ON_ABOVE` in `state/node.ts`: change both;
+  Wi-Fi and server faults cannot be told apart on the page (the server only knows the board went silent), so they show as offline.

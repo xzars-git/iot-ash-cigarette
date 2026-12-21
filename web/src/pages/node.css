@@ -1,0 +1,37 @@
+/* The Sensor node page (pages/SensorNode.tsx): the same sheet as Records and Insights, plus the virtual LED. The .source switch and the
+   .records-sub headings come from insights.css / styles.css. */
+
+.node-page { max-width: 1120px; margin: 0 auto; padding: 48px var(--gutter) 64px; }
+.node-page .source { flex-wrap: wrap; }
+.node-page section { margin-top: 36px; }
+.node-page .note { color: var(--muted); font-size: 14.5px; margin-top: 10px; }
+.node-page .check-headline.good { color: var(--ok); }
+.node-page .check-headline.bad { color: var(--bad); }
+
+.node-status { display: flex; align-items: center; gap: 24px; }
+
+/* The virtual LED. Colours match the firmware's (include/settings.h): camera white, gas sensor yellow, Wi-Fi blue, server purple,
+   alarm red. The still background is what shows when animations are off (reduce motion): one colour for the state. */
+.node-led {
+  --white: #f4f4f1; --yellow: #f2b705; --blue: #2f6fe4; --purple: #8a3fd1; --red: #e5252a; --off: #c9c9c2;
+  flex: none; width: 72px; height: 72px; border-radius: 50%; background: var(--off);
+  border: 2px solid var(--line-strong); box-shadow: 0 0 0 6px var(--paper-deep);
+}
+/* all fine: one solid colour a second, in the board's order */
+.node-led.ok { background: var(--white); animation: led-cycle 4s steps(1) infinite; }
+@keyframes led-cycle { 0% { background: var(--white); } 25% { background: var(--yellow); } 50% { background: var(--blue); } 75% { background: var(--purple); } }
+/* a broken part, or the gas alarm: that colour, blinking fast (the board blinks at 120 ms) */
+.node-led.alarm { background: var(--red); animation: led-blink 0.24s steps(1) infinite; }
+.node-led.fault-camera { background: var(--white); animation: led-blink 0.24s steps(1) infinite; }
+.node-led.fault-sensor { background: var(--yellow); animation: led-blink 0.24s steps(1) infinite; }
+/* two broken parts take turns, one colour a second, each blinking */
+.node-led.fault-both { background: var(--white); animation: led-blink 0.24s steps(1) infinite, led-both 2s steps(1) infinite; }
+@keyframes led-both { 0% { background: var(--white); } 50% { background: var(--yellow); } }
+@keyframes led-blink { 50% { opacity: 0.12; } }
+.node-led.offline { background: var(--off); }
+
+@media (max-width: 960px) {
+  .node-page { padding-top: 32px; }
+  .node-status { align-items: flex-start; gap: 16px; }
+  .node-led { width: 56px; height: 56px; }
+}

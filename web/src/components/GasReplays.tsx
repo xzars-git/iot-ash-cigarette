@@ -1,17 +1,17 @@
 /**
- * The "Gas replays" list on Records: each clip a sensor node recorded when its gas sensor triggered, newest first, with a Watch
- * button that opens the player under it. One clip is open at a time, so only one set of decoded pictures is in memory.
+ * The "Gas replays" list: each clip a sensor node recorded when its gas sensor triggered, newest first, with a Watch button that
+ * opens the player under it. One clip is open at a time, so only one set of decoded pictures is in memory. The clips are given
+ * by the page (the server's, or the made-up one in ?demo, with `load` to draw its pictures).
  *
- * Data flow: api/useClips (descriptions) ──▶ this list ──Watch──▶ components/ClipPlayer (downloads and plays one clip)
+ * Data flow: pages/SensorNode (clips from api/useClips, or demo/node) ──▶ this list ──Watch──▶ components/ClipPlayer
  */
 import { useState } from "react";
-import { useClips } from "../api/useClips";
+import type { Clip } from "../api/types";
 import { clipTitle } from "../state/clip";
 import { ClipPlayer } from "./ClipPlayer";
 import "./replays.css";
 
-export function GasReplays({ refreshKey }: { refreshKey: unknown }) {
-  const clips = useClips(refreshKey);
+export function GasReplays({ clips, load }: { clips: Clip[]; load?: (clip: Clip) => Promise<ImageBitmap[]> }) {
   const [openId, setOpenId] = useState<number | null>(null);
 
   if (clips.length === 0) {
@@ -23,14 +23,14 @@ export function GasReplays({ refreshKey }: { refreshKey: unknown }) {
         <li key={clip.id}>
           <div className="clip-row">
             <div>
-              <h3>Gas alarm #{clip.id}</h3>
+              <h4>Gas alarm #{clip.id}</h4>
               <p>{clipTitle(clip)}</p>
             </div>
             <button className="button" aria-expanded={openId === clip.id} onClick={() => setOpenId(openId === clip.id ? null : clip.id)}>
               {openId === clip.id ? "Close" : "Watch"}
             </button>
           </div>
-          {openId === clip.id && <ClipPlayer clip={clip} />}
+          {openId === clip.id && <ClipPlayer clip={clip} load={load} />}
         </li>
       ))}
     </ol>

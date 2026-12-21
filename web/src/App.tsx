@@ -13,8 +13,9 @@ import { Records } from "./pages/Records";
 const Live = lazy(() => import("./pages/Live"));
 const System = lazy(() => import("./pages/System"));
 const Deck = lazy(() => import("./pages/Deck"));
+const SensorNode = lazy(() => import("./pages/SensorNode"));
 
-const PAGES = { live: "Live", insights: "Insights", records: "Records", system: "How it works", deck: "Deck" } as const;
+const PAGES = { live: "Live", insights: "Insights", node: "Sensor node", records: "Records", system: "How it works", deck: "Deck" } as const;
 type Page = keyof typeof PAGES;
 
 const pageFromHash = (): Page => {
@@ -51,6 +52,7 @@ export function App() {
           {page === "live" && <Live state={state} refresh={() => void refresh()} />}
           {page === "system" && <System state={state} />}
           {page === "insights" && <Insights state={state} />}
+          {page === "node" && <SensorNode state={state} />}
           {page === "records" && <Records state={state} />}
           {page === "deck" && <Deck />}
         </Suspense>

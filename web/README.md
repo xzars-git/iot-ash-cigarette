@@ -11,6 +11,7 @@ Four pages (installable on a phone, see [On a phone](#on-a-phone-installable-app
   sensors. Beside it: what is happening, one action that follows the state (Clean now or Stop), the robot in
   three numbers, and the steps.
 - **How it works**: the whole system as a 3D world; click a part to zoom in and read what it does, live.
+- **Sensor node**: the gas-sensor board (firmware/iot-ash) in one place: a virtual copy of its RGB LED (all fine = white, yellow, blue, purple one colour a second; a broken part = its colour blinking; gas alarm = red blinking), when it last reported and how each part is, its gas readings for the last 24 hours, its alerts, and the 5 second replays of each gas alarm. `?demo` shows a made-up node with buttons that flip it between states, and a sample replay.
 - **Insights**: the history as answers: how many jobs finished, how much ash was cleaned each day, time per sweep, battery per job, and the air by hour of the day. Pick the real robot, the simulation or both. `?demo` shows made-up numbers.
 - **Records**: every job with its before picture and what it cleaned, then the alerts.
 - **Deck**: the project as an interview presentation, one build decision per slide (what, over what, why,

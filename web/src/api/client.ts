@@ -60,6 +60,9 @@ export const getTelemetry = (robot: string, since: number) =>
 /** The history as numbers. `tz` is this browser's offset from UTC in seconds, so days and hours match the viewer's clock. */
 export const getInsights = (source: InsightsSource, days: number) =>
   call<Insights>("GET", `/api/insights?source=${source}&days=${days}&tz=${-new Date().getTimezoneOffset() * 60}`);
+/** A sensor node's readings since `since` (unix seconds), oldest first, up to 1000: the series for its 24 hour chart. */
+export const getNodeReadings = (node: string, since: number) =>
+  call<{ rows: TelemetryRow[] }>("GET", `/api/telemetry?robot=${encodeURIComponent(node)}&since=${since}&limit=1000`).then((r) => r.rows);
 /** Start a job. `trigger` is stored with it: the phone passes "phone" after a photo check. */
 export const cleanNow = (trigger: "manual" | "phone" = "manual") =>
   call<{ accepted: boolean }>("POST", `/api/jobs?trigger=${trigger}`);

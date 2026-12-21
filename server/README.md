@@ -33,6 +33,21 @@ Settings are `ASH_*` environment variables (see [ashserver/config.py](ashserver/
 `$env:ASH_API_TOKEN = 'something-long'` before starting, then send `Authorization: Bearer something-long`.
 Keep `ASH_HTTP_HOST` at 127.0.0.1 until the token is set. The database is `server/data/ashserver.db` (git-ignored).
 
+## Run on the network: for the ESP32 sensor node and the web monitor
+
+By default the server listens only on `localhost`. For the sensor board (firmware/iot-ash) and your phone it must listen on the network.
+`run-lan.ps1` does it with the right settings (the shared package on the Python path, `ASH_HTTP_HOST=0.0.0.0`, the token):
+
+```text
+cd server
+.\run-lan.ps1 -Token "choose-a-long-secret"
+```
+
+It prints the web address (`http://localhost:8000/?token=...`, open it once: the browser remembers the token) and the PC's address for the
+board's `MQTT_HOST`. Put the same token in the firmware's `include/config.h` (`API_TOKEN`). You also need Mosquitto running with a
+`listener 1883` and `allow_anonymous true` line, and the Windows firewall open for ports 1883 and 8000 on private networks.
+Stop the server with Ctrl+C. Build the web app once first: `cd web; npm run build`.
+
 ## Web app
 
 Build it once (`cd web`, `npm ci`, `npm run build`, see [web/README.md](../web/README.md)); then the server

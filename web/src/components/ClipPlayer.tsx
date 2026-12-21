@@ -21,7 +21,8 @@ async function loadFrames(clipId: number): Promise<ImageBitmap[]> {
   return decoded.filter((frame): frame is ImageBitmap => frame !== null);
 }
 
-export function ClipPlayer({ clip }: { clip: Clip }) {
+/** `load` gives the pictures instead of the server (the made-up clip in ?demo draws its own). */
+export function ClipPlayer({ clip, load }: { clip: Clip; load?: (clip: Clip) => Promise<ImageBitmap[]> }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [frames, setFrames] = useState<ImageBitmap[] | null>(null);
   const [error, setError] = useState("");
@@ -35,7 +36,7 @@ export function ClipPlayer({ clip }: { clip: Clip }) {
     setError("");
     setIndex(0);
     setPlaying(true);
-    loadFrames(clip.id)
+    (load ? load(clip) : loadFrames(clip.id))
       .then((next) => {
         loaded = next;
         if (!current) return;
@@ -47,7 +48,7 @@ export function ClipPlayer({ clip }: { clip: Clip }) {
       current = false;
       loaded.forEach((frame) => frame.close());
     };
-  }, [clip.id]);
+  }, [clip.id, load]);
 
   useEffect(() => {
     if (!frames || !playing) return;
