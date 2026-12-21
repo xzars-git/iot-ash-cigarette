@@ -12,6 +12,34 @@ shows a red error, copy it to me.
 | `src/main.cpp` | the program (the comment at the top says what it teaches) |
 | `src/config.example.h` | copy it to `config.h` and put your Wi-Fi in it |
 
+## What the folders of a PlatformIO project are
+
+This is the standard layout PlatformIO creates. The full list of `platformio.ini` options is at
+https://docs.platformio.org/page/projectconf.html (the link is also in the comment of a new `platformio.ini`).
+
+| Folder or file | What it is | In git? |
+|---|---|---|
+| `platformio.ini` | **The project's settings**: the board, the platform (`espressif32`), the framework (`arduino`), build flags, libraries (`lib_deps`), the monitor speed. Each `[env:name]` is one way to build; the blue bar's "Default (...)" picks one. | yes |
+| `src/` | **Your code.** Every `.cpp` here is compiled. `main.cpp` holds `setup()` (runs once) and `loop()` (runs forever). Our `config.h` (the Wi-Fi password) lives here too. | yes, except `config.h` |
+| `include/` | Header files (`.h`) shared by the whole project. Empty for now: our small headers sit next to `main.cpp`. | yes |
+| `lib/` | Your own libraries, one subfolder each (`lib/Name/src/Name.cpp`). PlatformIO compiles them by itself. Empty for now. | yes |
+| `test/` | Unit tests you run with `pio test`. Empty for now. | yes |
+| `.pio/` | **Generated.** The build output (`firmware.bin`) and the libraries PlatformIO downloaded for `lib_deps`. Safe to delete: the next Build makes it again. | no |
+| `.vscode/` | Generated VS Code settings for this project (the C++ include paths, the recommended extension). | no (mostly) |
+| `.gitignore` | Tells git to skip `.pio/` and similar. | yes |
+
+What happens when you press the buttons in the blue bar:
+
+```text
+Build   platformio.ini ──▶ downloads the platform, toolchain and lib_deps (first time only, into C:\Users\<you>\.platformio)
+                       ──▶ compiles src/ + lib/ ──▶ .pio/build/<env>/firmware.bin
+Upload  firmware.bin ──▶ the board, over the USB-to-serial port (esptool)
+Monitor the board's Serial output ──▶ the terminal in VS Code, at monitor_speed
+```
+
+The toolchains and platforms are stored once in `C:\Users\<you>\.platformio` and shared by all your projects; only each
+project's libraries and build output live in its own `.pio/`.
+
 ## Wiring (read this before you power the board)
 
 **"A18" is the wrong pin.** In Arduino code `A18` means **GPIO19**. That pin has two problems:
