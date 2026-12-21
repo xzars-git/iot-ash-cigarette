@@ -1087,3 +1087,19 @@ this file is the diary of how it really went.
   `online` message stays: it pins the exact strings any robot firmware must send.
 - **Next:** the owner moves the wire, builds, and reports the monitor lines (baseline, and the `above` column while smoke or an
   alcohol swab is near). Then the same Wi-Fi code gets the MQTT `online` message and the robot's motors, step by step.
+
+## 2026-12-21 · `iot-ash` split into modules: `lib/` parts, `include/` project settings, a short `main.cpp`
+
+- **Plan (owner):** "keep it simple first so it is easy to read and understand; do not put all code into main.cpp; use the
+  `include` and `lib` folders for what they are for", then "make a modular architecture".
+- **Actual:** `main.cpp` is about 60 lines and only connects the parts. Three independent modules in `lib/`:
+  `GasSensor` (reads and smooths the MQ-135, two thresholds, a warm-up), `StatusLed` (on, off, blinking, no `delay()`),
+  `WifiConnection` (joins and reports). `include/` holds the project's own `pins.h` (with a build-time ADC1 check),
+  `settings.h` (the numbers to tune) and `config.example.h` (the Wi-Fi secret moved there from `src/`). A module in `lib/` never
+  includes another module or `include/`: it takes its pin and numbers in its constructor, so the robot project can reuse it. Simplified on
+  purpose: the web page and the automatic baseline from the first version are gone (fixed thresholds tuned by hand first); both
+  are named as next steps in the README.
+- **Result:** compiles and links with PlatformIO 6.2.0 for the ESP32-S3 (`SUCCESS`, flash 14.5 %), in a scratch copy with a dummy
+  `config.h`. I found the PlatformIO install on this PC (`~/.platformio`) only after the first version was written, so the
+  earlier "not compiled" notes for `firmware/*` no longer apply to this project. **Not run on a board.**
+- **Next:** the owner moves the sensor wire to GPIO1 (with the divider), copies `config.h`, uploads, and reports the clean-air number.
