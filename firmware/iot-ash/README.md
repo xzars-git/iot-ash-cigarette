@@ -77,9 +77,16 @@ Leave the module's DO pin unconnected (it is a 5 V on/off output). The program r
 ## Run it
 
 1. Copy `include/config.example.h` to `include/config.h`. Put in your Wi-Fi name and password (a 2.4 GHz router).
-2. **Build** (the check mark), **Upload** (the arrow), **Monitor** (the plug). Use the UART USB port: the monitor shows text only through it.
-3. The LED stays **on** for 60 seconds while the sensor warms up. Keep the sensor in clean air. Then the LED goes **off**.
-4. The monitor prints one line a second:
+2. Plug the board in with the **native USB port** (the one wired straight to the chip). In PlatformIO Home, **Devices**, a port such as
+   `COM3` appears with `VID:PID=303A:...` (303A is Espressif's number). The monitor text goes over this same port.
+3. **Build** (the check mark), **Upload** (the arrow), **Monitor** (the plug).
+   **If the upload says "Failed to connect to ESP32-S3: No serial data received"**, the chip is running a program that does not
+   listen for the upload. Put it into download mode by hand: hold **BOOT**, press and release **EN/RST** while holding it, then release
+   **BOOT**. Click **Refresh** in Devices (the port may change, for example to `COM4`), upload again, and press **EN/RST** once
+   when it finishes. After this first upload, the next uploads usually work by themselves.
+   If you use the other USB-C port (the one with the USB-to-serial chip), delete the `build_flags` line in `platformio.ini`.
+4. The LED stays **on** for 60 seconds while the sensor warms up. Keep the sensor in clean air. Then the LED goes **off**.
+5. The monitor prints one line a second:
 
 ```text
 Wi-Fi: connecting to "your-wifi-name"...
@@ -90,7 +97,7 @@ gas  805  clean
 gas 1650  GAS
 ```
 
-5. Bring a smoke source or an alcohol swab near the sensor (do not touch it). The number rises, and the LED **blinks fast**.
+6. Bring a smoke source or an alcohol swab near the sensor (do not touch it). The number rises, and the LED **blinks fast**.
    Move it away: the number falls slowly and the LED goes off.
 
 ## Tune it (in `include/settings.h`)
