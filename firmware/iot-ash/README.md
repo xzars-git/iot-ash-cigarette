@@ -1,6 +1,6 @@
 # MQ-135 gas sensor + Wi-Fi + LED (ESP32-S3)
 
-A learning project, kept simple: read a gas sensor, join the Wi-Fi, blink the board's RGB LED **red** while the reading is above 400 (gas or smoke in the air), send the readings to the server on your PC, and when the gas alarm goes off, send a 5 second video of what the camera saw around it.
+A learning project, kept simple: read a gas sensor, join the Wi-Fi, blink the board's RGB LED **red** while the reading is well above clean air (gas or smoke in the air), send the readings to the server on your PC, and when the gas alarm goes off, send a 5 second video of what the camera saw around it.
 
 **Status:** it compiles and links with PlatformIO (checked on the PC that wrote it: `SUCCESS`, 14.5 % of the flash). It has **not
 been run on a board yet**.
@@ -13,7 +13,7 @@ src/main.cpp           the story: "warming up → blue, clean → off, gas → p
    ├── lib/GasSensor        reads the MQ-135, smooths it, answers "gas" or "no gas"       ┐ independent parts:
    ├── lib/StatusLed        the RGB LED: a colour, off or blinking                         │ none includes another,
    ├── lib/StatusDisplay    what the LED shows for the state of the whole board                │
-   ├── lib/NodeReporter     when to tell the server what: alarms at once, a status every hour  │
+   ├── lib/NodeReporter     when to tell the server what: changes at once, a status every 30 s  │
    ├── lib/WifiConnection   joins the Wi-Fi and reports what happens                       │ none includes include/
    ├── lib/ServerLink       sends the readings to the server on your PC (MQTT)                  │
    ├── lib/CameraSource     the camera: newest JPEG picture                                     │
@@ -27,7 +27,7 @@ src/main.cpp           the story: "warming up → blue, clean → off, gas → p
 The rules that keep it modular:
 
 1. **A module in `lib/` never includes anything from `include/`.** It receives its pin and its numbers through its constructor
-   (`GasSensor gas(GAS_PIN, GAS_ON_ABOVE, ...);`). A module may use another module that is handed to it (`ClipRecorder` takes a
+   (`GasSensor gas(GAS_PIN, GAS_RISE_ON, ...);`). A module may use another module that is handed to it (`ClipRecorder` takes a
    `CameraSource`), but only by reference. So you can copy a `lib/` folder into the robot project and it works unchanged.
 2. **`include/` holds what belongs to this one project:** the wiring, the tuning numbers, the secrets.
 3. **`main.cpp` only connects the parts.** The hardware calls (`analogRead`, `digitalWrite`, `WiFi.begin`) appear only in `lib/`.
@@ -91,25 +91,25 @@ Leave the module's DO pin unconnected (it is a 5 V on/off output). The program r
    **BOOT**. Click **Refresh** in Devices (the port may change, for example to `COM4`), upload again, and press **EN/RST** once
    when it finishes. After this first upload, the next uploads usually work by themselves.
    If you use the other USB-C port (the one with the USB-to-serial chip), delete the `build_flags` line in `platformio.ini`.
-4. At power-up the RGB LED shows a **colour test**: red, green, blue, pink, half a second each. If you see them, the LED pin is right and the
+4. At power-up the RGB LED shows a **colour test**: white, yellow, blue, purple, red, half a second each. If you see them, the LED pin is right and the
    colours are right. If "red" looks green or blue, the LED uses another colour order. If nothing lights, try `LED_PIN` 38 in `include/pins.h`.
    **The board has several small LEDs: only the one marked `48` is the RGB LED.** The single-colour ones (`ON`, `TX`, `RX`, `IO2`)
-   cannot show pink.
-5. Then the RGB LED stays **dim blue** for 60 seconds while the sensor warms up. Keep the sensor in clean air. Then it goes **off**.
+   cannot show colours.
+5. Then the LED starts the colour cycle (white, yellow, blue, purple). For the first 70 seconds the sensor warms up (60 s) and measures clean air (10 s): keep it in clean air.
    If it never lights, your board's RGB LED may be on GPIO38 instead of GPIO48: change `LED_PIN` in `include/pins.h`.
 6. The monitor prints one line a second:
 
 ```text
 Wi-Fi: connecting to "your-wifi-name"...
-Warming up the sensor for 60 s. The LED stays blue until it is ready.
+Warming up the sensor for 60 s.
 Wi-Fi: connected, ip 192.168.1.37, signal -52 dBm
-gas  812  warming up
-gas  805  clean
-gas  452  GAS
+gas  812 (clean air    0, rise   +0)  warming up          camera ok    sensor ok    wifi ok    server ok
+gas  805 (clean air  808, rise   -3)  clean               camera ok    sensor ok    wifi ok    server ok
+gas  845 (clean air  808, rise  +37)  GAS                 camera ok    sensor ok    wifi ok    server ok
 ```
 
-7. Bring a smoke source or an alcohol swab near the sensor (do not touch it). The number rises above 400, and the LED **blinks red**.
-   Move it away: when the number falls below 300 the LED goes off.
+7. Bring a smoke source or an alcohol swab near the sensor (do not touch it). The rise goes above `GAS_RISE_ON` (25 for testing), and the LED **blinks red**.
+   Move it away: when the rise falls back below `GAS_RISE_OFF` the LED goes off.
 
 ## Send the data to the server on your PC
 
@@ -159,7 +159,7 @@ One RGB LED shows the state of the whole board, so you can read it from across t
 | **blue blinking fast** | the **Wi-Fi** is not connected |
 | **purple blinking fast** | the **server** cannot be reached (Mosquitto off, wrong address, firewall) |
 | two or more colours blinking in turn | those parts are all broken, one colour per second |
-| **red blinking fast** | **gas alarm**: the reading is above `GAS_ON_ABOVE`. It overrides everything else. The colour tells it from a fault. |
+| **red blinking fast** | **gas alarm**: the reading is `GAS_RISE_ON` counts above clean air. It overrides everything else. The colour tells it from a fault. |
 
 A broken part and the gas alarm blink at the same fast speed (120 ms): the **colour** tells them apart (red = gas). The colours and speeds are in `include/settings.h`.
 At power-up the LED shows each colour once (half a second each) as a self-test: if you see them, the LED pin and the colours are right.
@@ -167,22 +167,24 @@ The serial monitor prints the same states once a second: `gas  412  clean  camer
 
 ## What is sent to the server, and when
 
+The rule: **a change is sent at once; in between, only a routine report every 30 seconds.** That keeps the traffic small and the web page real-time.
 The server stamps every message with the time it arrives (the board has no clock), so each reading, status and alarm has a time when you open it.
 
 | When | What is sent |
 |---|---|
-| **the gas alarm starts** | an `alarm` message **at once**: the server makes an alert ("Gas detected by ... (reading 520)") that shows on Records and live on the web page |
-| **any part stops working** (camera, gas sensor) | an `alarm` message at once, which the server turns into an **alert** ("the camera is not working", "the gas sensor gives no believable reading"), and a new status |
+| **a change**: the gas alarm goes on or off, a part (camera, gas sensor) breaks or works again | **at once**: a reading and a status (with the alarm flag). When something breaks or the alarm goes on, also an `alarm` message, which the server turns into an **alert**. The web page shows all of it live. |
 | the Wi-Fi comes back | an `alarm` message "the Wi-Fi was down for N s" (it could not be told while it was down; outages under 5 s are ignored) |
 | the link to the server comes back (the Wi-Fi was fine) | an `alarm` message "the link to the server was down for N s" |
 | **the board goes silent** (power, Wi-Fi or the link lost) | the **server itself** raises an alert "... went offline" when the broker announces it (the board's "last will", within about 15 seconds) |
-| the link to the server comes up | a first reading and status at once, so the web page is never empty |
-| a gas alarm or a broken part | a reading every 2 seconds, so the graph shows the event |
-| **everything quiet** | **one reading and one status per hour** (`REPORT_QUIET_MS`) |
-| the alarm and a camera that works | the 5 second replay (below) |
+| the link to the server comes up | a first reading and status right away, so the web page is never empty |
+| nothing changes | **one reading and one status every 30 seconds** (`REPORT_QUIET_MS`) |
+| during a gas alarm | a reading every 5 seconds (`REPORT_ALARM_MS`), so the graph follows the event |
+| a gas alarm and a working camera | the 5 second replay (below) |
 
-An alarm that cannot be sent because the server link is down is kept and sent as soon as it is up. The status (`health`) says: gas sensor ok,
-camera ok, Wi-Fi strength, and how long the board has been running. Records shows it under **Sensor nodes**.
+How fast "at once" is: the board waits 3 seconds (`GAS_FAULT_HOLD_MS`) before it calls the gas sensor broken, and 5 seconds without a picture before it calls the camera broken,
+so that noise cannot cause false alarms. After that the message goes out in the same instant, and the web page updates within a fraction of a second.
+An alarm that cannot be sent because the server link is down is kept and sent as soon as it is up. The status says: gas sensor ok, camera ok,
+gas alarm on or off, Wi-Fi strength, and how long the board has been running. The **Sensor node** page shows it.
 
 ## Gas replay: who was there when the alarm went off?
 
@@ -216,13 +218,32 @@ camera ──▶ ClipRecorder (ring of 50 pictures in PSRAM, 10 per second) ─�
 
 ## Tune it (in `include/settings.h`)
 
-1. `GAS_ON_ABOVE` is 400: above it the LED blinks red. `GAS_OFF_BELOW` is 300: below it the LED goes off. The gap between them
-   (hysteresis) stops the LED from flickering when the number sits near 400.
-2. Watch the monitor in clean air. If the number often goes above 400 with no gas, raise both numbers (for example 600 and 500).
-   The MQ-135 also reacts to your breath, to humidity and to a heater that is still settling, so breathe away from it when you test.
-3. `COLOR_GAS` is the pink: `{red, green, blue}`, 0 to 255 each. More green makes it whiter, more blue makes it purple.
-   `COLOR_WARMING_UP` is the blue. `BLINK_MS` is the blink speed.
-4. `WARM_UP_MS` is 60 s to try it quickly. The datasheet wants minutes to hours of heating before the numbers are stable.
+The gas alarm works on the **rise above clean air**. After the warm-up (60 s) the board measures clean air for 10 seconds (keep the sensor away from smoke and breath),
+and calls that the baseline. The monitor shows it: `gas  412 (clean air  380, rise  +32)  clean`.
+
+1. `GAS_RISE_ON` is **25** now, which is very sensitive, for testing: breathing on the sensor, an alcohol swab or a little smoke makes the LED blink red.
+   For real use take **100 or more**, so humidity or a draught does not trigger it. `GAS_RISE_OFF` (12) is lower on purpose: the alarm goes off only when the
+   reading is back within 12 of clean air (hysteresis), so the LED does not flicker.
+2. While there is no gas, the baseline follows the reading very slowly (about 4 minutes), so slow drift as the sensor settles is not an alarm.
+3. The MQ-135 also reacts to your breath, to humidity and to a heater that is still settling, so breathe away from it while it measures clean air.
+4. `GAS_VALID_MIN` (20) and `GAS_VALID_MAX` (4000) say what a working sensor reads. Outside that range for 3 seconds, the board calls the sensor **not working**.
+5. `COLOR_ALARM` and the other colours are `{red, green, blue}`, 0 to 255 each. `WARM_UP_MS` is 60 s to try it quickly: the datasheet wants minutes to hours of heating.
+
+## If the gas reading is 0 (or the LED blinks yellow)
+
+A reading of **0 all the time** (with an occasional 2 or 15) means the ADC pin sees **0 volts**: the sensor's signal is not reaching GPIO1. Yellow blinking is the board
+telling you exactly that ("sensor DOWN" in the monitor). The usual causes, in this order:
+
+1. **The AO wire is not on GPIO1.** On the board, GPIO1 is the pin printed `1`, the **third** pin on the right-hand header (below `TX` and `RX`). `TX` and `RX` are different pins. (`A18` is GPIO19: wrong.)
+2. **The divider has no signal.** With AO unconnected, the 20 k resistor to GND pulls GPIO1 to exactly 0 V: that is the 0 you see. Check that AO goes into the 10 k resistor, and the other end of that resistor
+   is in the **same breadboard row** as the wire to GPIO1 and the first 10 k of the 20 k pair.
+3. **The sensor has no power.** `VCC` to the board's `5V` pin, `GND` to `GND`. The module's red power light should be on. MQ sensors also need a few minutes of heating before AO rises.
+4. **A wire that looks connected is not.** Jumper wires on a breadboard fail often: push each one in firmly, or try another wire.
+
+Two quick tests with the multimeter (board powered):
+- Measure between the module's **AO** and **GND**. Clean air gives about 0.3 to 2 V. If AO is 0.0 V, the module itself gives nothing: power, or it needs more heating time.
+- Measure between **GPIO1** and **GND**. It should be about 2/3 of the AO voltage. If AO has a voltage but GPIO1 has none, the fault is in the divider or the wire.
+- To test the pin itself: touch a jumper from GPIO1 to the **3V3** pin for a second (3.3 V is safe on this pin). The monitor should jump to about 4000 or more.
 
 ## Limits, and what comes next
 

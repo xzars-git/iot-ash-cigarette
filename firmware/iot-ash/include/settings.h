@@ -1,17 +1,21 @@
 /**
  * The numbers you tune for THIS project. Change them here, upload, and watch the serial monitor.
- * The gas thresholds are in ADC counts (0 to 4095): read what the monitor prints in clean air, then choose them.
+ * The gas numbers are in ADC counts (0 to 4095).
  */
 #pragma once
 
 #include <StatusLed.h>   // for the Rgb colour type
 
 // ---- the gas sensor ----
-constexpr unsigned long WARM_UP_MS = 60000;   // the sensor's heater needs time before its readings settle (the datasheet says far longer)
-constexpr int GAS_ON_ABOVE = 400;             // the reading goes above this: gas alarm (red, blinking fast)
-constexpr int GAS_OFF_BELOW = 300;            // the reading falls below this: alarm over. Lower than GAS_ON_ABOVE on purpose, so the LED does not flicker
-constexpr int GAS_VALID_MIN = 20;             // a reading below this (a wire to ground, no sensor) or above GAS_VALID_MAX (a short)
-constexpr int GAS_VALID_MAX = 4000;           // counts as "the gas sensor is not working"
+// The alarm works on the RISE above clean air, which the board measures itself after the warm-up (so it works in any room, on any day).
+constexpr unsigned long WARM_UP_MS = 60000;       // the sensor's heater needs time before its readings settle (the datasheet says far longer)
+constexpr unsigned long GAS_BASELINE_MS = 10000;  // then this long of clean air is measured: keep the sensor in clean air meanwhile
+constexpr int GAS_RISE_ON = 25;    // SENSITIVE, FOR TESTING: the alarm goes on when the reading is this far above clean air. Breathing on the
+                                   // sensor does it. For real use take 100 or more, so that a little humidity or a draught does not trigger it.
+constexpr int GAS_RISE_OFF = 12;   // the alarm goes off when the reading is back within this of clean air (lower than GAS_RISE_ON on purpose)
+constexpr int GAS_VALID_MIN = 20;  // a reading below this (the sensor unplugged or unpowered) or above GAS_VALID_MAX (a short)
+constexpr int GAS_VALID_MAX = 4000;   // counts as "the gas sensor is not working"
+constexpr unsigned long GAS_FAULT_HOLD_MS = 3000;   // ... once it stays that way this long (and the same time back inside to be working again)
 
 // ---- what the LED shows ----
 // All fine: a SOLID colour per part, one second each, in this order: camera, gas sensor, Wi-Fi, server, then again.
@@ -28,8 +32,9 @@ constexpr Rgb COLOR_ALARM = {130, 0, 0};         // red
 // Colours are red, green, blue, 0 to 255 each. The LED is very bright, so these are dim. Tune them by eye.
 
 // ---- what is sent to the server ----
-constexpr unsigned long REPORT_QUIET_MS = 3600000;   // all quiet: one reading and one status per hour
-constexpr unsigned long REPORT_ACTIVE_MS = 2000;     // during a gas alarm or a broken part: a reading this often
+// A CHANGE (the gas alarm on or off, a part breaking or working again) is sent AT ONCE. These are only the routine intervals in between.
+constexpr unsigned long REPORT_QUIET_MS = 30000;   // routine: one reading and one status every 30 seconds
+constexpr unsigned long REPORT_ALARM_MS = 5000;    // during a gas alarm: a reading this often, so the graph follows the event
 
 // ---- the gas replay: the camera always remembers the last seconds; a gas alarm saves the lead-up and the seconds after it ----
 constexpr int CLIP_FPS = 10;                       // pictures per second in the clip

@@ -9,7 +9,7 @@
  *              {"online":false} for us when the board vanishes, so the web app sees it go away.
  *   telemetry  {"gas_raw":412} (QoS 0) for each reading.
  *   alarm      {"kind":"gas","reading":520} (QoS 1): something the owner should know at once. The server turns it into an alert.
- *   health     {"uptime_s":3600,"gas_ok":true,"camera_ok":true,"wifi_dbm":-52} (QoS 1): the node's status.
+ *   health     {"uptime_s":3600,"gas_ok":true,"camera_ok":true,"gas_alarm":false,"wifi_dbm":-52} (QoS 1): the node's status.
  * The server stamps every message with the time it arrives: the board has no clock of its own.
  *
  * Nothing here waits for long: update() retries a lost connection at most every 2 s. One try that cannot reach the broker
@@ -41,8 +41,8 @@ class ServerLink {
    * → false when not connected (nothing was sent: the caller keeps it and tries again). */
   bool sendAlarm(const char *kind, int reading, int seconds);
 
-  /** Sends the node's status. wifiDbm is the Wi-Fi signal strength. → false when not connected. */
-  bool sendHealth(unsigned long uptimeS, bool gasOk, bool cameraOk, int wifiDbm);
+  /** Sends the node's status. gasAlarm: the board's gas alarm is on. wifiDbm: the Wi-Fi signal strength. → false when not connected. */
+  bool sendHealth(unsigned long uptimeS, bool gasOk, bool cameraOk, bool gasAlarm, int wifiDbm);
 
   /** This board's id as the server sees it, for example "a1b2c3d4e5f6". */
   const String &id() const { return id_; }

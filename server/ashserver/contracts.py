@@ -58,10 +58,11 @@ class Alarm(Payload):
 
 
 class Health(Payload):
-    """A sensor node's status: sent when it starts, when a part's state changes, and once an hour while all is quiet."""
+    """A sensor node's status: sent when it starts, at once when a part's state or the gas alarm changes, and every 30 s otherwise."""
     uptime_s: int
     gas_ok: bool       # the gas sensor gives a believable reading
     camera_ok: bool    # the camera delivers pictures
+    gas_alarm: bool = False   # the gas alarm is on right now: the board decides (its own threshold), the web page only shows it
     wifi_dbm: int | None = None   # the Wi-Fi signal strength
 
 

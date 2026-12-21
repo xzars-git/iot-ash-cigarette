@@ -78,11 +78,11 @@ bool ServerLink::sendAlarm(const char *kind, int reading, int seconds) {
   return client_.publish(alarmTopic_, json + "}", false, 1);   // QoS 1: the broker confirms it arrived
 }
 
-bool ServerLink::sendHealth(unsigned long uptimeS, bool gasOk, bool cameraOk, int wifiDbm) {
+bool ServerLink::sendHealth(unsigned long uptimeS, bool gasOk, bool cameraOk, bool gasAlarm, int wifiDbm) {
   if (!client_.connected()) {
     return false;
   }
   const String json = "{\"uptime_s\":" + String(uptimeS) + ",\"gas_ok\":" + (gasOk ? "true" : "false") +
-                      ",\"camera_ok\":" + (cameraOk ? "true" : "false") + ",\"wifi_dbm\":" + String(wifiDbm) + "}";
+                      ",\"camera_ok\":" + (cameraOk ? "true" : "false") + ",\"gas_alarm\":" + (gasAlarm ? "true" : "false") + ",\"wifi_dbm\":" + String(wifiDbm) + "}";
   return client_.publish(healthTopic_, json, false, 1);
 }

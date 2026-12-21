@@ -1212,3 +1212,32 @@ this file is the diary of how it really went.
   and has reduce-motion on, which the page respects (a still colour). The sample replay loads, plays and jumps to the alarm. **Not checked with a real board.**
 - **Limits:** the page shows one node (the first that has reported); the gas alarm limit (400) is a copy of the firmware's `GAS_ON_ABOVE` in `state/node.ts`: change both;
   Wi-Fi and server faults cannot be told apart on the page (the server only knows the board went silent), so they show as offline.
+
+## 2026-12-21 · First real run of the sensor node: a sensitive, self-calibrating gas alarm; changes sent at once, routine reports every 30 s
+
+- **What the owner saw:** the board connected, and the Sensor node page showed it online. The gas reading was 0 all the time, and the board correctly said "gas sensor not working"
+  (yellow blinking, alert). With a 20 k resistor to GND on GPIO1, an unconnected AO reads exactly 0: the sensor signal is not reaching the pin (checklist in the README).
+  The screen also showed repeated "gas sensor gives no believable reading" alerts and 70 readings in 3 minutes.
+- **Plan (owner):** make the gas trigger much more sensitive for testing; send data every 30 s to be efficient but still real-time, and send a CHANGE (like the sensor dying) at once.
+- **Actual, firmware:** `GasSensor` now measures clean air itself (10 s after the 60 s warm-up) and alarms on a RISE above it (`GAS_RISE_ON` = 25, very sensitive, for testing; `GAS_RISE_OFF` = 12),
+  with the baseline following slow drift (about 4 min), replacing the fixed 400 and 300; "working" has a 3 s hold in both directions, which stops the flapping that caused the repeated alerts.
+  `NodeReporter`: a change (alarm on or off, a part breaking or working) sends a reading and a status at once, an alarm also an alert; otherwise one report every 30 s (5 s during a gas alarm), not 2 s while a part is broken.
+  The status message carries the board's own `gas_alarm` flag.
+- **Actual, server and web:** `Health.gas_alarm` (default false: older firmware still works). The web page no longer keeps its own copy of the threshold: the LED follows `health.gas_alarm`.
+  The page now updates at once: a node's `health` and `online` messages arrive over `/ws` (the server already announced them) and are applied to the status without waiting for the 5 s poll; readings
+  that arrive live are merged into the 24 hour chart; a "Gas now" figure with "N s ago" ticks every second.
+- **Result:** 188 server tests (1 new), 96 web tests (4 new live-news tests, 3 for merging readings, 2 for "ago", the LED tests rewritten), the firmware compiles (flash 17.8 %). **Not run on the board with a working gas sensor.**
+- **Limits:** "at once" means about 3 s for the gas sensor and 5 s for the camera, because the board waits that long before it believes a fault (to avoid false alarms); a clean-air baseline taken while the room is already smoky
+  would be too high; a gas wire left floating can still read a believable number.
+- **Next:** the owner fixes the sensor wiring (README, "If the gas reading is 0"), uploads, and tests with breath, an alcohol swab or smoke.
+
+## 2026-12-21 · Why the page was not real-time: the server had no WebSocket library
+
+- **Finding:** the owner's page was not real-time. The server log said "No supported WebSocket library detected": `/ws` answered 404, the page showed "Connecting"
+  for ever and only refreshed by polling every 5 s. `websockets` is in `requirements.txt` (with a note that the tests cannot catch it missing), but the owner's Python never installed it.
+  Fix for the owner: `pip install websockets` in their own terminal, then restart the server. `run-lan.ps1` now warns when it is missing.
+- **Measured, with the library:** an isolated setup (a second Mosquitto on port 1884, a second server and database, a fake board with its own id, so the owner's running system was not touched) published a
+  "gas sensor broke" status. The page showed the alert 144 ms later and the yellow fault state 145 ms later: the push path works, from the board's message to the screen.
+  (A first attempt used the owner's broker with the server's fixed MQTT client name and briefly knocked the owner's server off it; it reconnected by itself. A second instance must never share the broker.)
+- **Also fixed:** the 24 hour chart ran out of its column with 335 bars, and the route cuts off the NEWEST rows when its limit is reached, so a day at one reading per 30 s (2880) would have hidden the last 16 hours at the old limit of 1000.
+  The fetch asks for up to 10000, and the chart reduces any series to at most 120 bars, each the highest reading of its bucket (so a spike is never averaged away).

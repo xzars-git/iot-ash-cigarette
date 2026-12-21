@@ -43,6 +43,9 @@ cd server
 .\run-lan.ps1 -Token "choose-a-long-secret"
 ```
 
+**Live updates need the `websockets` package** (it is in `requirements.txt`). Without it the web page shows "Connecting" for ever and only refreshes every 5 seconds;
+the script warns about it. Install it once, in your own terminal: `pip install websockets`, then start the script again.
+
 It prints the web address (`http://localhost:8000/?token=...`, open it once: the browser remembers the token) and the PC's address for the
 board's `MQTT_HOST`. Put the same token in the firmware's `include/config.h` (`API_TOKEN`). You also need Mosquitto running with a
 `listener 1883` and `allow_anonymous true` line, and the Windows firewall open for ports 1883 and 8000 on private networks.

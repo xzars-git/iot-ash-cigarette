@@ -33,6 +33,7 @@ export interface NodeHealth {
   uptime_s: number;
   gas_ok: boolean; // the gas sensor gives a believable reading
   camera_ok: boolean; // the camera delivers pictures
+  gas_alarm: boolean; // the board's gas alarm is on right now (the board decides: its own threshold, not a copy here)
   wifi_dbm: number | null;
 }
 

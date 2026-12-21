@@ -18,8 +18,9 @@ void NodeReporter::noticeChanges(const NodeFacts &facts) {
   if (!facts.cameraOk && cameraWasOk_) {
     pending_ |= CAMERA;
   }
-  if (facts.gasOk != gasWasOk_ || facts.cameraOk != cameraWasOk_) {
-    healthDirty_ = true;
+  if (facts.gasOk != gasWasOk_ || facts.cameraOk != cameraWasOk_ || facts.gasAlarm != gasWasAlarm_) {
+    healthDirty_ = true;   // a change goes out at once, not at the next routine report
+    readingDirty_ = true;
   }
   // the Wi-Fi: remember when it went down, and tell the server how long once it is back (the first connection after boot is no outage)
   if (!facts.wifiOk && wifiWasOk_ && wifiDownSinceMs_ == 0) {
@@ -75,15 +76,15 @@ void NodeReporter::sendPending(const NodeFacts &facts) {
 
 /** The reading and the status: often while something is wrong, once per quiet period otherwise. */
 void NodeReporter::sendRegular(const NodeFacts &facts) {
-  const bool active = facts.gasAlarm || !facts.gasOk || !facts.cameraOk;
-  const unsigned long every = active ? activeMs_ : quietMs_;
+  const unsigned long every = facts.gasAlarm ? alarmMs_ : quietMs_;
   const unsigned long now = millis();
-  if (!sentFirst_ || now - lastReadingMs_ >= every) {
+  if (!sentFirst_ || readingDirty_ || now - lastReadingMs_ >= every) {
     link_.sendGas(facts.gasReading);
     lastReadingMs_ = now;
+    readingDirty_ = false;
   }
   if (healthDirty_ || !sentFirst_ || now - lastHealthMs_ >= quietMs_) {
-    if (link_.sendHealth(now / 1000, facts.gasOk, facts.cameraOk, facts.wifiOk ? facts.wifiDbm : 0)) {
+    if (link_.sendHealth(now / 1000, facts.gasOk, facts.cameraOk, facts.gasAlarm, facts.wifiOk ? facts.wifiDbm : 0)) {
       healthDirty_ = false;
       lastHealthMs_ = now;
     }

@@ -85,3 +85,33 @@ describe("what the 3D view needs", () => {
     expect(state.authRequired).toBe(false);
   });
 });
+
+describe("a sensor node's news arrives live, not at the next poll", () => {
+  const known = { id: "n1", online: true, state: null, ip: null, fw: null, last_seen: 1, telemetry: null, health: null };
+  const statusWith = (robots: object[]) =>
+    reduce(initialState, { kind: "status", status: { server_time: 1, robots } as unknown as Status });
+  const news = (label: string, robot: string, payload: Record<string, unknown>, ts = 50): LiveEvent =>
+    ({ type: "flow", ts, source: "robot", target: "mqtt", label, robot, payload });
+
+  it("shows a status report the moment it arrives", () => {
+    const state = reduce(statusWith([known]), event(news("health", "n1", { uptime_s: 90, gas_gone: 0, gas_ok: false, camera_ok: true, gas_alarm: false, wifi_dbm: -50 })));
+    expect(state.status?.robots[0].health).toMatchObject({ ts: 50, gas_ok: false, camera_ok: true, gas_alarm: false, wifi_dbm: -50 });
+    expect(state.status?.robots[0].last_seen).toBe(50);
+  });
+
+  it("adds a node the status has not listed yet, so a board that just connected shows at once", () => {
+    const state = reduce(statusWith([]), event(news("health", "new-node", { uptime_s: 1, gas_ok: true, camera_ok: true, gas_alarm: false, wifi_dbm: null })));
+    expect(state.status?.robots.map((r) => r.id)).toEqual(["new-node"]);
+    expect(state.status?.robots[0]).toMatchObject({ online: true, health: { ts: 50, gas_ok: true } });
+  });
+
+  it("marks the node offline when the broker announces its last will", () => {
+    const state = reduce(statusWith([known]), event(news("online", "n1", { online: false })));
+    expect(state.status?.robots[0].online).toBe(false);
+  });
+
+  it("changes nothing without a status yet, or for another kind of message", () => {
+    expect(reduce(initialState, event(news("health", "n1", { uptime_s: 1 }))).status).toBeNull();
+    expect(reduce(statusWith([known]), event(news("alarm", "n1", { kind: "gas" }))).status?.robots[0]).toEqual(known);
+  });
+});

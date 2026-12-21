@@ -15,6 +15,7 @@ export const healthOk = (health: NodeHealth): boolean => health.gas_ok && health
 export function healthLine(nodeId: string, health: NodeHealth, time: (ts: number) => string = clock): string {
   const part = (name: string, ok: boolean) => `${name} ${ok ? "ok" : "NOT working"}`;
   const wifi = health.wifi_dbm === null ? [] : [`Wi-Fi ${health.wifi_dbm} dBm`];
-  return [`${nodeId} reported at ${time(health.ts)}`, part("gas sensor", health.gas_ok), part("camera", health.camera_ok), ...wifi,
+  const alarm = health.gas_alarm ? ["GAS ALARM"] : [];
+  return [`${nodeId} reported at ${time(health.ts)}`, part("gas sensor", health.gas_ok), part("camera", health.camera_ok), ...alarm, ...wifi,
     `up ${duration(health.uptime_s)}`].join(" · ");
 }

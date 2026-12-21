@@ -45,7 +45,7 @@ channels:
   health:
     address: ashbot/{robotId}/health
     parameters: {robotId: {}}
-    description: sensor node → server, QoS 1. Its status, when it starts, when a part's state changes, and once an hour while all is quiet.
+    description: sensor node → server, QoS 1. Its status, when it starts, at once when a part's state or the gas alarm changes, and every 30 s otherwise.
     messages: {health: {payload: {$ref: '#/components/schemas/Health'}}}
   goto:
     address: ashbot/{robotId}/cmd/goto
@@ -114,6 +114,7 @@ components:
         uptime_s: {type: integer}
         gas_ok: {type: boolean, description: the gas sensor gives a believable reading}
         camera_ok: {type: boolean, description: the camera delivers pictures}
+        gas_alarm: {type: boolean, description: the gas alarm is on right now (the board decides, with its own threshold)}
         wifi_dbm: {type: integer, description: the Wi-Fi signal strength}
     Ack:
       type: object

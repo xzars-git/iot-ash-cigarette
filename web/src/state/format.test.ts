@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { duration, fitWithin } from "./format";
+import { ago, duration, fitWithin } from "./format";
 
 describe("duration", () => {
   it("reads like a person would say it", () => {
@@ -18,5 +18,17 @@ describe("fitWithin", () => {
 
   it("never makes a small picture bigger", () => {
     expect(fitWithin(800, 600, 1920)).toEqual({ width: 800, height: 600 });
+  });
+});
+
+describe("ago", () => {
+  it("says how long ago in the biggest fitting unit", () => {
+    expect(ago(3.4)).toBe("3 s ago");
+    expect(ago(125)).toBe("2 min ago");
+    expect(ago(7300)).toBe("2 h ago");
+  });
+
+  it("never says a negative time: the browser's clock and the server's may differ by a moment", () => {
+    expect(ago(-2)).toBe("0 s ago");
   });
 });

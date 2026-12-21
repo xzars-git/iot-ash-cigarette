@@ -8,7 +8,8 @@
  *
  * Data flow: LiveState (status robots[].health, alerts) + api/useNodeReadings + api/useClips ──▶ state/node.ts ──▶ this page
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type { TelemetryRow } from "../api/types";
 import { useClips } from "../api/useClips";
 import { useNodeReadings } from "../api/useNodeReadings";
 import { Bars } from "../components/Bars";
@@ -17,23 +18,30 @@ import { Alerts } from "../components/Lists";
 import { NodeLed } from "../components/NodeLed";
 import { DEMO_CLIP, DEMO_SCENARIOS, demoFrames, demoNode, type DemoScenario } from "../demo/node";
 import { isDemo } from "../demo/player";
-import { clock } from "../state/format";
+import { ago, clock } from "../state/format";
 import { healthLine } from "../state/health";
 import type { LiveState } from "../state/live";
-import { ledState, ledSummary, nodeSentence, pickNode } from "../state/node";
+import { downsample, ledState, ledSummary, mergeReadings, nodeSentence, pickNode } from "../state/node";
 import { peakIndex } from "../state/insights";
 import "./node.css";
+
+const MAX_BARS = 120; // a day is 2880 readings: more than a chart this wide can show
 
 export default function SensorNode({ state }: { state: LiveState }) {
   const demo = isDemo();
   const [scenario, setScenario] = useState<DemoScenario>("ok");
-  const now = state.status?.server_time ?? Date.now() / 1000;
+  const [, setSecond] = useState(0);
+  useEffect(() => { // a clock that ticks every second, so "3 s ago" keeps counting between messages
+    const timer = window.setInterval(() => setSecond((n) => n + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
   const fake = useMemo(() => (demo ? demoNode(scenario, Date.now() / 1000) : null), [demo, scenario]);
   const realNode = pickNode(state.status?.robots ?? []);
   const node = fake?.node ?? realNode;
   const readings = useNodeReadings(demo ? null : realNode?.id ?? null, state.alerts[0]?.id);
   const clips = useClips(state.alerts[0]?.id);
-  const rows = fake?.readings ?? readings;
+  // the stored 24 hours, then the readings that arrived live since (the /ws events), so a new reading shows the moment it is sent
+  const rows = fake ? fake.readings : mergeReadings(readings, state.telemetry.filter((row) => row.robot_id === realNode?.id));
   const alerts = fake?.alerts ?? state.alerts.filter((alert) => node && alert.text.includes(node.id));
   const shownClips = demo ? [DEMO_CLIP(Date.now() / 1000)] : clips.filter((clip) => clip.robot_id === node?.id);
 
@@ -48,7 +56,7 @@ export default function SensorNode({ state }: { state: LiveState }) {
         <p className="empty">A sensor node (firmware/iot-ash) appears here once it sends its first status report. See firmware/iot-ash/README.md.</p>
       ) : (
         <>
-          <Status node={node} rows={rows} now={now} />
+          <Status node={node} rows={rows} />
           <Readings rows={rows} />
           <section aria-labelledby="node-alerts-title">
             <h3 id="node-alerts-title" className="records-sub">Alerts from this node</h3>
@@ -65,14 +73,15 @@ export default function SensorNode({ state }: { state: LiveState }) {
 }
 
 /** The virtual LED, what it means, and the last status report. */
-function Status({ node, rows, now }: { node: NonNullable<ReturnType<typeof pickNode>>; rows: { ts: number; gas_raw: number | null }[]; now: number }) {
+function Status({ node, rows }: { node: NonNullable<ReturnType<typeof pickNode>>; rows: { ts: number; gas_raw: number | null }[] }) {
   const latest = rows.at(-1);
-  const state = ledState({ online: node.online, health: node.health, gasReading: latest?.gas_raw ?? null, readingAgeS: latest ? now - latest.ts : null });
+  const state = ledState({ online: node.online, health: node.health });
   return (
     <section className="node-status" aria-label="Board status">
       <NodeLed state={state} />
       <div>
         <p className={`check-headline ${state.kind === "ok" ? "good" : "bad"}`}>{ledSummary(state)}</p>
+        {latest && <p className="gas-now"><span className="num">{latest.gas_raw ?? "–"}</span> gas now <span className="muted">· {ago(Date.now() / 1000 - latest.ts)}</span></p>}
         {node.health && <p className="check-note">{healthLine(node.id, node.health)}</p>}
       </div>
     </section>
@@ -81,16 +90,17 @@ function Status({ node, rows, now }: { node: NonNullable<ReturnType<typeof pickN
 
 /** The gas readings as bars, the highest one in the ember colour, with a sentence about it. */
 function Readings({ rows }: { rows: { ts: number; gas_raw: number | null }[] }) {
-  const values = rows.map((row) => row.gas_raw ?? 0);
+  const points = downsample(rows as TelemetryRow[], MAX_BARS);
+  const values = points.map((point) => point.gas);
   const peak = peakIndex(values);
   return (
     <section aria-labelledby="node-readings-title">
       <h3 id="node-readings-title" className="records-sub">Gas readings, last 24 hours</h3>
-      {rows.length === 0 ? <p className="empty">No readings yet. A quiet node reports once an hour.</p> : (
+      {rows.length === 0 ? <p className="empty">No readings yet. The node sends one every 30 seconds.</p> : (
         <>
-          <Bars values={values} highlight={peak} titles={rows.map((row) => `${clock(row.ts)} · ${row.gas_raw ?? "no reading"}`)}
-            firstLabel={clock(rows[0].ts)} lastLabel={clock(rows[rows.length - 1].ts)} label="Gas sensor readings over the last 24 hours" />
-          <p className="note">{peak === undefined ? "" : `Highest: ${values[peak]} at ${clock(rows[peak].ts)}. ${rows.length} readings.`}</p>
+          <Bars values={values} highlight={peak} titles={points.map((point) => `${clock(point.ts)} · ${point.gas}`)}
+            firstLabel={clock(points[0].ts)} lastLabel={clock(points[points.length - 1].ts)} label="Gas sensor readings over the last 24 hours" />
+          <p className="note">{peak === undefined ? "" : `Highest: ${values[peak]} at ${clock(points[peak].ts)}. ${rows.length} readings.`}</p>
         </>
       )}
     </section>

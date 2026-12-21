@@ -9,6 +9,8 @@
 .node-page .check-headline.bad { color: var(--bad); }
 
 .node-status { display: flex; align-items: center; gap: 24px; }
+.gas-now { margin-top: 8px; font-size: 18px; }
+.gas-now .num { font-size: 28px; font-weight: 500; }
 
 /* The virtual LED. Colours match the firmware's (include/settings.h): camera white, gas sensor yellow, Wi-Fi blue, server purple,
    alarm red. The still background is what shows when animations are off (reduce motion): one colour for the state. */

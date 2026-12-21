@@ -34,12 +34,12 @@
 
 static const char *FIRMWARE_VERSION = "0.4.0-status";
 
-GasSensor gas(GAS_PIN, GAS_ON_ABOVE, GAS_OFF_BELOW, WARM_UP_MS, GAS_VALID_MIN, GAS_VALID_MAX);
+GasSensor gas(GAS_PIN, GAS_RISE_ON, GAS_RISE_OFF, WARM_UP_MS, GAS_BASELINE_MS, GAS_VALID_MIN, GAS_VALID_MAX, GAS_FAULT_HOLD_MS);
 StatusLed led(LED_PIN);
 StatusDisplay display(led, STATUS_SLOT_MS, FAULT_BLINK_MS, ALARM_BLINK_MS, COLOR_ALARM);
 WifiConnection wifi;
 ServerLink serverLink(MQTT_HOST, MQTT_PORT, FIRMWARE_VERSION);
-NodeReporter reporter(serverLink, REPORT_QUIET_MS, REPORT_ACTIVE_MS);
+NodeReporter reporter(serverLink, REPORT_QUIET_MS, REPORT_ALARM_MS);
 CameraSource camera(CAMERA_PINS);
 ClipRecorder recorder(camera, CLIP_FPS, CLIP_BEFORE_S * CLIP_FPS, CLIP_AFTER_S * CLIP_FPS, CLIP_SLOT_BYTES);
 
@@ -52,8 +52,9 @@ static void printReadingEachSecond() {
     return;
   }
   lastPrint = millis();
-  const char *state = !gas.isWarmedUp() ? "warming up" : gas.isGasDetected() ? "GAS" : "clean";
-  Serial.printf("gas %4d  %-10s camera %-5s sensor %-5s wifi %-5s server %s\n", gas.reading(), state, recorder.isHealthy() ? "ok" : "DOWN",
+  const char *state = !gas.isWarmedUp() ? "warming up" : !gas.isCalibrated() ? "measuring clean air" : gas.isGasDetected() ? "GAS" : "clean";
+  Serial.printf("gas %4d (clean air %4d, rise %+4d)  %-19s camera %-5s sensor %-5s wifi %-5s server %s\n", gas.reading(), gas.baseline(),
+                gas.isCalibrated() ? gas.reading() - gas.baseline() : 0, state, recorder.isHealthy() ? "ok" : "DOWN",
                 gas.isWorking() ? "ok" : "DOWN", wifi.isConnected() ? "ok" : "DOWN", serverLink.isConnected() ? "ok" : "DOWN");
 }
 

@@ -22,6 +22,13 @@ if (-not $Token) {
     Write-Warning "No token: anyone on your Wi-Fi can press the server's buttons. Use  .\run-lan.ps1 -Token 'a-long-secret'"
 }
 
+# Without a WebSocket library the server cannot push live updates: the page then shows "Connecting" for ever and only refreshes every 5 s.
+python -c "import websockets" 2>$null
+if ($LASTEXITCODE -ne 0) {
+    Write-Warning "The 'websockets' package is missing: the web page cannot get LIVE updates (it will show 'Connecting' and refresh every 5 s)."
+    Write-Warning "Fix it once, in this terminal:  pip install websockets   and start this script again."
+}
+
 $env:PYTHONPATH = Join-Path $PSScriptRoot "..\shared"   # the ashvision package, so no pip install is needed
 $env:ASH_HTTP_HOST = "0.0.0.0"                          # listen on the network, not only on localhost
 if ($Token) { $env:ASH_API_TOKEN = $Token }

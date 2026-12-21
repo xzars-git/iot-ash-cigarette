@@ -128,7 +128,7 @@ Variabel lingkungan `ASH_*` ada di [README.md](../README.md#35-konfigurasi-lingk
 
 ### 1.6 Peta tes
 
-Perintah: `ls server/tests | grep -c "^test_"` dan `find web/src -name "*.test.ts"` (server: 187 tes dalam 18 berkas; web: 87 tes dalam 14 berkas).
+Perintah: `ls server/tests | grep -c "^test_"` dan `find web/src -name "*.test.ts"` (server: 188 tes dalam 18 berkas; web: 96 tes dalam 14 berkas).
 
 | Area | Berkas tes | Memeriksa |
 |---|---|---|

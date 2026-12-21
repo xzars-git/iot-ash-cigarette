@@ -70,10 +70,14 @@ class ApplyMessageTest(unittest.TestCase):
         self.assertEqual(self.store.alerts(), [])
 
     def test_the_hourly_status_is_kept_with_the_time_it_arrived(self):
-        send(self.store, "ashbot/a1b2c3/health", {"uptime_s": 18000, "gas_ok": True, "camera_ok": False, "wifi_dbm": -52}, now=500.0)
+        send(self.store, "ashbot/a1b2c3/health", {"uptime_s": 18000, "gas_ok": True, "camera_ok": False, "gas_alarm": True, "wifi_dbm": -52}, now=500.0)
         (node,) = self.store.robots()
-        self.assertEqual(node["health"], {"ts": 500.0, "uptime_s": 18000, "gas_ok": True, "camera_ok": False, "wifi_dbm": -52})
+        self.assertEqual(node["health"], {"ts": 500.0, "uptime_s": 18000, "gas_ok": True, "camera_ok": False, "gas_alarm": True, "wifi_dbm": -52})
         self.assertEqual(node["last_seen"], 500.0)
+
+    def test_a_status_without_the_alarm_flag_means_no_alarm(self):
+        send(self.store, "ashbot/a1b2c3/health", {"uptime_s": 5, "gas_ok": True, "camera_ok": True})   # an older firmware
+        self.assertFalse(self.store.robots()[0]["health"]["gas_alarm"])
 
     def test_a_robot_that_never_sent_a_status_has_none(self):
         send(self.store, "ashbot/r1/telemetry", {"battery_v": 3.9})

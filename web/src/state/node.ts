@@ -1,21 +1,17 @@
 /**
- * The Sensor node page's logic, as pure functions (tested in node.test.ts): which robot is the sensor node, and what the board's
- * RGB LED is showing right now, worked out from what the server knows (status report, newest gas reading). The page draws a
- * virtual copy of that LED, so the board's colour language can be shown, and checked, without looking at the hardware.
+ * The Sensor node page's logic, as pure functions (tested in node.test.ts): which robot is the sensor node, what the board's RGB LED
+ * is showing right now, and how the stored readings and the live ones join into one series. The page draws a virtual copy of the LED,
+ * so the board's colour language can be shown, and checked, without looking at the hardware.
  *
  * The LED language (firmware/iot-ash/README.md): all fine = white, yellow, blue, purple one after the other; a broken part =
  * its colour blinking fast (camera white, gas sensor yellow, Wi-Fi blue, server purple); gas alarm = red blinking fast.
+ * The board decides what a gas alarm is (its own threshold) and says so in its status report, so nothing here knows a threshold.
  *
- * Data flow: /api/status robots[] (health, online) + the newest reading ──▶ ledState ──▶ ledSummary / components/NodeLed.tsx
+ * Data flow: /api/status robots[] (health, online) ──▶ ledState ──▶ ledSummary / components/NodeLed.tsx
+ *            REST history + live /ws readings ──▶ mergeReadings ──▶ the chart and "Gas now"
  */
-import type { Robot } from "../api/types";
+import type { Robot, TelemetryRow } from "../api/types";
 import { clock } from "./format";
-
-/** The gas alarm limit in the firmware (include/settings.h GAS_ON_ABOVE). A copy: the board does not send its settings, so if you
- * change the number there, change it here. */
-export const GAS_ALARM_ABOVE = 400;
-/** A reading older than this says nothing about the present: between alarms the board reports only once an hour. */
-const FRESH_READING_S = 30;
 
 export type Part = "camera" | "gas sensor";
 export type LedState = { kind: "ok" } | { kind: "alarm" } | { kind: "fault"; parts: Part[] } | { kind: "offline" };
@@ -24,8 +20,6 @@ export type LedState = { kind: "ok" } | { kind: "alarm" } | { kind: "fault"; par
 export interface NodeSnapshot {
   online: boolean;
   health: Robot["health"]; // the newest status report, or null before the first
-  gasReading: number | null; // the newest gas reading, in ADC counts
-  readingAgeS: number | null; // how old that reading is, in seconds
 }
 
 /** The sensor node: the first robot that has sent a status report (only a sensor node does). */
@@ -35,10 +29,9 @@ export function pickNode(robots: Robot[]): Robot | null {
 
 /** What the board's LED shows. Offline beats everything (a silent board shows nothing); a gas alarm beats a fault. Before the first
  * status report nothing is known to be wrong, so the state is ok. */
-export function ledState({ online, health, gasReading, readingAgeS }: NodeSnapshot): LedState {
+export function ledState({ online, health }: NodeSnapshot): LedState {
   if (!online) return { kind: "offline" };
-  const fresh = readingAgeS !== null && readingAgeS <= FRESH_READING_S;
-  if (fresh && gasReading !== null && gasReading > GAS_ALARM_ABOVE) return { kind: "alarm" };
+  if (health?.gas_alarm) return { kind: "alarm" };
   const parts: Part[] = [];
   if (health && !health.camera_ok) parts.push("camera");
   if (health && !health.gas_ok) parts.push("gas sensor");
@@ -66,4 +59,33 @@ export function ledSummary(state: LedState): string {
 export function nodeSentence(node: Robot, time: (ts: number) => string = clock): string {
   const report = node.health ? `Last status report at ${time(node.health.ts)}.` : "No status report yet.";
   return `${node.id} is ${node.online ? "online" : "offline"}. ${report}`;
+}
+
+/** The stored readings (REST, oldest first) followed by the live ones that arrived after them (the /ws events since the page opened). The
+ * live copy of a reading is stamped a few milliseconds after the stored copy of the same message, so a live row within a second of
+ * the last stored one is that same reading, and is dropped. Readings are at least a few seconds apart, so no real one is lost. */
+export function mergeReadings(history: TelemetryRow[], live: TelemetryRow[]): TelemetryRow[] {
+  const lastStored = history.at(-1)?.ts ?? -Infinity;
+  return [...history, ...live.filter((row) => row.ts > lastStored + 1)];
+}
+
+/** One point of the gas chart. */
+export interface GasPoint {
+  ts: number;
+  gas: number;
+}
+
+/** At most `maxPoints` points from a long series: each bucket of neighbouring readings becomes one point with the HIGHEST reading in it (so
+ * a spike is never averaged away) and the LAST time in it. A series that already fits is only converted. A reading the node did not
+ * send counts as 0. A day at one reading per 30 s is 2880 readings: too many for a chart a few hundred pixels wide. */
+export function downsample(rows: TelemetryRow[], maxPoints: number): GasPoint[] {
+  const points = rows.map((row) => ({ ts: row.ts, gas: row.gas_raw ?? 0 }));
+  if (points.length <= maxPoints) return points;
+  const size = Math.ceil(points.length / maxPoints);
+  const reduced: GasPoint[] = [];
+  for (let start = 0; start < points.length; start += size) {
+    const bucket = points.slice(start, start + size);
+    reduced.push({ ts: bucket[bucket.length - 1].ts, gas: Math.max(...bucket.map((point) => point.gas)) });
+  }
+  return reduced;
 }

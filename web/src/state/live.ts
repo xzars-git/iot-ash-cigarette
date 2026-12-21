@@ -5,7 +5,7 @@
  *
  * Data flow: useLive.ts ──actions──▶ reduce() ──LiveState──▶ pages/Dashboard.tsx ──▶ components
  */
-import type { Alert, AshPoint, Job, LiveEvent, MissionSnapshot, Pose, Status, Target, TelemetryRow } from "../api/types";
+import type { Alert, AshPoint, Job, LiveEvent, MissionSnapshot, NodeHealth, Pose, Robot, Status, Target, TelemetryRow } from "../api/types";
 import { applyScene, initialScene, type SceneState } from "./scene";
 import { storyOf } from "./story";
 
@@ -109,7 +109,25 @@ function applyRobotMessage(state: LiveState, event: Extract<LiveEvent, { type: "
     return { ...state, telemetry: [...state.telemetry, row].slice(-TELEMETRY_SIZE) };
   }
   if (event.label === "state") return { ...state, robotState: String(event.payload.state) };
+  // a sensor node's news (its status, going offline) is shown at once: the page does not wait for the next 5 s status poll
+  if (event.label === "health") {
+    const health = { ts: event.ts, ...(event.payload as unknown as Omit<NodeHealth, "ts">) };
+    return updateRobot(state, event.robot ?? "", event.ts, (robot) => ({ ...robot, last_seen: event.ts, health }));
+  }
+  if (event.label === "online") {
+    return updateRobot(state, event.robot ?? "", event.ts, (robot) => ({ ...robot, last_seen: event.ts, online: Boolean(event.payload?.online) }));
+  }
   return state;
+}
+
+/** Changes one robot in the last status (adding it when the status does not list it yet). Without a status yet, nothing changes: the
+ * first poll brings everything. */
+function updateRobot(state: LiveState, id: string, ts: number, change: (robot: Robot) => Robot): LiveState {
+  if (!state.status || !id) return state;
+  const listed = state.status.robots.some((robot) => robot.id === id);
+  const fresh: Robot = { id, online: true, state: null, ip: null, fw: null, last_seen: ts, telemetry: null, health: null };
+  const robots = listed ? state.status.robots.map((robot) => (robot.id === id ? change(robot) : robot)) : [...state.status.robots, change(fresh)];
+  return { ...state, status: { ...state.status, robots } };
 }
 
 /** A job event starts a row (result null) or finishes the row with the same id. */

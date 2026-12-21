@@ -3,7 +3,7 @@ import type { NodeHealth } from "../api/types";
 import { healthLine, healthOk } from "./health";
 
 const at = (ts: number) => `t${ts}`; // stands in for the clock, which depends on the time zone
-const health = (fields: Partial<NodeHealth> = {}): NodeHealth => ({ ts: 500, uptime_s: 18000, gas_ok: true, camera_ok: true, wifi_dbm: -52, ...fields });
+const health = (fields: Partial<NodeHealth> = {}): NodeHealth => ({ ts: 500, uptime_s: 18000, gas_ok: true, camera_ok: true, gas_alarm: false, wifi_dbm: -52, ...fields });
 
 describe("healthLine", () => {
   it("says when the node reported and how each part is", () => {
@@ -14,6 +14,11 @@ describe("healthLine", () => {
     const line = healthLine("a1b2c3", health({ camera_ok: false, gas_ok: false }), at);
     expect(line).toContain("gas sensor NOT working");
     expect(line).toContain("camera NOT working");
+  });
+
+  it("says so while the gas alarm is on", () => {
+    expect(healthLine("a1b2c3", health({ gas_alarm: true }), at)).toContain("GAS ALARM");
+    expect(healthLine("a1b2c3", health(), at)).not.toContain("GAS ALARM");
   });
 
   it("leaves out a Wi-Fi strength the node did not send", () => {
