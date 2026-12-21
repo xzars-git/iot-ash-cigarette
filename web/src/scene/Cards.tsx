@@ -139,7 +139,7 @@ const BODIES: Record<Focus, (state: LiveState) => ReactNode> = {
         <Facts rows={[
           ["State", state.robotState ?? "—"],
           ["Position", state.pose ? `${state.pose.x.toFixed(1)}, ${state.pose.y.toFixed(1)} cm · ${state.pose.heading.toFixed(0)}°` : "—"],
-          ["Battery", last ? `${last.battery_v.toFixed(2)} V at ${clock(last.ts)}` : "—"],
+          ["Battery", last?.battery_v != null ? `${last.battery_v.toFixed(2)} V at ${clock(last.ts)}` : "—"],
         ]} />
       </>
     );

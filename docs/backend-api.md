@@ -48,6 +48,7 @@ The broker link, the vision service, and every robot the server has heard from, 
 ```
 
 - `broker.error` is the last connection error text, empty while connected.
+- Every telemetry field is optional (`battery_v`, `temp_c`, `humidity`, `gas_raw`; `null` when never sent): the robot sends all of them, a sensor-only node such as `firmware/iot-ash` sends only `gas_raw`.
 - `patrol` is `null` when the patrol is off (`ASH_PATROL_MINUTES=0`). Otherwise `{"minutes": 15, "clean": true, "next_ts": 1797561031.4 or null, "last": {"ts", "action": "clean" or "alert" or "skip", "why"} or null}`: the desk is checked by itself every `minutes`; with `clean` an ash patch starts a job with trigger `auto` (not after a stopped or failed job: then only an alert), without it only an alert. A check that finds the robot busy leaves `last` as it was.
 - `vision.reason` says why vision cannot measure, empty when it can: `off (start the server with ASH_VISION=1)`,
   a camera start check ("the picture never changes: a virtual camera (OBS?)...", "camera runs at 8 fps..."),

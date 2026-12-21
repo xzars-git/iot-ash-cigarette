@@ -1116,3 +1116,21 @@ this file is the diary of how it really went.
 - **Finding:** the clean-air numbers swing by hundreds within seconds (92 to 514). Breath near the sensor, a heater that has not settled,
   or an unsteady input would all do this; the threshold of 400 may fire without gas. The next step is to read the number with the
   sensor undisturbed, and to move to an automatic baseline if the drift stays.
+
+## 2026-12-21 · `iot-ash` sends its readings to the server on the owner's PC
+
+- **Plan (owner):** "make sure the Wi-Fi connects, and send the data to the local server that runs on my computer"; and "pick a
+  striking colour, whatever it is" (the pink became bright red; a colour test still runs at power-up).
+- **Actual:** a new module `lib/ServerLink` (MQTT through `256dpi/MQTT`): it sends the contract's `online` message with a last will
+  and one `telemetry` message `{"gas_raw": N}` every 2 s to `ashbot/<mac>/...`; the topics and JSON live only in that module.
+  The contract had `battery_v` as required, which would have dropped every message from a board without a battery monitor, so
+  it is now optional (`contracts.py`, `asyncapi.yaml` `required: []`, the web `Telemetry` type and a card that read it). The
+  server stores the readings like any robot's: the Live page's Sensors strip and Insights' "Air by hour" use them.
+  The owner's local `include/config.h` got `MQTT_HOST` (this PC's Wi-Fi address, 10.44.121.74) and `MQTT_PORT`.
+- **Result:** the firmware compiles and links with MQTT 2.6.0 (flash 14.7 %); 169 server tests (2 new/changed: a gas-only telemetry
+  is accepted, and the "malformed" example became a non-number), 67 web tests, type check pass. **Not run on the board yet,
+  and no end-to-end run:** Mosquitto is not installed on this PC, so the broker, the firewall and the server run are the owner's next steps
+  (written in `firmware/iot-ash/README.md`).
+- **Drift / limits:** the server treats the node as a robot (a "Clean now" with only this node online would send commands nobody
+  hears); a connect to an unreachable broker blocks the loop for up to about a second, so the LED blink stutters until the server runs.
+- **Next:** the owner installs Mosquitto, adds the listener and the firewall rule, starts the server, uploads, and checks the Live page.

@@ -29,6 +29,13 @@ class ApplyMessageTest(unittest.TestCase):
         self.assertEqual(robot["telemetry"]["battery_v"], 3.9)
         self.assertIsNone(robot["telemetry"]["humidity"])
 
+    def test_a_sensor_node_without_a_battery_reading_is_accepted(self):
+        """firmware/iot-ash is a gas-sensor board: no battery monitor, so its telemetry carries only gas_raw."""
+        send(self.store, "ashbot/a1b2c3d4e5f6/telemetry", {"gas_raw": 412})
+        (node,) = self.store.robots()
+        self.assertEqual(node["telemetry"]["gas_raw"], 412)
+        self.assertIsNone(node["telemetry"]["battery_v"])
+
     def test_online_and_state_update_the_robot(self):
         send(self.store, "ashbot/r1/online", {"online": True, "ip": "192.168.1.40", "fw": "0.1.0"})
         send(self.store, "ashbot/r1/state", {"state": "DRIVING"}, now=101.0)
@@ -49,7 +56,7 @@ class ApplyMessageTest(unittest.TestCase):
 
     def test_malformed_messages_are_dropped(self):
         cases = [("ashbot/r1/telemetry", b"not json"),
-                 ("ashbot/r1/telemetry", {"temp_c": 20}),            # battery_v missing
+                 ("ashbot/r1/telemetry", {"gas_raw": "lots"}),       # a reading that is not a number
                  ("ashbot/r1/state", {"state": "FLYING"}),
                  ("ashbot/R1/telemetry", {"battery_v": 3.9}),        # not a valid robot id
                  ("ashbot/r1/telemetry", b"\xff\xfe")]

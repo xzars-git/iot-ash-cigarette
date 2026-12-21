@@ -65,7 +65,7 @@ components:
   schemas:
     Telemetry:
       type: object
-      required: [battery_v]
+      required: []   # every reading is optional: the robot sends all, a sensor-only node sends what it has
       properties:
         battery_v: {type: number}
         temp_c: {type: number}

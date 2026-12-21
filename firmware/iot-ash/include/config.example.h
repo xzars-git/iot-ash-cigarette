@@ -6,3 +6,7 @@
 
 #define WIFI_SSID     "your-wifi-name"
 #define WIFI_PASSWORD "your-wifi-password"
+
+// The PC that runs Mosquitto and the server: its address on this Wi-Fi (ipconfig, the IPv4 address), NOT localhost.
+#define MQTT_HOST     "192.168.1.10"
+#define MQTT_PORT     1883

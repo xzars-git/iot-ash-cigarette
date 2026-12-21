@@ -1,6 +1,6 @@
 # MQ-135 gas sensor + Wi-Fi + LED (ESP32-S3)
 
-A learning project, kept simple: read a gas sensor, join the Wi-Fi, and blink the board's RGB LED **pink** while the reading is above 400 (gas or smoke in the air).
+A learning project, kept simple: read a gas sensor, join the Wi-Fi, blink the board's RGB LED **red** while the reading is above 400 (gas or smoke in the air), and send the readings to the server on your PC.
 
 **Status:** it compiles and links with PlatformIO (checked on the PC that wrote it: `SUCCESS`, 14.5 % of the flash). It has **not
 been run on a board yet**.
@@ -12,7 +12,8 @@ src/main.cpp           the story: "warming up → blue, clean → off, gas → p
    │ uses
    ├── lib/GasSensor        reads the MQ-135, smooths it, answers "gas" or "no gas"       ┐ independent parts:
    ├── lib/StatusLed        the RGB LED: a colour, off or blinking                         │ none includes another,
-   └── lib/WifiConnection   joins the Wi-Fi and reports what happens                       ┘ none includes include/
+   ├── lib/WifiConnection   joins the Wi-Fi and reports what happens                       │ none includes include/
+   └── lib/ServerLink       sends the readings to the server on your PC (MQTT)                  ┘
    │ is configured by
    └── include/             pins.h (which wire goes where), settings.h (the numbers and colours you tune),
                             config.h (your Wi-Fi name and password: copy config.example.h, git ignores it)
@@ -38,7 +39,7 @@ https://docs.platformio.org/page/projectconf.html (the link is also in the comme
 |---|---|---|---|
 | `platformio.ini` | **The settings**: board, platform (`espressif32`), framework (`arduino`), libraries, monitor speed. Each `[env:name]` is one way to build. | the N16R8 board and its memory | yes |
 | `src/` | **The program.** `main.cpp` holds `setup()` (runs once) and `loop()` (runs forever). | `main.cpp` | yes |
-| `lib/` | **Your own reusable modules**, one subfolder each (`lib/Name/src/Name.h` and `.cpp`). PlatformIO finds and compiles them by itself. | `GasSensor`, `StatusLed`, `WifiConnection` | yes |
+| `lib/` | **Your own reusable modules**, one subfolder each (`lib/Name/src/Name.h` and `.cpp`). PlatformIO finds and compiles them by itself. | `GasSensor`, `StatusLed`, `WifiConnection`, `ServerLink` | yes |
 | `include/` | **Header files shared by the whole project**, for things specific to it. | `pins.h`, `settings.h`, `config.example.h` | yes, except `config.h` |
 | `test/` | Unit tests you run with `pio test`. | empty for now | yes |
 | `.pio/` | **Generated:** build output (`firmware.bin`) and downloaded libraries. Safe to delete. | | no |
@@ -79,7 +80,7 @@ Leave the module's DO pin unconnected (it is a 5 V on/off output). The program r
 1. Copy `include/config.example.h` to `include/config.h`. Put in your Wi-Fi name and password (a 2.4 GHz router).
 2. Plug the board in with the **native USB port** (the one wired straight to the chip). In PlatformIO Home, **Devices**, a port such as
    `COM3` appears with `VID:PID=303A:...` (303A is Espressif's number). The monitor text goes over this same port.
-3. **Build** (the check mark), **Upload** (the arrow), **Monitor** (the plug).
+3. **Build** (the check mark), **Upload** (the arrow), **Monitor** (the plug). (The first build downloads the MQTT library.)
    **If the upload says "Failed to connect to ESP32-S3: No serial data received"**, the chip is running a program that does not
    listen for the upload. Put it into download mode by hand: hold **BOOT**, press and release **EN/RST** while holding it, then release
    **BOOT**. Click **Refresh** in Devices (the port may change, for example to `COM4`), upload again, and press **EN/RST** once
@@ -102,12 +103,48 @@ gas  805  clean
 gas  452  GAS
 ```
 
-7. Bring a smoke source or an alcohol swab near the sensor (do not touch it). The number rises above 400, and the LED **blinks pink**.
+7. Bring a smoke source or an alcohol swab near the sensor (do not touch it). The number rises above 400, and the LED **blinks red**.
    Move it away: when the number falls below 300 the LED goes off.
+
+## Send the data to the server on your PC
+
+The board sends one reading every 2 seconds to the Ash Sweeper server, over MQTT (the project's message contract). The path:
+
+```text
+this board ──Wi-Fi──▶ Mosquitto (MQTT broker, port 1883) ──▶ python -m ashserver ──▶ database ──▶ the web app (Live and Insights)
+```
+
+You need three things on the PC. **Mosquitto is not installed on the PC that wrote this project**, so install it first:
+
+1. **Mosquitto** (the MQTT broker): install it from mosquitto.org (Windows installer). Then edit `C:\Program Files\mosquitto\mosquitto.conf`
+   (open the editor as Administrator) and add these two lines at the end, for this first test:
+   ```text
+   listener 1883
+   allow_anonymous true
+   ```
+   Restart it: in PowerShell as Administrator, `Restart-Service mosquitto`. Without a `listener` line, Mosquitto accepts only `localhost`.
+2. **The firewall:** allow inbound TCP port 1883 on private networks (Windows Defender Firewall, Advanced settings, Inbound Rules, New Rule, Port).
+3. **The server:** in `server`, run `python -m ashserver` (see `server/README.md`). No webcam is needed for this.
+
+`include/config.h` needs the PC's address: `MQTT_HOST` (the IPv4 address from `ipconfig`, on the same Wi-Fi as the board) and `MQTT_PORT` 1883.
+The router may give the PC another address later: then change `MQTT_HOST`.
+
+What you see:
+
+```text
+Server: connected to 10.44.121.74:1883 as a1b2c3d4e5f6
+```
+
+and in the browser (`http://localhost:8000`, after `cd web; npm run build`) the Live page lists your board as online, and its **Air (MQ-135 raw)**
+line draws your readings. `GET /api/status` shows the board under `robots` with `telemetry.gas_raw`. After some hours the Insights page
+draws "Air by hour of the day" from the same data. Unplug the board: it goes offline within a few seconds (the broker sends its last will).
+
+If the monitor prints "Server: cannot reach ...": Mosquitto is not running, it listens only on `localhost`, `MQTT_HOST` is wrong, or the firewall blocks port 1883.
+The board is a sensor node, not a robot: the server lists it among the robots, and a "Clean now" while it is the only one online would send commands nobody listens to.
 
 ## Tune it (in `include/settings.h`)
 
-1. `GAS_ON_ABOVE` is 400: above it the LED blinks pink. `GAS_OFF_BELOW` is 300: below it the LED goes off. The gap between them
+1. `GAS_ON_ABOVE` is 400: above it the LED blinks red. `GAS_OFF_BELOW` is 300: below it the LED goes off. The gap between them
    (hysteresis) stops the LED from flickering when the number sits near 400.
 2. Watch the monitor in clean air. If the number often goes above 400 with no gas, raise both numbers (for example 600 and 500).
    The MQ-135 also reacts to your breath, to humidity and to a heater that is still settling, so breathe away from it when you test.

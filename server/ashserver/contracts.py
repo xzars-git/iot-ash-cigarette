@@ -28,7 +28,7 @@ class Payload(BaseModel):
 
 # ---- robot → server ------------------------------------------------------------------------------------
 class Telemetry(Payload):
-    battery_v: float
+    battery_v: float | None = None   # a node without a battery monitor (firmware/iot-ash) leaves it out
     temp_c: float | None = None
     humidity: float | None = None
     gas_raw: int | None = None

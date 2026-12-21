@@ -16,7 +16,7 @@ export interface MissionSnapshot {
 }
 
 export interface Telemetry {
-  battery_v: number;
+  battery_v: number | null; // null: a sensor node without a battery monitor
   temp_c: number | null;
   humidity: number | null;
   gas_raw: number | null;
