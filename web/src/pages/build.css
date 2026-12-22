@@ -3,7 +3,10 @@
    .records-head and .records-sub from styles.css. Nothing here moves, so "reduce motion" needs no special case. */
 
 .build-page { max-width: 1120px; margin: 0 auto; padding: 48px var(--gutter) 72px; }
+.build-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; }
 .build-page .source { flex-wrap: wrap; margin-bottom: 8px; }
+.pull-apart { display: flex; align-items: center; gap: 12px; margin: 20px 0 8px; font-size: 14px; color: var(--muted); }
+.pull-apart input { width: clamp(140px, 24vw, 240px); accent-color: var(--accent); }
 .build-page section { margin-top: 56px; }
 .build-page .note { color: var(--muted); font-size: 14.5px; margin-top: 12px; max-width: 62ch; text-wrap: pretty; }
 .build-page .records-sub { margin-bottom: 20px; }
@@ -11,6 +14,12 @@
 .build-main { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 56px); margin-top: 24px; align-items: start; }
 .blueprint { margin: 0; }
 .blueprint-svg { display: block; width: 100%; max-height: 78vh; background: var(--paper-deep); border: 1px solid var(--line); border-radius: var(--radius); }
+
+.blueprint-3d { position: relative; aspect-ratio: 1 / 1.05; max-height: 78vh; width: 100%; background: var(--paper-deep); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; touch-action: none; }
+.blueprint-3d .loading { position: absolute; inset: 0; display: grid; place-items: center; }
+/* the part numbers floating in the 3D view: the same round badge as the drawing */
+.bp3d-num { display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--ink); color: var(--paper); font: 400 11px var(--f-num); }
+.bp3d-num.on { background: var(--accent-ink); }
 
 /* context: plate, posts, wheels, casters */
 .bp-plate { fill: none; stroke: var(--line-strong); stroke-width: 0.6; }

@@ -129,3 +129,5 @@ Max 240 points, each the highest reading of its bucket, so a spike is never aver
 ## Build guide page (2026-12-22)
 
 A drawing-board page, same sheet as the rest: the plate, posts and wheels are hairlines, parts are graphite outlines with a number badge, and the ember marks only the part you picked (dashed outline = not bought yet). Top view, front is up, drawn in millimetres so it is to scale. Positions come from the 3D model (`models/robot`), so the two agree.
+
+The Build guide also has a 3D view, made from numbers in `src/state/blueprint3d.ts` (height, colour, small details per part) instead of a model file, so the owner can edit it by hand. It draws only when something changes (a still view costs the GPU nothing), and the "pull apart" slider lifts each level to show what sits on which plate.

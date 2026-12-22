@@ -1289,3 +1289,14 @@ this file is the diary of how it really went.
 - **Drift:** one state (the selected part) instead of two: the level shown is the level of the selected part. Page needs no server.
 - **Limit:** sizes are the usual module sizes, not measured on the owner's parts; the owner's kit has the encoder discs on the inner motor shafts (seen in a photo), so the wheel sensors sit at y = ±19 mm by estimate.
 - **Next:** measure the real parts and fix the numbers; choose the encoder pins (only GPIO45/46, both strapping, are left) and add them to `docs/pin-map.md`.
+
+## 2026-12-22 · Build guide gets a 3D view made from editable numbers
+
+- **Plan (owner):** show the 3D picture on the blueprint too, with a resource that is easier to define than the Blender model, and more realistic is fine.
+- **Actual:** a **Drawing / 3D** switch on the Build page. The 3D scene (`components/BlueprintScene.tsx`) is generated from data, with no model file: `state/blueprint.ts` gives where each part is (the same numbers as the drawing),
+  `state/blueprint3d.ts` gives each part's height, colour and details (gearbox on the motors, the MQ-135 metal can, battery cells, the dustpan walls). A **Pull apart** slider lifts the three levels and stretches the posts. Click a part in 3D, in the drawing or in the list: the same selection and number badges everywhere.
+  It renders only on change (`frameloop="demand"`) and loads lazily, so a still view costs the GPU nothing.
+- **Result:** 128 web tests (6 new: a look for every part, each part on its own plate, pull-apart maths, the move into three.js's frame); tsc clean; build OK; looked at in the browser at desktop and phone width (no horizontal overflow).
+- **Drift:** one shared `FRAME` (plates, posts, wheels, casters) now feeds both the drawing and the 3D view, so the two cannot disagree. A phone finger on the 3D box turns the model instead of scrolling the page (the usual trade-off of orbit controls).
+- **Limit:** shapes are boxes and cylinders, not the Blender model's detail (no jumper wires, no SMD parts); heights are estimates from the 3D model, not measured on the owner's parts.
+- **Next:** measure the real parts and fix the numbers in `blueprint3d.ts`; add the front arm to the 3D servo if wanted.

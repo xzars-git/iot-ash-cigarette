@@ -9,13 +9,9 @@
  *
  * Data flow: state/blueprint.ts (places) + the page's selection ──▶ this drawing ──onSelect──▶ pages/Build.tsx
  */
-import { BLUEPRINT, numberOf, rectOf, type Placed, type View, type Xy } from "../state/blueprint";
+import { BLUEPRINT, FRAME, numberOf, rectOf, type Placed, type View, type Xy } from "../state/blueprint";
 
-const PLATE_R = 67.5;
-const POSTS: readonly Xy[] = [[41, 41], [41, -41], [-41, 41], [-41, -41]];
-const CASTERS: readonly Xy[] = [[50, 0], [-50, 0]];
-const WHEEL_SIZE: Xy = [65, 26];
-const WHEEL_Y = 58;
+const WHEEL_SIZE: Xy = [2 * FRAME.wheel.radius, FRAME.wheel.width];
 const MIN_LABEL_WIDTH = 20; // mm: a label fits only in a part at least this wide on the page
 
 interface Props {
@@ -40,10 +36,10 @@ export function BlueprintDeck({ view, selectedId, onSelect }: Props) {
 function Context({ view }: { view: View }) {
   return (
     <g className="bp-context" aria-hidden="true">
-      {view === "under" && [WHEEL_Y, -WHEEL_Y].map((y) => <rect key={y} className="bp-wheel" rx="3" {...rectOf([0, y], WHEEL_SIZE)} />)}
-      <circle className={view === "under" ? "bp-plate dashed" : "bp-plate"} r={PLATE_R} />
-      {POSTS.map(([x, y]) => <circle key={`${x}${y}`} className="bp-post" cx={-y} cy={-x} r="2.8" />)}
-      {view === "under" && CASTERS.map(([x, y]) => <circle key={x} className="bp-caster" cx={-y} cy={-x} r="6" />)}
+      {view === "under" && [FRAME.wheel.y, -FRAME.wheel.y].map((y) => <rect key={y} className="bp-wheel" rx="3" {...rectOf([0, y], WHEEL_SIZE)} />)}
+      <circle className={view === "under" ? "bp-plate dashed" : "bp-plate"} r={FRAME.plateRadius} />
+      {FRAME.posts.map(([x, y]) => <circle key={`${x}${y}`} className="bp-post" cx={-y} cy={-x} r={FRAME.postRadius} />)}
+      {view === "under" && FRAME.casters.map(([x, y]) => <circle key={x} className="bp-caster" cx={-y} cy={-x} r={FRAME.casterRadius} />)}
     </g>
   );
 }

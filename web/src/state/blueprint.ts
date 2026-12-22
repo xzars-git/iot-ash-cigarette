@@ -22,6 +22,18 @@ export const VIEWS: ReadonlyArray<{ value: View; label: string; note: string }> 
 
 export type Xy = readonly [number, number];
 
+/** The kit's own shape (models/robot/parts_frame.py): the one place the drawing and the 3D view read it. mm. */
+export const FRAME = {
+  plateRadius: 67.5,
+  lowerPlate: { z: 44, thickness: 3 }, // z = the plate's underside above the desk
+  upperPlate: { z: 77, thickness: 3 },
+  posts: [[41, 41], [41, -41], [-41, 41], [-41, -41]] as readonly Xy[], // brass posts between the plates
+  postRadius: 2.8,
+  casters: [[50, 0], [-50, 0]] as readonly Xy[],
+  casterRadius: 6,
+  wheel: { radius: 32.5, rimRadius: 22, width: 26, y: 58 }, // y = the wheel's centre plane, left and right
+} as const;
+
 /** One wire or connection: the part's own pin, and where it goes (a GPIO number, a power rail or another part). */
 export interface Wire {
   pin: string;
