@@ -1279,3 +1279,13 @@ this file is the diary of how it really went.
 - **Result:** the firmware compiles. Not run on the board: the keep-alive fix and the thresholds should be confirmed by a run with no "offline" after a replay and no alarms in clean air; heat not measured.
 - **Limits:** a baseline measured at 70 s of warm-up can still be a little low while the heater settles (it follows slow drift afterwards); an alarm that stays on for minutes keeps the old baseline.
 - **Next:** the owner uploads, then we check the Sensor node page (alerts, replay) and the board's temperature by touch.
+
+## 2026-12-22 · Build guide page: a blueprint of where every part goes
+
+- **Plan (owner):** a showcase in the web app that works as a tutorial and blueprint of the robot: where each sensor and module is placed.
+- **Actual:** new page `#build` (`pages/Build.tsx`). A top-view SVG drawing to scale for three levels (under the base, lower deck, upper deck), 17 numbered parts in assembly order; a card for the selected part (where, how, wires) and one pin table for the whole robot with the pins to leave alone.
+  The facts live in `state/blueprint.ts` and come from the 3D model's positions and `docs/pin-map.md`. The two LM393 wheel sensors are marked "to buy" with the encoder pin still open.
+- **Result:** 122 web tests (8 new: no off-limit pin, no pin used twice except I2C, sorted table, parts on the plates, the drawing's axis swap); tsc clean, build OK; looked at in the browser at desktop and phone width (no horizontal overflow), click and Enter select a part.
+- **Drift:** one state (the selected part) instead of two: the level shown is the level of the selected part. Page needs no server.
+- **Limit:** sizes are the usual module sizes, not measured on the owner's parts; the owner's kit has the encoder discs on the inner motor shafts (seen in a photo), so the wheel sensors sit at y = ±19 mm by estimate.
+- **Next:** measure the real parts and fix the numbers; choose the encoder pins (only GPIO45/46, both strapping, are left) and add them to `docs/pin-map.md`.

@@ -1,0 +1,68 @@
+/* The Build guide (pages/Build.tsx): the same sheet as the other pages. The drawing is a technical drawing: hairlines for
+   the plate, graphite outlines for parts, the ember only on the part you picked. The .source switch comes from insights.css,
+   .records-head and .records-sub from styles.css. Nothing here moves, so "reduce motion" needs no special case. */
+
+.build-page { max-width: 1120px; margin: 0 auto; padding: 48px var(--gutter) 72px; }
+.build-page .source { flex-wrap: wrap; margin-bottom: 8px; }
+.build-page section { margin-top: 56px; }
+.build-page .note { color: var(--muted); font-size: 14.5px; margin-top: 12px; max-width: 62ch; text-wrap: pretty; }
+.build-page .records-sub { margin-bottom: 20px; }
+
+.build-main { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 56px); margin-top: 24px; align-items: start; }
+.blueprint { margin: 0; }
+.blueprint-svg { display: block; width: 100%; max-height: 78vh; background: var(--paper-deep); border: 1px solid var(--line); border-radius: var(--radius); }
+
+/* context: plate, posts, wheels, casters */
+.bp-plate { fill: none; stroke: var(--line-strong); stroke-width: 0.6; }
+.bp-plate.dashed { stroke-dasharray: 3 2; }
+.bp-post { fill: var(--line-strong); }
+.bp-wheel { fill: var(--line); stroke: var(--line-strong); stroke-width: 0.4; }
+.bp-caster { fill: none; stroke: var(--line-strong); stroke-width: 0.5; }
+.bp-front { font: 500 5px var(--f-text); letter-spacing: 0.3em; fill: var(--muted); }
+
+/* the parts: each a button */
+.bp-part { cursor: pointer; }
+.bp-box { fill: var(--paper); stroke: var(--ink); stroke-width: 0.5; }
+.bp-part.planned .bp-box { stroke-dasharray: 2 1.4; }
+.bp-part:hover .bp-box { fill: #fff; }
+.bp-part.selected .bp-box { fill: rgb(217 83 14 / 0.14); stroke: var(--accent); stroke-width: 1; }
+.bp-part:focus-visible { outline: none; }
+.bp-part:focus-visible .bp-box { stroke: var(--accent); stroke-width: 1.2; stroke-dasharray: none; }
+.bp-label { font: 400 4.2px var(--f-text); fill: var(--muted); pointer-events: none; }
+.bp-badge { fill: var(--ink); }
+.bp-part.selected .bp-badge { fill: var(--accent-ink); }
+.bp-number { font: 400 5px var(--f-num); fill: var(--paper); pointer-events: none; }
+
+/* the card and the list */
+.build-side { display: flex; flex-direction: column; gap: 28px; min-width: 0; }
+.part-card h3 { font-size: clamp(1.25rem, 1rem + 1vw, 1.6rem); letter-spacing: -0.02em; margin: 6px 0 14px; }
+.part-card dl { margin: 0; }
+.part-card dt { font-size: 13px; color: var(--muted); margin-top: 12px; }
+.part-card dd { margin: 2px 0 0; max-width: 52ch; text-wrap: pretty; }
+.tag-planned { margin-left: 10px; padding: 1px 8px; border: 1px solid var(--accent-ink); border-radius: 999px; color: var(--accent-ink); font-size: 12px; font-weight: 500; }
+
+.wire-table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+.wire-table caption, .pin-table caption { text-align: left; padding-bottom: 8px; border-bottom: 1px solid var(--ink); }
+.wire-table th { text-align: left; font-weight: 500; font-size: 14px; padding: 8px 12px 8px 0; white-space: nowrap; vertical-align: top; }
+.wire-table td { padding: 8px 12px 8px 0; font-size: 13.5px; vertical-align: top; }
+.wire-table tr + tr > * { border-top: 1px solid var(--line); }
+
+/* the number comes from a counter, so it stays on the same line as the name at 10 and above */
+.build-steps { list-style: none; counter-reset: step; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
+.build-steps li { counter-increment: step; border-bottom: 1px solid var(--line); }
+.build-steps button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 4px 0; border: 0; background: transparent; font: inherit; font-size: 15px; color: var(--ink); text-align: left; cursor: pointer; }
+.build-steps button::before { content: counter(step) "."; flex: 0 0 2.2em; color: var(--muted); font: 400 12px var(--f-num); }
+.build-steps button span:first-child { flex: 1; }
+.build-steps button:hover { color: var(--accent-ink); }
+.build-steps button[aria-pressed="true"] { color: var(--accent-ink); font-weight: 700; }
+
+.pin-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 56px); align-items: start; }
+.pin-table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+.pin-table th { text-align: left; font-weight: 500; font-size: 13px; color: var(--muted); padding: 8px 12px 8px 0; }
+.pin-table td { padding: 8px 12px 8px 0; border-top: 1px solid var(--line); vertical-align: top; }
+
+@media (max-width: 960px) {
+  .build-page { padding-top: 32px; }
+  .build-main, .pin-grid { grid-template-columns: 1fr; }
+  .blueprint-svg { max-height: 70vh; }
+}

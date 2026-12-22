@@ -34,7 +34,7 @@ The owner is learning; code must explain itself to a new engineer. These rules a
 - `contracts/asyncapi.yaml` MQTT contract between server and robot (source of truth)
 - `firmware/iot-ash/` the ESP32-S3 program (PlatformIO, C++): today the MQ-135 gas sensor + Wi-Fi + LED + gas-alarm replay video (camera) learning project; the robot firmware grows from it. Pin map: `docs/pin-map.md`. Setup, wiring and the PlatformIO folder guide: `firmware/iot-ash/README.md`
 - `shared/` the `ashvision` package (pixel maths used by server and ml tools): `pip install -e shared`
-- `web/` the web app (React + TS + Vite): Live AR view + How it works (3D) + Records + Deck (interview slides) (`?demo` runs without a server); design: `web/DESIGN.md`. Setup: `web/README.md`, plan: `docs/web-app-plan.md`
+- `web/` the web app (React + TS + Vite): Live AR view + How it works (3D) + Build guide (blueprint of where each part goes) + Records + Deck (interview slides) (`?demo` runs without a server); design: `web/DESIGN.md`. Setup: `web/README.md`, plan: `docs/web-app-plan.md`
 - `models/robot/` the 3D robot, built by a Blender script from the shopping list → `web/public/models/robot.glb`. Build: `models/robot/README.md`
 - `models/world/` the How it works props (desk, C615 on its arm, PC, monitor, router) → `web/public/models/world.glb`. Build: `models/world/README.md`
 - `ml/tools/` shared tools: dedupe, annotator (PySide6), tests. Setup: `ml/tools/README.md`

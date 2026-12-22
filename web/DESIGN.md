@@ -125,3 +125,7 @@ Under 960px everything stacks. Checked at 390px: no horizontal overflow, tap tar
 Max 240 points, each the highest reading of its bucket, so a spike is never averaged away.
 
 **Reduced motion:** no animation; `--lamp` is one still colour per state, and the sentence says the rest.
+
+## Build guide page (2026-12-22)
+
+A drawing-board page, same sheet as the rest: the plate, posts and wheels are hairlines, parts are graphite outlines with a number badge, and the ember marks only the part you picked (dashed outline = not bought yet). Top view, front is up, drawn in millimetres so it is to scale. Positions come from the 3D model (`models/robot`), so the two agree.
