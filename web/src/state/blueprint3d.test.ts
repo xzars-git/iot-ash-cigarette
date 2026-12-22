@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BLUEPRINT, FRAME } from "./blueprint";
-import { liftOf, LOOKS, postSpan, toScene } from "./blueprint3d";
+import { liftOf, LOOKS, postSpan, toScene, wirePath } from "./blueprint3d";
 
 const lowerTop = FRAME.lowerPlate.z + FRAME.lowerPlate.thickness;
 const upperTop = FRAME.upperPlate.z + FRAME.upperPlate.thickness;
@@ -42,6 +42,21 @@ describe("pulling apart", () => {
     const together = postSpan(0);
     const apart = postSpan(1);
     expect(apart.top - apart.bottom).toBeGreaterThan(together.top - together.bottom);
+  });
+});
+
+describe("wires", () => {
+  it("only come from parts that exist, and the spare edge sensor has none", () => {
+    const ids = new Set(BLUEPRINT.map((part) => part.id));
+    for (const [id, look] of Object.entries(LOOKS)) if (look.wire?.from) expect(ids.has(look.wire.from), id).toBe(true);
+    expect(LOOKS.tcrt_r.wire).toBeUndefined();
+  });
+
+  it("run from one end to the other and arch above the higher end", () => {
+    const path = wirePath([0, 0, 90], [40, 20, 50]);
+    expect(path[0]).toEqual([0, 0, 90]);
+    expect(path.at(-1)).toEqual([40, 20, 50]);
+    expect(Math.max(...path.map((point) => point[2]))).toBeGreaterThan(90);
   });
 });
 

@@ -6,7 +6,9 @@
 .build-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; }
 .build-page .source { flex-wrap: wrap; margin-bottom: 8px; }
 .pull-apart { display: flex; align-items: center; gap: 12px; margin: 20px 0 8px; font-size: 14px; color: var(--muted); }
-.pull-apart input { width: clamp(140px, 24vw, 240px); accent-color: var(--accent); }
+.pull-apart input { accent-color: var(--accent); }
+.pull-apart input[type="range"] { width: clamp(140px, 24vw, 240px); }
+.build-3d-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0 28px; }
 .build-page section { margin-top: 56px; }
 .build-page .note { color: var(--muted); font-size: 14.5px; margin-top: 12px; max-width: 62ch; text-wrap: pretty; }
 .build-page .records-sub { margin-bottom: 20px; }

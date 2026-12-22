@@ -29,6 +29,7 @@ export default function Build() {
   const [selected, select] = useState(BLUEPRINT[0]);
   const [mode, setMode] = useState<Mode>("drawing");
   const [explode, setExplode] = useState(0.35);
+  const [showWires, setShowWires] = useState(true);
   const level = VIEWS.find((candidate) => candidate.value === selected.view);
 
   return (
@@ -49,9 +50,12 @@ export default function Build() {
             ))}
           </div>
         ) : (
-          <label className="pull-apart">Pull apart
-            <input type="range" min="0" max="1" step="0.01" value={explode} onChange={(event) => setExplode(Number(event.target.value))} />
-          </label>
+          <div className="build-3d-controls">
+            <label className="pull-apart">Pull apart
+              <input type="range" min="0" max="1" step="0.01" value={explode} onChange={(event) => setExplode(Number(event.target.value))} />
+            </label>
+            <label className="pull-apart"><input type="checkbox" checked={showWires} onChange={(event) => setShowWires(event.target.checked)} />Show wires</label>
+          </div>
         )}
       </div>
       <div className="build-main">
@@ -61,12 +65,12 @@ export default function Build() {
           ) : (
             <div className="blueprint-3d" role="img" aria-label="3D model of the robot. Pick a part from the list to select it.">
               <Suspense fallback={<div className="loading" role="status">Loading the 3D view</div>}>
-                <BlueprintScene selectedId={selected.id} explode={explode} onSelect={select} />
+                <BlueprintScene selectedId={selected.id} explode={explode} showWires={showWires} onSelect={select} />
               </Suspense>
             </div>
           )}
           <figcaption className="note">
-            {mode === "drawing" ? `${level?.note} ` : "Drag to turn, scroll to zoom, click a part to select it. "}
+            {mode === "drawing" ? `${level?.note} ` : "Drag to turn, scroll to zoom, click a part or a wire to select it. "}
             Sizes are the usual ones for these modules: measure yours before you drill.
           </figcaption>
         </figure>

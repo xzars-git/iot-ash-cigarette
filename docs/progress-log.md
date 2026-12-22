@@ -1300,3 +1300,13 @@ this file is the diary of how it really went.
 - **Drift:** one shared `FRAME` (plates, posts, wheels, casters) now feeds both the drawing and the 3D view, so the two cannot disagree. A phone finger on the 3D box turns the model instead of scrolling the page (the usual trade-off of orbit controls).
 - **Limit:** shapes are boxes and cylinders, not the Blender model's detail (no jumper wires, no SMD parts); heights are estimates from the 3D model, not measured on the owner's parts.
 - **Next:** measure the real parts and fix the numbers in `blueprint3d.ts`; add the front arm to the 3D servo if wanted.
+
+## 2026-12-22 · Build guide 3D: semi-realistic, with wires
+
+- **Plan (owner):** the 3D looked low-poly; for the blueprint only, a semi-realistic look is fine (weight is not a worry).
+- **Actual:** same data-driven scene, much more detail: rounded edges on every box (drei `RoundedBox`), pin headers (black housing and gold pins) on the I2C and sensor modules, 24 tread blocks on each tyre (one instanced mesh), steel hubs and casters, screw heads on the plates, a bright cut edge on the acrylic, the encoder discs through the wheel sensors, the servo horn and the camera glass, reflections from the shared studio light, and a soft contact shadow that follows the base when the robot is pulled apart.
+  New: **jumper wires** (a "Show wires" switch): a tube from the ESP32 to each wired part (from the driver to the motors), arching over the parts, ending at the pull-apart positions; the selected part's wire glows and a click on a wire selects the part. Colours and which part has a wire are in `state/blueprint3d.ts` (`wire`).
+  Split into `BlueprintParts` (parts), `BlueprintFrame` (plates, posts, wheels), `BlueprintWires` and `BlueprintScene` (canvas), each under 150 lines.
+- **Result:** 130 web tests (2 new: wire routes and sources); tsc clean; build OK; looked at in the browser at desktop width, no console errors. It still renders only on change (`frameloop="demand"`).
+- **Limit:** boxes and cylinders with rounded edges, not the Blender model's detail (no SMD parts, no silkscreen text, wire routes are arches, not the real wiring); the 3D draw-call count is higher than the live views (about 150), acceptable because the page is still and lazy.
+- **Next:** if it feels heavy on the owner's laptop, instance the repeated boxes; measure the real parts and fix the numbers in `blueprint3d.ts`.
